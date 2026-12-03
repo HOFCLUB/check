@@ -18,7 +18,12 @@ const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'pass';
 
 /* ---------- small helpers ---------- */
-function show(id) { ['s-auth', 's-onboard', 's-main'].forEach(s => $(s).hidden = s !== id); $('boot').hidden = true; }
+const BOOT_AT = performance.now(), BOOT_MIN = RM ? 0 : 2300; // let the logo form once before the app appears
+function show(id) {
+  ['s-auth', 's-onboard', 's-main'].forEach(s => $(s).hidden = s !== id);
+  const b = $('boot'); if (b.hidden || b.dataset.leaving) return; b.dataset.leaving = 1;
+  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.hidden = true, 460); }, Math.max(0, BOOT_MIN - (performance.now() - BOOT_AT)));
+}
 let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
 function friendly(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e || '');
