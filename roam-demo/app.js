@@ -212,6 +212,7 @@ function renderAll() {
 function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
 
 function renderPass(uniq) {
+  let fresh = 0; try { const seen = +localStorage.getItem('stampsSeen') || 0; if (stamps.length > seen) fresh = Math.max(...stamps.map(s => s.events.seq)); localStorage.setItem('stampsSeen', stamps.length); } catch (e) {}
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
   const slots = []; for (let i = 1; i <= 6; i++) { const s = stamps.find(x => x.events.seq === i); slots.push(s ? `<div class="slot on"><div>${esc(s.events.name.split('·').pop().trim().toUpperCase())}<small>${new Date(s.events.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div></div>` : `<div class="slot">${i}</div>`); }
   const unopened = packs.filter(p => !p.opened_at).length;
@@ -221,7 +222,9 @@ function renderPass(uniq) {
   ${unopened ? `<div class="panel row sp" style="margin-top:16px"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
   <div class="panel" style="margin-top:16px"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
     <p class="hint">Reach 30 different stickers to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
-  <div class="panel"><h3>Trail Card</h3><p class="hint" style="margin-top:0">A stamp for every Born to Roam hike, scanned on the day.</p><div class="stamps">${slots.join('')}</div></div>`;
+  <div class="panel"><div class="row sp"><h3>Trail Card</h3><span class="muted" style="font-size:14px">${stamps.length} / 6</span></div><p class="hint" style="margin:0 0 14px">A stamp for every Born to Roam hike, scanned on the day. Tap the card to flip it.</p><div id="tcBox">${TrailCard.html(profile.display_name, stamps, fresh)}</div></div>`;
+  TrailCard.mount($('tcBox'));
+  if (fresh) setTimeout(() => { const c = document.querySelector('.tc'); if (c) c.classList.add('flipped'); }, 700);
   $('v-pass').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
 }
 

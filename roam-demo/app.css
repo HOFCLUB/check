@@ -178,3 +178,45 @@ img.av{display:block}
 @container (min-width:150px) and (max-width:189.9px){.tile .pl{gap:.4cqw}.tile .pl b{font-size:12px}.tile .pl i{display:block;font:italic 500 12px/1.1 Inter,system-ui,sans-serif;color:#cfcaa2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tile .pl .ft{font-size:12px}}
 @container (min-width:190px){.tile .pl i{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 @media(min-width:600px){.tiles{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
+
+/* ---------- Born to Roam Trail Card (flippable, from the approved print design) ---------- */
+@font-face{font-family:Anton;src:url(fonts/anton-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Osw;font-weight:500;src:url(fonts/oswald-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Osw;font-weight:600;src:url(fonts/oswald-latin-600-normal.woff2) format('woff2');font-display:swap}
+.tc{container-type:inline-size;width:100%;max-width:560px;margin:0 auto;aspect-ratio:820/531;perspective:1400px;cursor:pointer;-webkit-user-select:none;user-select:none;outline:none}
+.tc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.1,.2,1)}
+.tc.flipped .tc-in{transform:rotateY(180deg)}
+.tc-face{position:absolute;inset:0;border-radius:4.2cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(ellipse 90% 80% at 30% 20%,#323a06,#262c02 70%);box-shadow:0 14px 34px #0007,inset 0 0 0 1px #F4FFAE1f;color:#F4FFAE;font-family:Osw,Oswald,Inter,sans-serif}
+.tc-back{transform:rotateY(180deg)}
+.tc:focus-visible .tc-face{outline:3px solid var(--mango);outline-offset:3px}
+.tc-topo{position:absolute;inset:0;width:100%;height:100%}.tc-topo polyline{fill:none;stroke:#F4FFAE;stroke-width:2}
+.tc-edge{position:absolute;left:0;top:0;bottom:0;width:1.3cqw;background:#FF9900}.tc-edge.r{left:auto;right:0}
+.tc-art{position:absolute;right:0;bottom:0;width:57%;height:100%}
+.tc-path{stroke-dashoffset:0;animation:tcwalk 3s linear infinite}
+@keyframes tcwalk{to{stroke-dashoffset:-60}}
+.tc-logo{position:absolute;left:7%;top:7.5%;width:18%;color:#F4FFAE}
+.tc-ttl{position:absolute;left:7%;top:31%;font:11cqw/.92 Anton,Impact,sans-serif;text-transform:uppercase}
+.tc-ttl em{display:block;color:#FF9900;font-style:italic}
+.tc-sub{position:absolute;left:7.5%;top:63%;font-weight:600;font-size:max(12px,2.4cqw);letter-spacing:.35em;text-transform:uppercase;color:#a9b27a}
+.tc-nm{position:absolute;left:7.5%;bottom:8%;width:40%;border-bottom:1px solid #F4FFAE73;font-weight:500;font-size:max(13px,2.6cqw);letter-spacing:.06em;padding-bottom:.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-nm span{display:block;font-size:max(12px,1.9cqw);letter-spacing:.25em;color:#a9b27a;text-transform:uppercase}
+.tc-hint{position:absolute;right:3.5%;bottom:4%;font-size:max(12px,1.8cqw);letter-spacing:.12em;text-transform:uppercase;color:#F4FFAEaa;background:#14170Ab3;padding:.6cqw 1.8cqw;border-radius:99px}
+.tc-bh{position:absolute;left:6%;top:6%;font:max(15px,5cqw)/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.tc-bh em{color:#FF9900}
+.tc-grid{position:absolute;left:6%;right:6%;top:21%;bottom:19%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:4.6cqw 2.6cqw}
+.tc-st{position:relative;border:1.5px dashed #F4FFAE66;border-radius:2.6cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2cqw;min-height:0}
+.tc-st.gift{border-color:#FF9900b3}.tc-st.fin{border:1.5px solid #FF9900;background:#FF990014}
+.tc-ic{width:max(22px,5.6cqw);height:auto}
+.tc-st b{font-weight:600;font-size:max(12px,2.1cqw);letter-spacing:.18em;text-transform:uppercase}
+.tc-st.fin b{color:#FF9900}
+.tc-st small{font-size:max(12px,1.7cqw);color:#a9b27a;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:94%;line-height:1.15}
+.tc-tag{position:absolute;top:0;left:50%;transform:translate(-50%,-55%);background:#FF9900;color:#262c02;font-weight:600;font-size:max(12px,1.6cqw);letter-spacing:.03em;text-transform:uppercase;padding:.05em .55em;border-radius:99px;white-space:nowrap;z-index:2;line-height:1.3}
+.tc-imp{position:absolute;left:50%;top:50%;width:min(92%,17cqw);transform:translate(-50%,-50%) rotate(-12deg);opacity:1;z-index:3;pointer-events:none}
+.tc-st:nth-child(2n) .tc-imp{transform:translate(-50%,-50%) rotate(9deg)}.tc-st:nth-child(3n) .tc-imp{transform:translate(-50%,-50%) rotate(-4deg)}
+.tc-st.fresh .tc-imp{animation:tcslam .55s cubic-bezier(.3,1.6,.5,1) .5s both}
+@keyframes tcslam{0%{opacity:0;transform:translate(-50%,-50%) scale(1.9) rotate(-20deg)}100%{opacity:.92;transform:translate(-50%,-50%) scale(1) rotate(-12deg)}}
+.tc-rw{position:absolute;left:6%;right:6%;bottom:5%;display:flex;justify-content:space-between;align-items:center}
+.tc-rw span{font:italic max(13px,3.6cqw)/1 Anton,Impact,sans-serif;color:#FF9900;text-transform:uppercase}
+.tc-blg{width:10%;color:#F4FFAE;opacity:.9}
+.tc-roamed{position:absolute;left:50%;top:50%;width:66%;transform:translate(-50%,-50%) rotate(-11deg);opacity:.93;z-index:4;pointer-events:none;filter:drop-shadow(0 2px 3px #0006);animation:tcslam2 .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes tcslam2{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(-18deg)}100%{opacity:.93;transform:translate(-50%,-50%) scale(1) rotate(-11deg)}}
