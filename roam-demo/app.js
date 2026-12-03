@@ -1,0 +1,371 @@
+/* ESCAPAID app · Born to Roam Season 1 MVP (3 Dec 2026)
+   Supabase does every valuable action server-side; this file only shows results. */
+(() => {
+const SB_URL = 'https://spzynrujiehnarhvolzf.supabase.co';
+const SB_KEY = 'sb_publishable_EZ9Un3vQoNVhr2uV896bjw_k3ER6NgI'; // publishable key: safe in the browser, row level security protects the data
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getTheme = () => { try { return localStorage.getItem('theme') || 'system' } catch (e) { return 'system' } };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REALMS = ['Shore', 'Canopy', 'Wetland', 'Ridge', 'Drylands'];
+const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'], Wetland: ['#c4523f', '#5e2219'], Ridge: ['#6f8693', '#2f3d46'], Drylands: ['#c98a33', '#6a4515'] };
+const TARGET = 30;
+const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
+
+let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'pass';
+
+/* ---------- small helpers ---------- */
+function show(id) { ['s-auth', 's-onboard', 's-main'].forEach(s => $(s).hidden = s !== id); $('boot').hidden = true; }
+let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+function friendly(e) {
+  const m = (e && (e.message || e.error_description || e.msg)) || String(e || '');
+  if (/Invalid login/i.test(m)) return 'That email and password don\'t match.';
+  if (/already registered|already exists/i.test(m)) return 'There\'s already an account with that email. Try signing in.';
+  if (/Password should be/i.test(m)) return 'Use a longer password (at least 8 characters).';
+  if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No connection. Check your internet and try again.';
+  if (/not authorised/i.test(m)) return 'Only Escapaid staff can do that.';
+  if (/not checked in/i.test(m)) return 'Check this Roamer in first.';
+  if (/win cap/i.test(m)) return 'This Roamer already has the maximum 2 wins for this event.';
+  return m || 'Something went wrong. Try again.';
+}
+function age(dob) { const d = new Date(dob + 'T12:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); const m = n.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && n.getDate() < d.getDate())) a--; return a; }
+function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').hidden = false; $('sheetX').focus(); }
+function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; stopScan(); }
+$('sheetX').onclick = closeSheet; $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+document.addEventListener('click', e => { const d = e.target.closest('[data-doc]'); if (d) { e.preventDefault(); openSheet(`<div class="doc">${ESC_DOCS[d.dataset.doc]}</div>`); } });
+
+/* ---------- theme: system / light / dark ---------- */
+function applyTheme(t) { if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; try { localStorage.setItem('theme', t || 'system') } catch (e) {} }
+
+/* ---------- sticker frames (100 x 140). Text never sits on the frame: art window and name plate are inside the safe area ---------- */
+const SHAPE = {
+  Common: 'M16 6H84A12 12 0 0 1 96 18V122A12 12 0 0 1 84 134H16A12 12 0 0 1 4 122V18A12 12 0 0 1 16 6Z',
+  Uncommon: 'M24 6H76L96 26V114L76 134H24L4 114V26Z',
+  Rare: 'M14 6H86A10 10 0 0 0 96 16V124A10 10 0 0 0 86 134H14A10 10 0 0 0 4 124V16A10 10 0 0 0 14 6Z',
+  Legendary: 'M14 6H41L50 -3L59 6H86A10 10 0 0 0 96 16V124A10 10 0 0 0 86 134H59L50 143L41 134H14A10 10 0 0 0 4 124V16A10 10 0 0 0 14 6Z',
+  Holo: 'M22 6H78A18 18 0 0 1 96 24V116A18 18 0 0 1 78 134H22A18 18 0 0 1 4 116V24A18 18 0 0 1 22 6Z'
+};
+let gid = 0;
+function frameSVG(r, locked) {
+  const id = 'g' + (++gid), p = SHAPE[r];
+  if (locked) return `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><path d="${p}" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+  const fills = {
+    Common: `<path d="${p}" fill="#FBF4E2" stroke="#d6c49a" stroke-width="2"/>`,
+    Uncommon: `<path d="${p}" fill="#F6EBD2" stroke="#c9b27a" stroke-width="2.5"/><path d="M27 11H73L91 29V111L73 129H27L9 111V29Z" fill="none" stroke="#c9b27a" stroke-width="1"/>`,
+    Rare: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".45" stop-color="#c9d3db"/><stop offset=".55" stop-color="#e9eff4"/><stop offset="1" stop-color="#aebbc6"/></linearGradient></defs><path d="${p}" fill="url(#${id})" stroke="#8d9aa6" stroke-width="1.5"/><path d="${p}" fill="#ffffff" opacity=".18" transform="translate(4 4) scale(.92)"/>`,
+    Legendary: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".4" stop-color="#e6b63c"/><stop offset=".6" stop-color="#ffe28a"/><stop offset="1" stop-color="#b9861a"/></linearGradient></defs><path d="${p}" fill="url(#${id})" stroke="#8a6210" stroke-width="1.5"/>`,
+    Holo: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1e8"/><stop offset=".25" stop-color="#c9f0ff"/><stop offset=".5" stop-color="#e6ffd1"/><stop offset=".75" stop-color="#fff0c2"/><stop offset="1" stop-color="#e2d1ff"/></linearGradient></defs><g class="foil"><path d="${p}" fill="url(#${id})" stroke="#9a8fb5" stroke-width="1.5"/></g>`
+  };
+  return `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true">${fills[r]}</svg>`;
+}
+function tileHTML(d, opts = {}) {
+  const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, c = REALM_COL[d.realm] || ['#666', '#333'];
+  const art = d.art_url && !locked ? `<img src="${esc(d.art_url)}" alt="">` : `<span class="ph">${locked ? '?' : esc(d.name.split(' ')[0].slice(0, 1))}</span>`;
+  const bg = locked ? '' : `style="background:linear-gradient(160deg,${c[0]},${c[1]})"`;
+  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Sticker ' + d.num + ', not found yet' : esc(d.name) + ', ' + d.rarity}">${frameSVG(d.rarity, locked)}
+    <div class="art" ${bg}>${art}</div>${locked ? '' : '<div class="glint"></div>'}<span class="num">${String(d.num).padStart(3, '0')}</span>
+    ${!locked && mine[d.id] > 1 && !opts.reveal ? `<span class="cp">×${mine[d.id]}</span>` : ''}
+    <div class="plate"><span>${locked ? '???' : esc(d.name)}</span></div>${d.wonder && !locked ? '<span class="wonder">WONDER</span>' : ''}</button>`;
+}
+
+/* ---------- auth ---------- */
+let mode = 'up';
+function setMode(m) {
+  mode = m; $('authTitle').textContent = m === 'up' ? 'Start your season' : 'Welcome back';
+  $('authLead').textContent = m === 'up' ? 'Create your Roamer account to collect stamps and stickers at every hike.' : 'Sign in to your Roamer account.';
+  $('authGo').textContent = m === 'up' ? 'Create account' : 'Sign in'; $('authSwap').textContent = m === 'up' ? 'Already have an account? Sign in' : 'New here? Create an account';
+  $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authErr').textContent = '';
+}
+$('authSwap').onclick = () => setMode(mode === 'up' ? 'in' : 'up');
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('aEmail').value.trim(), password = $('aPass').value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) return $('authErr').textContent = 'Enter a valid email.';
+  if (password.length < 8) return $('authErr').textContent = 'Use at least 8 characters for your password.';
+  $('authGo').disabled = true; $('authErr').textContent = '';
+  try {
+    const r = mode === 'up' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+    if (r.error) throw r.error;
+    if (!r.data.session) { $('authErr').textContent = 'Check your email to confirm your account, then sign in.'; setMode('in'); return; }
+    await boot();
+  } catch (err) { $('authErr').textContent = friendly(err); } finally { $('authGo').disabled = false; }
+});
+
+/* ---------- create profile ---------- */
+$('oDob').addEventListener('change', () => { const v = $('oDob').value; $('guard').hidden = !(v && age(v) >= 13 && age(v) < 18); });
+$('oName').addEventListener('input', () => { if (!$('oHandle').dataset.touched) $('oHandle').value = $('oName').value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20); });
+$('oHandle').addEventListener('input', () => { $('oHandle').dataset.touched = 1; $('oHandle').value = $('oHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
+$('obOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('obForm').addEventListener('submit', async e => {
+  e.preventDefault(); const err = $('obErr'); err.textContent = '';
+  const name = $('oName').value.trim(), handle = $('oHandle').value.trim(), dob = $('oDob').value;
+  if (name.length < 2) return err.textContent = 'Add your display name.';
+  if (!/^[a-z0-9_]{3,20}$/.test(handle)) return err.textContent = 'Usernames need 3 to 20 letters, numbers or _.';
+  if (!dob) return err.textContent = 'Add your date of birth.';
+  const a = age(dob); if (a < 0 || a > 110) return err.textContent = 'Check your date of birth.';
+  if (a < 13) return err.textContent = 'Sorry, you need to be 13 or older for an account. You can still hike with a parent or guardian under their booking.';
+  const minor = a < 18; const row = { id: user.id, display_name: name, handle, dob, visibility: minor ? 'private' : 'public', theme: getTheme() };
+  if (minor) {
+    const gn = $('oGName').value.trim(), ge = $('oGEmail').value.trim();
+    if (!gn || !/^\S+@\S+\.\S+$/.test(ge) || !$('oGOk').checked) return err.textContent = 'Add your parent or guardian\'s name and email, and tick their consent.';
+    row.guardian_name = gn; row.guardian_email = ge;
+  }
+  if (!$('oTerms').checked) return err.textContent = 'Tick to agree to the privacy notice and community rules.';
+  $('obGo').disabled = true;
+  const { error } = await sb.from('profiles').insert(row);
+  $('obGo').disabled = false;
+  if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
+  await boot();
+});
+
+/* ---------- data ---------- */
+async function loadDesigns() {
+  const cached = store.get('designs_v1'); if (cached && cached.length === 60) designs = cached;
+  const { data, error } = await sb.from('sticker_designs').select('id,num,name,sci,type,realm,rarity,wonder,credits,info,art_url').eq('active', true).order('num');
+  if (!error && data) { designs = data; store.set('designs_v1', data); }
+}
+async function loadMine() {
+  const [inst, pk, ci, cr] = await Promise.all([
+    sb.from('sticker_instances').select('id,design_id,pack_id,created_at').eq('owner_id', user.id),
+    sb.from('packs').select('id,kind,source_key,contents,opened_at,created_at').eq('user_id', user.id).order('created_at'),
+    sb.from('checkins').select('event_id,created_at,events(seq,name,date)').eq('user_id', user.id),
+    sb.from('credit_ledger').select('delta').eq('user_id', user.id)
+  ]);
+  mine = {}; (inst.data || []).forEach(i => mine[i.design_id] = (mine[i.design_id] || 0) + 1);
+  window.__inst = inst.data || [];
+  packs = pk.data || []; stamps = (ci.data || []).filter(c => c.events).sort((a, b) => a.events.seq - b.events.seq);
+  credits = (cr.data || []).reduce((s, r) => s + r.delta, 0);
+}
+async function refresh() { await loadMine(); renderAll(); }
+
+/* ---------- views ---------- */
+function setView(v) {
+  view = v;
+  document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
+  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); window.scrollTo(0, 0);
+}
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+
+function renderAll() {
+  const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
+  $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('packDot').hidden = !unopened;
+  renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); if (view === 'map') drawPins && drawPins();
+}
+function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
+
+function renderPass(uniq) {
+  const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
+  const slots = []; for (let i = 1; i <= 6; i++) { const s = stamps.find(x => x.events.seq === i); slots.push(s ? `<div class="slot on"><div>${esc(s.events.name.split('·').pop().trim().toUpperCase())}<small>${new Date(s.events.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div></div>` : `<div class="slot">${i}</div>`); }
+  const unopened = packs.filter(p => !p.opened_at).length;
+  $('v-pass').innerHTML = `
+  <div class="passcard"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Born to Roam S1</div></div></div>
+    <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</div></div>
+  ${unopened ? `<div class="panel row sp" style="margin-top:16px"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
+  <div class="panel" style="margin-top:16px"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
+    <p class="hint">Reach 30 different stickers to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
+  <div class="panel"><h3>Trail Card</h3><p class="hint" style="margin-top:0">A stamp for every Born to Roam hike, scanned on the day.</p><div class="stamps">${slots.join('')}</div></div>`;
+  $('v-pass').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
+}
+
+function renderAlbum(uniq) {
+  if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
+  $('v-album').innerHTML = `<div class="row sp"><h2>Sticker Album</h2><b>${uniq} / 60</b></div><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any sticker for its field guide.</p>` +
+    REALMS.map(r => { const ds = designs.filter(d => d.realm === r), got = ds.filter(d => mine[d.id]).length;
+      return `<div class="realm"><h3>${r}</h3><span>${got} / ${ds.length}</span></div><div class="tiles">${ds.map(d => tileHTML(d)).join('')}</div>`; }).join('');
+}
+$('v-album').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) detail(t.dataset.id); });
+
+function detail(id) {
+  const d = designs.find(x => x.id === id); if (!d) return; const have = mine[d.id] > 0, i = d.info || {};
+  if (!have) return openSheet(`<div class="detail"><div class="big" style="pointer-events:none">${tileHTML(d)}</div><h2>Sticker ${String(d.num).padStart(3, '0')}</h2><p class="muted">${d.realm} realm · ${d.rarity}</p><p>Not found yet. Keep roaming: every hike drops new stickers, and games at the hikes drop more.</p></div>`);
+  openSheet(`<div class="detail"><div class="big">${tileHTML(d)}</div><h2>${esc(d.name)}</h2>${d.sci ? `<p class="sci">${esc(d.sci)}</p>` : ''}
+    <dl class="kv"><dt>Number</dt><dd>${String(d.num).padStart(3, '0')} / 060</dd><dt>Realm</dt><dd>${d.realm}</dd><dt>Type</dt><dd>${esc(d.type)}${d.wonder ? ' · Wonder' : ''}</dd><dt>Rarity</dt><dd>${d.rarity} · ${d.credits} credit${d.credits > 1 ? 's' : ''}</dd><dt>Copies</dt><dd>${mine[d.id]}</dd>${i.status ? `<dt>Status</dt><dd>${esc(i.status)}</dd>` : ''}${i.habitat ? `<dt>Where</dt><dd>${esc(i.habitat)}</dd>` : ''}</dl>
+    ${(i.facts || []).length ? `<h3>Field notes</h3><ul class="facts">${i.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+    ${i.sources ? `<p class="hint">Sources: ${esc(i.sources)}</p>` : ''}</div>`);
+}
+
+function renderPacks() {
+  const un = packs.filter(p => !p.opened_at), kind = { event: 'Hike pack', bonus: 'Bonus pack', win: 'Winner pack' };
+  $('v-packs').innerHTML = `<h2>Packs</h2><p class="muted" style="margin-top:0">Staff scan you in at each hike and your packs land here. What's inside is already decided, so open them whenever you like.</p>
+  ${un.length ? `<div class="packs">${un.map(p => `<button class="pk ${p.kind}" data-pack="${p.id}"><b>${kind[p.kind] || 'Pack'}</b><span>${(p.contents || []).length} stickers · tap to open</span></button>`).join('')}</div>`
+    : `<div class="panel"><h3>No packs right now</h3><p class="muted" style="margin:0">Your next pack lands when you're checked in at a Born to Roam hike.</p></div>`}
+  ${packs.some(p => p.opened_at) ? `<p class="hint" style="margin-top:18px">${packs.filter(p => p.opened_at).length} pack(s) opened this season.</p>` : ''}`;
+}
+$('v-packs').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (b) openPack(b.dataset.pack); });
+
+async function openPack(pid) {
+  const p = packs.find(x => x.id === pid); if (!p) return; const ov = $('packov');
+  const kind = { event: 'Hike pack', bonus: 'Bonus pack', win: 'Winner pack' }[p.kind] || 'Pack';
+  ov.innerHTML = `<div class="wrap" id="pw"><div class="pk ${p.kind}"><b>${kind}</b><span>Born to Roam S1</span></div></div><p>Tap the pack to open it</p>`; ov.hidden = false;
+  let contents;
+  try { const { data, error } = await sb.rpc('open_pack', { p_pack: pid }); if (error) throw error; contents = data; } catch (err) { ov.hidden = true; return toast(friendly(err)); }
+  // new vs duplicate: designs owned from any other pack or trade before this one
+  const before = new Set((window.__inst || []).filter(i => i.pack_id !== pid).map(i => i.design_id));
+  const cards = (contents || []).map(c => { const d = designs.find(x => x.id === c.design); const isNew = d && !before.has(d.id); if (d) before.add(d.id); return { d, isNew }; }).filter(c => c.d);
+  const go = () => {
+    $('pw').classList.add('tear');
+    setTimeout(() => {
+      ov.innerHTML = `<div class="reveal">${cards.map((c, i) => `<div class="c ${RANK[c.d.rarity] >= 2 ? 'hot' : ''}" data-i="${i}"><div class="in"><div class="back">ESCAPAID</div><div class="face">${tileHTML(c.d, { reveal: true })}</div></div><div class="tag ${c.isNew ? 'new' : ''}"></div></div>`).join('')}</div><p id="rvHint">Tap each card to flip it</p><button class="btn go" id="rvDone" hidden>Add to my album</button>`;
+      const all = [...ov.querySelectorAll('.c')]; let flipped = 0;
+      const flip = el => { if (el.classList.contains('flip')) return; el.classList.add('flip'); const c = cards[+el.dataset.i];
+        el.querySelector('.tag').textContent = (c.isNew ? 'NEW · ' : 'DUPLICATE · ') + c.d.rarity.toUpperCase();
+        if (navigator.vibrate && RANK[c.d.rarity] >= 2) navigator.vibrate(30);
+        if (++flipped === all.length) { $('rvDone').hidden = false; $('rvHint').textContent = cards.filter(c => c.isNew).length + ' new for your album'; } };
+      all.forEach(el => el.onclick = () => flip(el));
+      if (RM) all.forEach(flip);
+      $('rvDone').onclick = async () => { ov.hidden = true; ov.innerHTML = ''; await refresh(); setView('album'); };
+    }, RM ? 0 : 450);
+  };
+  $('pw').onclick = go;
+}
+
+/* ---------- me / settings ---------- */
+function renderMe() {
+  const minor = profile.dob && age(profile.dob) < 18, th = getTheme();
+  $('v-me').innerHTML = `
+  <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
+    <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
+    <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
+    <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="Where you love to roam">${esc(profile.bio || '')}</textarea>
+    <label class="f" for="meVis">Who can see your profile</label>
+    <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Everyone</option><option value="followers">Followers only</option><option value="private">Only me</option></select>
+    ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
+    <button class="btn go" id="meSave" style="margin-top:14px">Save profile</button></div>
+  <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
+  <div class="panel"><ul class="list">
+    ${isStaff ? '<li><button data-go="staff">Staff check-in <span>›</span></button></li>' : ''}
+    <li><button data-doc="privacy">Privacy notice and age rule <span>›</span></button></li>
+    <li><button data-doc="rules">Community rules <span>›</span></button></li>
+    <li><button id="signOut">Sign out <span>›</span></button></li></ul></div>`;
+  $('meVis').value = profile.visibility;
+  $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
+  $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
+  $('signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('meSave').onclick = async () => {
+    const upd = { display_name: $('meName').value.trim() || profile.display_name, bio: $('meBio').value.trim() }; if (!minor) upd.visibility = $('meVis').value;
+    const { error } = await sb.from('profiles').update(upd).eq('id', user.id); if (error) return toast(friendly(error));
+    Object.assign(profile, upd); renderAll(); toast('Profile saved');
+  };
+  $('avIn').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; toast('Uploading…');
+    try {
+      const blob = await shrink(f, 512); const path = `${user.id}/avatar-${Date.now()}.jpg`;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (up.error) throw up.error;
+      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
+      profile.avatar_url = url; renderAll(); toast('Photo updated');
+    } catch (err) { toast(friendly(err)); }
+  };
+}
+function shrink(file, max) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo')), 'image/jpeg', .85); }; im.onerror = () => rej(new Error('Could not read that photo')); im.src = URL.createObjectURL(file); }); }
+
+/* ---------- staff: scan or search, check in, award a win ---------- */
+let events = [], evId = null, target = null, stream = null, raf = 0;
+async function renderStaff() {
+  if (!isStaff) return setView('pass');
+  if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
+  if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
+  $('v-staff').innerHTML = `<h2>Staff check-in</h2>
+  <div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
+    <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
+    <div id="stArea"></div><div id="stWho"></div></div>
+  <button class="link" data-go="me">Back to Me</button>`;
+  $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
+  $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
+  $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
+  showWho();
+}
+let sq = 0;
+async function searchPeople() {
+  const q = $('stQ').value.trim().replace(/[%,()*\\]/g, ''); const my = ++sq; if (q.length < 2) return $('stRes').innerHTML = '';
+  const { data } = await sb.from('profiles').select('id,handle,display_name,avatar_url').or(`handle.ilike.%${q}%,display_name.ilike.%${q}%`).limit(8);
+  if (my !== sq) return; $('stRes').innerHTML = (data || []).map(p => `<li><button data-u="${p.id}">${esc(p.display_name)} <span class="muted">@${esc(p.handle)}</span></button></li>`).join('') || '<li class="hint" style="padding:10px 0">No one found.</li>';
+  $('stRes').querySelectorAll('[data-u]').forEach(b => b.onclick = () => pick(b.dataset.u));
+}
+async function loadScript(src) { if (window.jsQR) return; await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function startScan() {
+  $('stArea').innerHTML = `<div class="scan"><video id="stVid" playsinline muted></video></div><p class="hint" style="text-align:center">Point at the Roamer's QR on their Pass.</p>`;
+  try {
+    await loadScript('vendor/jsQR.js');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = $('stVid'); v.srcObject = stream; await v.play(); const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    const tick = () => { if (!stream) return; if (v.readyState >= 2) { c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0); const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
+      if (r && /^ESC:[0-9a-f-]{36}$/i.test(r.data)) { stopScan(); $('stArea').innerHTML = ''; if (navigator.vibrate) navigator.vibrate(40); return pick(r.data.slice(4)); } } raf = requestAnimationFrame(tick); };
+    tick();
+  } catch (err) { stopScan(); $('stArea').innerHTML = `<p class="err">Camera not available (${esc(friendly(err))}). Use Search by name instead.</p>`; }
+}
+function stopScan() { cancelAnimationFrame(raf); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+async function pick(uid) {
+  const { data } = await sb.from('profiles').select('id,handle,display_name,avatar_url').eq('id', uid).maybeSingle();
+  if (!data) return toast('No Roamer found for that code.'); target = data; $('stArea').innerHTML = ''; showWho();
+}
+async function showWho() {
+  const w = $('stWho'); if (!w) return; if (!target) return w.innerHTML = '';
+  const [ci, wins] = await Promise.all([sb.from('checkins').select('id').eq('event_id', evId).eq('user_id', target.id), sb.from('activity_wins').select('activity').eq('event_id', evId).eq('user_id', target.id)]);
+  const inNow = (ci.data || []).length > 0, wn = (wins.data || []).length;
+  w.innerHTML = `<div class="who">${target.avatar_url ? `<img class="av" src="${esc(target.avatar_url)}" alt="">` : `<div class="av">${esc(target.display_name[0].toUpperCase())}</div>`}<div><b>${esc(target.display_name)}</b><div class="muted">@${esc(target.handle)} · ${inNow ? 'Checked in ✓' : 'Not checked in'} · ${wn}/2 wins</div></div></div>
+    <button class="btn go wide" id="stIn" ${inNow ? 'disabled' : ''}>${inNow ? 'Already checked in' : 'Check in + stamp'}</button>
+    <label class="f" for="stAct">Game or challenge won</label><input type="text" id="stAct" maxlength="60" placeholder="e.g. River relay">
+    <button class="btn wide" id="stWin" ${!inNow || wn >= 2 ? 'disabled' : ''}>Award win pack</button><div class="res" id="stRes2"></div>`;
+  $('stIn').onclick = async () => { $('stIn').disabled = true; const { data, error } = await sb.rpc('staff_checkin', { p_event: evId, p_user: target.id });
+    if (error) { $('stRes2').className = 'res'; $('stRes2').textContent = friendly(error); $('stIn').disabled = false; return; }
+    await showWho(); $('stRes2').className = 'res ok'; $('stRes2').textContent = `Checked in. Hike ${data.checkins} of the season, packs sent.`; };
+  $('stWin').onclick = async () => { const act = $('stAct').value.trim(); if (!act) { $('stRes2').className = 'res'; $('stRes2').textContent = 'Add what they won.'; return; }
+    $('stWin').disabled = true; const { error } = await sb.rpc('staff_award_win', { p_event: evId, p_user: target.id, p_activity: act });
+    if (error) { $('stRes2').className = 'res'; $('stRes2').textContent = friendly(error); $('stWin').disabled = false; return; }
+    await showWho(); $('stRes2').className = 'res ok'; $('stRes2').textContent = 'Win recorded, winner pack sent.'; };
+}
+
+/* ---------- map ---------- */
+const PLACES = [
+  { seq: 1, name: 'Three Pools', area: 'Blanchisseuse, Trinidad', date: 'Sun 13 Dec', lon: -61.31, lat: 10.785, la: 'middle', lx: 0, ly: -16, mission: 'Make it to the third pool and get the group shot.' },
+  { seq: 2, name: 'Peechon Cove', area: 'La Vache Bay, Trinidad', date: 'Sun 20 Dec', lon: -61.46, lat: 10.765, la: 'end', lx: -14, ly: -10, mission: 'Find the cove and plant the Escapaid flag on the sand.' },
+  { seq: 0, name: 'Mount Tabor', area: 'Northern Range, Trinidad', date: '', lon: -61.36, lat: 10.70, la: 'middle', lx: 0, ly: 26, mission: 'Coming later.' },
+  { seq: 0, name: 'Toco Coast Trek', area: 'Rio Seco · La Foret · Saline', date: '', lon: -60.97, lat: 10.81, la: 'end', lx: -6, ly: 26, mission: 'Coming later.' }];
+const pst = p => p.seq && stamps.some(s => s.events.seq === p.seq) ? 'done' : (p.seq && p.seq === Math.min(...PLACES.filter(q => q.seq && !stamps.some(s => s.events.seq === q.seq)).map(q => q.seq)) ? 'next' : 'lock');
+let mapReady = false, msvg, gW, gP, zoom, cur = d3.zoomIdentity, homeK = 200, sel = 0, drawPins = null;
+const proj = d3.geoMercator().scale(160).translate([0, 0]), path = d3.geoPath(proj);
+const TRI = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-61.97, 10.0], [-61.97, 10.9], [-60.88, 10.9], [-60.88, 10.0], [-61.97, 10.0]]] } };
+function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box.clientHeight, [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad; if (f === TRI) homeK = k; msvg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k)); }
+function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(p.mission)}</p>`; }
+async function initMap() {
+  if (mapReady) { setTimeout(() => fitTo(TRI, .92, 0), 0); placeCard(); return; } mapReady = true;
+  const box = $('map'); msvg = d3.select(box).insert('svg', ':first-child'); gW = msvg.append('g'); gP = msvg.append('g');
+  try {
+    const [w, t] = await Promise.all([fetch('world.json').then(r => r.json()), fetch('tt.json').then(r => r.json())]);
+    msvg.insert('rect', ':first-child').attr('x', -1e5).attr('y', -1e5).attr('width', 2e5).attr('height', 2e5).attr('fill', '#2b6880');
+    gW.selectAll('path.c').data(topojson.feature(w, w.objects.countries).features.filter(f => f.id !== '780')).join('path').attr('d', path).attr('fill', '#6f7f30').attr('stroke', '#f3e6c8').attr('stroke-width', .6).attr('vector-effect', 'non-scaling-stroke');
+    gW.selectAll('path.tt').data(t.features).join('path').attr('d', path).attr('fill', '#86983a').attr('stroke', '#ff9900').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke');
+  } catch (e) { box.insertAdjacentHTML('beforeend', '<p style="position:absolute;inset:45% 0 auto;text-align:center;color:#fff">Map could not load.</p>'); }
+  drawPins = () => { const show = cur.k > homeK * .45;
+    gP.html(PLACES.map((p, i) => { const [x, y] = cur.apply(proj([p.lon, p.lat])), st = pst(p), c = st === 'done' ? '#ff9900' : st === 'next' ? '#fff' : '#8f8b74', r = show ? (i === sel ? 11 : 9) : 6;
+      return `<g data-i="${i}" style="cursor:pointer">${st === 'next' && !RM ? `<circle class="pulse" cx="${x}" cy="${y}" r="8" fill="none" stroke="#fff" stroke-width="2"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${st === 'next' ? '#ff9900' : '#14170A'}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="22" fill="transparent"/>${show ? `<text x="${x + p.lx}" y="${y + p.ly}" text-anchor="${p.la}" font-family="Inter" font-weight="700" font-size="14" fill="#fbf4e2" style="paint-order:stroke;stroke:#14170A;stroke-width:4px">${esc(p.name)}</text>` : ''}</g>`; }).join(''));
+    gP.selectAll('g[data-i]').on('click', function () { sel = +this.dataset.i; placeCard(); drawPins(); }); };
+  zoom = d3.zoom().scaleExtent([.5, 2200]).on('zoom', e => { cur = e.transform; gW.attr('transform', cur); drawPins(); });
+  msvg.call(zoom); fitTo(TRI, .92, 0); placeCard();
+  $('mHome').onclick = () => fitTo(TRI, .92, 800); $('mWorld').onclick = () => fitTo({ type: 'Sphere' }, .95, 1000);
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { setMode('up'); return show('s-auth'); }
+  user = session.user;
+  const { data: p, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
+  if (!p) return show('s-onboard');
+  profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
+  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data;
+  if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
+  show('s-main'); await Promise.all([loadDesigns(), loadMine()]); renderAll(); setView(view);
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
+window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });
+})();

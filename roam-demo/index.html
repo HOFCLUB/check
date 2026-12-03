@@ -1,317 +1,89 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#26301a">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14170A">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Escapaid">
-<meta name="robots" content="noindex"><title>Escapaid Roamer Profile</title>
-
+<meta name="robots" content="noindex"><title>Escapaid</title>
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Caveat:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE everyday, community excitement: a hiker's digital passport
-   IDEA a national-park field passport: world map of where you've roamed, stamp card, sticker binder
-   PICTURE a pannable poster-style world map, home island glowing, roamed places in mango
-   COLOUR forest olive ground, sand paper, mango #FF9900 accent, sea teal support
-   TYPE Big Shoulders Display (park-poster lettering) + Inter, Caveat for binder notes
-   LAYOUT laptop: map left 60%, place card right; phone: stacked, map first */
-:root{color-scheme:light;--bg:#26301a;--deep:#1b2312;--olive:#5d6b2a;--sand:#f3e6c8;--paper:#fbf4e2;--kraft:#d9c29a;--ink:#1d2214;--mango:#ff9900;--sea:#2f6f86;--mute:#a9a58c}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-bottom:12px}
-.who{display:flex;gap:14px;align-items:center}
-.av{width:56px;height:56px;border-radius:50%;background:var(--mango);display:grid;place-items:center;font:900 26px 'Big Shoulders Display',sans-serif;color:var(--deep);flex:none}
-h1{font:900 clamp(30px,5vw,44px)/1 'Big Shoulders Display',Impact,sans-serif;margin:0;text-transform:uppercase}
-.sub{color:var(--mute);font-size:14px}
-.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.demo span{font-size:13px;color:var(--mute)}
-.chip,.btn{font:600 14px Inter,sans-serif;border:1px solid #4d5a2e;background:#2f3a20;color:var(--paper);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:40px}
-.chip[aria-pressed=true],.btn.go{background:var(--mango);color:var(--deep);border-color:var(--mango)}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 14px;border-bottom:1px solid #3d4826;align-items:end}
-.tab{font:900 20px 'Big Shoulders Display',sans-serif;letter-spacing:.03em;text-transform:uppercase;background:none;border:0;color:var(--mute);padding:10px 12px;cursor:pointer;border-bottom:3px solid transparent}
-.tab[aria-selected=true]{color:var(--mango);border-color:var(--mango)}
-.tabs .btn{margin:0 0 8px auto}
-.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-.mapbox{position:relative;min-height:480px;border-radius:18px;overflow:hidden;background:#2b6880;touch-action:none}
-.mapbox svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-.mapctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.mapctl button{font:600 13px Inter;background:#1b2312e6;color:var(--paper);border:1px solid #4d5a2e;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:38px}
-.mapctl .zoom{display:flex;gap:6px}.mapctl .zoom button{width:40px;font-size:18px;padding:0}
-.maptitle{position:absolute;pointer-events:none;left:14px;top:12px;font:900 20px 'Big Shoulders Display';letter-spacing:.04em;text-shadow:0 2px 6px #0008}
-.legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 12px;background:#1b2312d9;padding:8px 12px;border-radius:10px;font-size:13px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.card{background:var(--paper);color:var(--ink);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
-.poster{position:relative;height:200px}.poster svg{position:absolute;inset:0;width:100%;height:100%}
-.cardin{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px}
-.cardin h2{font:900 34px/1 'Big Shoulders Display';text-transform:uppercase;margin:0}
-.pill{display:inline-block;font:700 13px Inter;padding:4px 10px;border-radius:999px}
-.pill.done{background:var(--mango);color:var(--deep)}.pill.next{background:var(--sea);color:#fff}.pill.lock{background:#ddd6c0;color:#5c5848}
-.mission{border-top:1px dashed #cbbf9c;padding-top:10px;font-size:15px}
-.mission b{display:block;font-size:13px;color:#6b6650;font-weight:600}
-.panel{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px}
-h3{font:900 26px 'Big Shoulders Display';text-transform:uppercase;margin:0 0 4px}
-.lead{margin:0 0 18px;color:#5c5848;font-size:15px}
-.tcard{max-width:560px;margin:0 auto;background:linear-gradient(135deg,#5d6b2a,#3e4a1f);border-radius:18px;padding:22px;color:var(--paper);box-shadow:0 10px 30px #0005}
-.tcard header{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}
-.tcard header b{font:900 30px/1 'Big Shoulders Display'}
-.stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px}
-.slot{aspect-ratio:1;border:2px dashed #f3e6c880;border-radius:50%;display:grid;place-items:center;text-align:center;font:900 28px 'Big Shoulders Display';color:#f3e6c880;position:relative}
-.slot.on{border:3px solid var(--mango);color:var(--mango);transform:rotate(-9deg);background:#ff99001a;font-size:20px;line-height:1}
-.slot.on small{display:block;font:600 12px Inter;color:var(--paper)}
-.slot.rw::after{content:'Reward';position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font:700 12px Inter;color:var(--mango)}
-/* sticker binder */
-.binder{position:relative;max-width:620px;margin:0 auto;perspective:1800px;user-select:none}
-.cover{background:#3e4a1f;border-radius:16px;padding:14px 14px 14px 46px;box-shadow:0 14px 34px #0006;position:relative}
-.rings{position:absolute;left:12px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-evenly;z-index:5}
-.rings i{width:30px;height:16px;border-radius:9px;border:4px solid #c9ccc4;background:#3e4a1f}
-.pagewrap{position:relative;aspect-ratio:3/4;max-height:72vh;margin:0 auto}
-.page{position:absolute;inset:0;background:var(--sand);border-radius:6px 12px 12px 6px;box-shadow:inset 8px 0 14px #0000001c;overflow:hidden;backface-visibility:hidden;transform-origin:left center}
-.page h4{font:900 26px 'Big Shoulders Display';text-transform:uppercase;color:var(--ink);margin:16px 18px 0}
-.page .hand{font:700 20px Caveat,cursive;color:#7a6a45;margin:0 18px}
-.page .pn{position:absolute;bottom:10px;right:16px;font:600 12px Inter;color:#8a7d5c}
-.sl{position:absolute;width:34%;text-align:center;font:600 12px Inter;color:#6b6650}
-.sl svg{width:100%;display:block;filter:drop-shadow(2px 4px 3px #0003)}
-.sl.lock svg{filter:none}
-.sl b{display:block;color:var(--ink);font-size:13px}
-.flip{position:absolute;inset:0;transition:transform .55s cubic-bezier(.4,.1,.2,1);z-index:4}
-.bnav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
-/* create profile */
-.ob{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
-@media(max-width:820px){.ob{grid-template-columns:minmax(0,1fr)}.ob .preview{order:-1}}
-.step{background:var(--paper);color:var(--ink);border-radius:18px;padding:24px}
-.prog{height:6px;background:#e4d8b8;border-radius:6px;overflow:hidden;margin-bottom:18px}.prog i{display:block;height:100%;background:var(--mango);transition:width .3s}
-.q{font:900 clamp(28px,4vw,40px)/1.05 'Big Shoulders Display';text-transform:uppercase;margin:0 0 6px}
-.qs{color:#5c5848;margin:0 0 18px}
-label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
-.step input[type=text],.step input[type=email],.step input[type=tel],.step input[type=date],.step select,.step textarea{width:100%;font:16px Inter;padding:12px 14px;border:1.5px solid #cbbf9c;border-radius:12px;background:#fff;color:var(--ink)}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:520px){.row2{grid-template-columns:minmax(0,1fr)}}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-.opt{font:600 15px Inter;padding:10px 14px;border-radius:999px;border:1.5px solid #cbbf9c;background:#fff;cursor:pointer;color:var(--ink)}
-.opt[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
-.lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.lvl .opt{border-radius:12px;text-align:center;padding:12px 6px}
-@media(max-width:520px){.lvl{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px}
-.chk input{width:22px;height:22px;flex:none;margin-top:1px}
-.nav{display:flex;justify-content:space-between;margin-top:22px;gap:10px}
-.nav .btn{color:var(--ink);background:#fff;border-color:#cbbf9c}.nav .btn.go{background:var(--mango);color:var(--deep)}
-.err{color:#b3261e;font-size:14px;min-height:20px;margin-top:8px}
-.preview .pc{background:linear-gradient(160deg,#3e4a1f,#1b2312);border-radius:18px;padding:22px;position:sticky;top:12px}
-.pc .av{width:72px;height:72px;font-size:34px}
-.pc h2{font:900 34px/1 'Big Shoulders Display';text-transform:uppercase;margin:14px 0 2px}
-.pc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px;margin:16px 0 0}
-.pc dt{color:var(--mute)}.pc dd{margin:0;overflow-wrap:anywhere}
-.rec{margin-top:16px;background:#0004;border-radius:12px;padding:12px 14px;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
-.note{font-size:13px;color:var(--mute);margin-top:14px}
-@media(max-width:600px){.maptitle{display:none}.mapctl{top:auto;bottom:60px}.tabs .btn{margin:6px 0 8px}}
-@keyframes pulse{0%{r:8;opacity:.9}100%{r:22;opacity:0}}
-.pulse{animation:pulse 1.6s ease-out infinite}
-@media(prefers-reduced-motion:reduce){.pulse{animation:none}.flip{transition:none}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="app">
+  <div class="boot" id="boot"><b>ESCAPAID</b><span>Loading…</span></div>
 
-<style>
-:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-.install{display:none;margin:0 0 12px;background:#2f3a20;border:1px solid #4d5a2e;border-radius:14px;padding:12px 14px;font-size:14px;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
-.install.on{display:flex}
-.youdot{pointer-events:none}
-</style></head><body><div class="wrap">
-  <div class="top">
-    <div class="who"><div class="av" id="avTop">R</div><div><h1 id="nameTop">Demo Roamer</h1><div class="sub">Escapaid · Born to Roam · Season 1 · <span id="codeTop">ESC-0001</span></div></div></div>
-    <div class="demo"><span>Preview:</span>
-      <button class="chip" data-s="0">Before your first hike</button>
-      <button class="chip" data-s="1">After Pt. 1</button>
-      <button class="chip" data-s="2">After Pt. 2</button>
-    </div>
-  </div>
-  <div class="install" id="install"><span id="instTxt">Get Escapaid on your home screen.</span><button class="btn go" id="instBtn" hidden>Install app</button></div>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-t="map" aria-selected="true">Map</button>
-    <button class="tab" role="tab" data-t="card" aria-selected="false">Trail Card</button>
-    <button class="tab" role="tab" data-t="stick" aria-selected="false">Sticker Book</button>
-    <button class="btn go" data-t="create">Create your profile</button>
-  </div>
-
-  <section id="v-map">
-    <div class="grid">
-      <div class="mapbox" id="map"><div class="maptitle">WHERE YOU'VE ROAMED</div>
-        <div class="mapctl"><button id="home">Home: Trinidad & Tobago</button><button id="me">My location</button><button id="world">Whole world</button><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
-        <div class="legend"><span><i style="background:var(--mango)"></i>Roamed</span><span><i style="background:#fff;border:2px solid var(--mango)"></i>Next hike</span><span><i style="background:#8f8b74"></i>Coming later</span></div></div>
-      <div class="card"><div class="poster" id="poster"></div><div class="cardin" id="info"></div></div>
+  <!-- sign up / sign in -->
+  <section class="screen" id="s-auth" hidden>
+    <div class="auth">
+      <div class="brand"><b>ESCAPAID</b><span>Born to Roam · Season 1</span></div>
+      <h1 id="authTitle">Start your season</h1>
+      <p class="muted" id="authLead">Create your Roamer account to collect stamps and stickers at every hike.</p>
+      <form id="authForm" novalidate>
+        <label class="f" for="aEmail">Email</label><input type="email" id="aEmail" autocomplete="email" required>
+        <label class="f" for="aPass">Password</label><input type="password" id="aPass" autocomplete="new-password" minlength="8" required>
+        <p class="hint" id="passHint">At least 8 characters.</p>
+        <div class="err" id="authErr" role="alert"></div>
+        <button class="btn go wide" type="submit" id="authGo">Create account</button>
+      </form>
+      <button class="link" id="authSwap">Already have an account? Sign in</button>
     </div>
   </section>
 
-  <section id="v-card" hidden><div class="panel"><h3>Trail Card</h3><p class="lead">One stamp for every Born to Roam hike, scanned on the day. Fill it to unlock rewards.</p>
-    <div class="tcard"><header><b>BORN TO ROAM</b><span id="tcName">Demo Roamer</span></header><div class="stamps" id="stamps"></div></div></div></section>
-
-  <section id="v-stick" hidden><div class="panel"><h3>Season 1 Sticker Book</h3><p class="lead">Every slot is waiting for its sticker. Hikes drop place stickers; missions and challenges unlock the rare ones. Swipe, tap the edges or use the arrows to flip.</p>
-    <div class="binder"><div class="cover"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="pagewrap" id="book"></div></div>
-    <div class="bnav"><button class="btn" id="prev">‹ Prev</button><span id="pno"></span><button class="btn" id="next">Next ›</button></div></div></div></section>
-
-  <section id="v-create" hidden>
-    <form class="ob" id="ob" novalidate>
-      <div class="step"><div class="prog"><i id="bar"></i></div><div id="stepBody"></div><div class="err" id="err"></div>
-        <div class="nav"><button type="button" class="btn" id="back">Back</button><button type="submit" class="btn go" id="fwd">Next</button></div></div>
-      <div class="preview"><div class="pc"><div class="av" id="pAv">?</div><h2 id="pName">Your name</h2><div class="sub" id="pSub">Escapaid Roamer</div><dl id="pDl"></dl><div id="pRec"></div></div></div>
+  <!-- create profile -->
+  <section class="screen" id="s-onboard" hidden>
+    <form class="auth" id="obForm" novalidate>
+      <div class="brand"><b>ESCAPAID</b><span>Your Roamer profile</span></div>
+      <h1>Who's roaming?</h1>
+      <label class="f" for="oName">Display name</label><input type="text" id="oName" maxlength="40" autocomplete="name" required>
+      <label class="f" for="oHandle">Username</label><div class="pre"><span>@</span><input type="text" id="oHandle" maxlength="20" autocapitalize="none" autocomplete="off" required></div>
+      <p class="hint">Letters, numbers and _ only. People find you with this.</p>
+      <label class="f" for="oDob">Date of birth</label><input type="date" id="oDob" required>
+      <p class="hint">Only used to apply our age rule. Never shown on your profile.</p>
+      <div id="guard" hidden>
+        <div class="callout">Roamers aged 13 to 17 need a parent or guardian's consent. Your profile stays private, your posts stay off the public feed, your map pins stay private and trading is off until you turn 18.</div>
+        <label class="f" for="oGName">Parent or guardian's name</label><input type="text" id="oGName" maxlength="60">
+        <label class="f" for="oGEmail">Parent or guardian's email</label><input type="email" id="oGEmail">
+        <label class="chk"><input type="checkbox" id="oGOk"><span>My parent or guardian has agreed to me using the Escapaid app.</span></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="oTerms"><span>I've read the <button type="button" class="link in" data-doc="privacy">privacy notice</button> and agree to the <button type="button" class="link in" data-doc="rules">community rules</button>.</span></label>
+      <div class="err" id="obErr" role="alert"></div>
+      <button class="btn go wide" type="submit" id="obGo">Create my profile</button>
+      <button type="button" class="link" id="obOut">Sign out</button>
     </form>
   </section>
-  <p class="note">Demo with sample progress, missions, stickers and rewards. Your profile is saved on this phone only; nothing is sent anywhere.</p>
+
+  <!-- main app -->
+  <section class="screen" id="s-main" hidden>
+    <header class="top"><div><b class="wordmark">ESCAPAID</b><span class="muted" id="hello"></span></div><span class="credits" id="credits" title="Trail credits"></span></header>
+    <main>
+      <div class="view" id="v-pass"></div>
+      <div class="view" id="v-album" hidden></div>
+      <div class="view" id="v-packs" hidden></div>
+      <div class="view" id="v-map" hidden>
+        <div class="mapbox" id="map"><div class="mapctl"><button id="mHome">Trinidad &amp; Tobago</button><button id="mWorld">Whole world</button></div>
+          <div class="legend"><span><i style="background:var(--mango)"></i>Roamed</span><span><i class="ring"></i>Next hike</span><span><i style="background:#8f8b74"></i>Coming later</span></div></div>
+        <div class="card" id="placeCard"></div>
+      </div>
+      <div class="view" id="v-me" hidden></div>
+      <div class="view" id="v-staff" hidden></div>
+    </main>
+    <nav class="tabbar" id="tabbar">
+      <button data-v="pass" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg>Pass</button>
+      <button data-v="album"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Album</button>
+      <button data-v="packs"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1 4 1 14H6l1-14z"/><path d="M7 7h10"/></svg>Packs<i class="dot" id="packDot" hidden></i></button>
+      <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+      <button data-v="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Me</button>
+    </nav>
+  </section>
 </div>
 
+<!-- sheets and overlays -->
+<div class="sheet" id="sheet" hidden><div class="sheetin" role="dialog" aria-modal="true"><button class="x" id="sheetX" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+<div class="packov" id="packov" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson.min.js"></script>
-<script>
-{
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PLACES=[
- {id:'tp',name:'Three Pools',area:'Blanchisseuse, Trinidad',part:'Born to Roam Pt. 1',date:'Sun 13 Dec',lon:-61.31,lat:10.785,unlock:1,mission:'Make it to the third pool and get the group shot.',art:'pools',la:'middle',lx:0,ly:-16},
- {id:'pc',name:'Peechon Cove',area:'La Vache Bay, Trinidad',part:'Born to Roam Pt. 2',date:'Sun 20 Dec',lon:-61.46,lat:10.765,unlock:2,mission:'Find the cove and plant the Escapaid flag on the sand.',art:'cove',la:'end',lx:-14,ly:-10},
- {id:'mt',name:'Mount Tabor',area:'Northern Range, Trinidad',part:'Coming later',date:'',lon:-61.36,lat:10.70,unlock:9,mission:'Summit picnic. Stay tuned.',art:'peak',la:'middle',lx:0,ly:26},
- {id:'tc',name:'Toco Coast Trek',area:'Rio Seco · La Foret · Saline',part:'Coming later',date:'',lon:-60.97,lat:10.81,unlock:9,mission:'A special edition trek. Stay tuned.',art:'coast',la:'end',lx:-6,ly:26}];
-let stage=1,sel='tp',tab='map';
-const status=p=>stage>=p.unlock?'done':(p.unlock===stage+1?'next':'lock');
-
-/* ---------- world map (pan, zoom, recentre) ---------- */
-const box=document.getElementById('map');
-const svg=d3.select(box).insert('svg',':first-child');
-const gW=svg.append('g'),gP=svg.append('g');
-const proj=d3.geoMercator().scale(160).translate([0,0]);
-const path=d3.geoPath(proj);
-let zoom,cur=d3.zoomIdentity,ttFeat=null,homeK=200;
-function setupMap(world,tt){
- const land=topojson.feature(world,world.objects.countries).features.filter(f=>f.id!=='780');
- svg.insert('rect',':first-child').attr('class','ocean').attr('x',-1e5).attr('y',-1e5).attr('width',2e5).attr('height',2e5).attr('fill','#2b6880');
- gW.append('path').attr('d',path(d3.geoGraticule10())).attr('fill','none').attr('stroke','#ffffff14').attr('vector-effect','non-scaling-stroke');
- gW.selectAll('path.c').data(land).join('path').attr('class','c').attr('d',path).attr('fill','#6f7f30').attr('stroke','#f3e6c8').attr('stroke-width',.6).attr('vector-effect','non-scaling-stroke');
- ttFeat=tt;
- gW.selectAll('path.tt').data(tt.features).join('path').attr('class','tt').attr('d',path).attr('fill','#86983a').attr('stroke','#ff9900').attr('stroke-width',1.6).attr('vector-effect','non-scaling-stroke');
- zoom=d3.zoom().scaleExtent([.5,2200]).on('zoom',e=>{cur=e.transform;gW.attr('transform',cur);drawPins()});
- svg.call(zoom);
- goHome(0);
-}
-function fitTo(feat,pad,dur){const W=box.clientWidth,H=box.clientHeight;const [[x0,y0],[x1,y1]]=path.bounds(feat);const k=Math.min(W/(x1-x0),H/(y1-y0))*pad;
- if(feat===TRI)homeK=k;const t=d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k);svg.transition().duration(dur).call(zoom.transform,t)}
-const TRI={type:'Feature',geometry:{type:'Polygon',coordinates:[[[-61.97,10.0],[-61.97,10.9],[-60.88,10.9],[-60.88,10.0],[-61.97,10.0]]]}};
-function goHome(dur=900){if(ttFeat)fitTo(TRI,.92,dur)}
-function goWorld(){fitTo({type:'Sphere'},.95,1100)}
-var drawPins=function(){
- const k=cur.k,show=k>homeK*.45;
- const pins=PLACES.map(p=>{const [x,y]=cur.apply(proj([p.lon,p.lat])),st=status(p),on=p.id===sel;
-  const c=st==='done'?'#ff9900':st==='next'?'#fff':'#8f8b74',r=show?(on?11:9):6;
-  return `<g data-id="${p.id}" style="cursor:pointer">${st==='next'?`<circle class="pulse" cx="${x}" cy="${y}" r="8" fill="none" stroke="#fff" stroke-width="2"/>`:''}<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${st==='next'?'#ff9900':'#1b2312'}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="22" fill="transparent"/>${show?`<text x="${x+p.lx}" y="${y+p.ly}" text-anchor="${p.la}" font-family="Inter" font-weight="700" font-size="14" fill="#fbf4e2" style="paint-order:stroke;stroke:#1b2312;stroke-width:4px">${esc(p.name)}</text>`:''}</g>`}).join('');
- const done=PLACES.filter(p=>status(p)==='done').map(p=>cur.apply(proj([p.lon,p.lat])));
- gP.html((done.length>1&&show?`<path d="M${done.map(d=>d.join(',')).join('L')}" stroke="#ff9900" stroke-width="3" stroke-dasharray="6 7" fill="none"/>`:'')+pins);
- gP.selectAll('g[data-id]').on('click',function(){sel=this.dataset.id;info();drawPins()});
-};
-document.getElementById('home').onclick=()=>goHome();
-document.getElementById('world').onclick=goWorld;
-document.getElementById('zin').onclick=()=>svg.transition().call(zoom.scaleBy,2);
-document.getElementById('zout').onclick=()=>svg.transition().call(zoom.scaleBy,.5);
-Promise.all([fetch('world.json').then(r=>r.json()),fetch('tt.json').then(r=>r.json())]).then(([w,t])=>setupMap(w,t)).catch(()=>{box.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:auto 0 50% 0;text-align:center">Map data could not load.</p>')});
-
-function poster(p){
- const sky={pools:['#f6c66b','#f39a3d'],cove:['#ffd27a','#ff9900'],peak:['#c9d6c2','#8fa48c'],coast:['#f7d9a0','#e98f4e']}[p.art];
- const fg={pools:`<path d="M0 120 Q60 70 120 110 T240 95 T400 105 V210 H0Z" fill="#4d5d22"/><ellipse cx="120" cy="165" rx="70" ry="14" fill="#5aa2b4"/><ellipse cx="230" cy="150" rx="55" ry="11" fill="#5aa2b4"/><ellipse cx="320" cy="175" rx="50" ry="10" fill="#5aa2b4"/><path d="M170 60 L176 150" stroke="#cfe8ee" stroke-width="10"/><path d="M0 200 Q100 170 200 195 T400 185 V210 H0Z" fill="#2c3816"/>`,
-  cove:`<path d="M0 120 H400 V210 H0Z" fill="#2f6f86"/><path d="M0 140 Q80 125 140 150 Q210 180 400 150 V210 H0Z" fill="#f3e6c8"/><path d="M0 60 Q60 50 90 120 L0 140Z" fill="#3e4a1f"/><path d="M400 40 Q330 60 300 125 L400 150Z" fill="#33401a"/><path d="M200 160 l0 -40" stroke="#1d2214" stroke-width="3"/><path d="M200 120 l26 8 l-26 8Z" fill="#ff9900"/>`,
-  peak:`<path d="M0 170 L120 70 L180 115 L250 40 L400 160 V210 H0Z" fill="#55632a"/><path d="M250 40 L280 65 L262 62 L250 75 L238 60Z" fill="#f3e6c8"/><path d="M0 195 Q200 160 400 190 V210 H0Z" fill="#2c3816"/>`,
-  coast:`<path d="M0 115 H400 V210 H0Z" fill="#2f6f86"/><path d="M0 100 Q120 80 220 130 Q300 170 400 140 V210 H0Z" fill="#4d5d22"/><path d="M60 140 q40 -10 80 0" stroke="#fff8" stroke-width="3" fill="none"/>`}[p.art];
- return `<svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="210" fill="url(#ps)"/><circle cx="320" cy="62" r="30" fill="#fff3d6"/>${fg}</svg>`}
-function info(){
- const p=PLACES.find(x=>x.id===sel),st=status(p);
- document.getElementById('poster').innerHTML=poster(p);
- const lab={done:'Roamed ✓',next:'Your next hike',lock:'Coming later'}[st];
- document.getElementById('info').innerHTML=`<div><span class="pill ${st}">${lab}</span></div><h2>${esc(p.name)}</h2><div>${p.part}${p.date?' · '+p.date:''} · ${esc(p.area)}</div><div class="mission"><b>${st==='done'?'Mission complete':'Mission'}</b>${p.mission}</div><div class="mission"><b>${st==='done'?'Earned here':'Up for grabs'}</b>Trail Card stamp${p.unlock<9?' + '+p.name+' place sticker':''}</div>`}
-
-/* ---------- trail card: 6 slots ---------- */
-function card(){
- let h='';for(let i=0;i<6;i++){const p=PLACES[i];const on=i<stage&&p&&p.unlock<9;h+=`<div class="slot ${on?'on':''} ${i===2||i===5?'rw':''}">${on?`<div>${p.name.split(' ')[0].toUpperCase()}<small>${p.date}</small></div>`:i+1}</div>`}
- document.getElementById('stamps').innerHTML=h}
-
-/* ---------- sticker binder ---------- */
-const ART={
- tp:c=>`<circle cx="50" cy="50" r="44" fill="${c?'#f6c66b':'none'}"/>${c?'<path d="M10 62 Q30 40 50 58 T90 52 V80 H10Z" fill="#4d5d22"/><ellipse cx="38" cy="72" rx="16" ry="4" fill="#5aa2b4"/><ellipse cx="64" cy="68" rx="12" ry="3.5" fill="#5aa2b4"/><path d="M52 30 L54 66" stroke="#cfe8ee" stroke-width="4"/>':''}`,
- pc:c=>`<circle cx="50" cy="50" r="44" fill="${c?'#ffd27a':'none'}"/>${c?'<path d="M8 58 H92 V80 H8Z" fill="#2f6f86"/><path d="M8 66 Q40 60 60 70 Q76 76 92 68 V86 H8Z" fill="#f3e6c8"/><path d="M50 70 v-18" stroke="#1d2214" stroke-width="2"/><path d="M50 52 l12 4 l-12 4Z" fill="#ff9900"/>':''}`,
- mt:c=>`<circle cx="50" cy="50" r="44" fill="${c?'#c9d6c2':'none'}"/>${c?'<path d="M10 74 L40 38 L54 54 L66 30 L90 72Z" fill="#55632a"/>':''}`,
- tc:c=>`<circle cx="50" cy="50" r="44" fill="${c?'#f7d9a0':'none'}"/>${c?'<path d="M8 56 H92 V84 H8Z" fill="#2f6f86"/><path d="M8 52 Q40 44 62 62 Q78 72 92 64 V84 H8Z" fill="#4d5d22"/>':''}`,
- hum:c=>`<g fill="${c?'#2a9d6f':'none'}"><ellipse cx="46" cy="56" rx="20" ry="11" transform="rotate(-25 46 56)"/><circle cx="64" cy="40" r="8"/><path d="M30 64 L12 82 L26 66Z"/><path d="M40 50 Q48 18 72 14 Q60 34 52 52Z" fill="${c?'#7fd0ae':'none'}"/></g><path d="M71 38 L94 30" stroke="${c?'#1d2214':'currentColor'}" stroke-width="2.5"/>`,
- ibis:c=>`<g fill="${c?'#d8362f':'none'}"><ellipse cx="40" cy="58" rx="20" ry="12"/><path d="M54 52 Q66 44 62 28" stroke="${c?'#d8362f':'currentColor'}" stroke-width="6" fill="none"/><circle cx="62" cy="26" r="6"/></g><path d="M66 26 Q84 30 90 46" stroke="${c?'#1d2214':'currentColor'}" stroke-width="3" fill="none"/><path d="M36 70 L34 90 M44 70 L46 90" stroke="${c?'#1d2214':'currentColor'}" stroke-width="2.5"/>`,
- turt:c=>`<g fill="${c?'#3f5b3a':'none'}"><ellipse cx="50" cy="52" rx="26" ry="20"/><circle cx="80" cy="50" r="8"/><path d="M38 34 Q24 16 14 22 Q22 32 32 40Z"/><path d="M38 70 Q24 88 14 82 Q22 72 32 64Z"/><path d="M60 36 Q70 26 76 30 L66 40Z"/><path d="M60 68 Q70 78 76 74 L66 64Z"/></g>${c?'<path d="M30 52 H72 M50 34 V70" stroke="#6f8f66" stroke-width="2"/>':''}`,
- tegu:c=>`<g fill="${c?'#c88a1d':'none'}"><ellipse cx="46" cy="50" rx="24" ry="9"/><ellipse cx="74" cy="48" rx="10" ry="6"/><path d="M24 52 Q8 60 10 78 Q16 64 28 58Z"/><path d="M36 58 L30 70 L36 70Z"/><path d="M56 58 L62 70 L56 70Z"/><path d="M36 42 L30 30 L36 30Z"/><path d="M56 42 L62 30 L56 30Z"/></g>`,
- paw:c=>`<g fill="${c?'#e8a33b':'none'}"><path d="M50 12 Q80 30 76 62 Q72 90 50 90 Q28 90 24 62 Q20 30 50 12Z"/></g>${c?'<path d="M50 30 Q64 44 62 64 Q58 80 50 80 Q42 80 38 64 Q36 44 50 30Z" fill="#f6d28a"/><g fill="#1d2214"><circle cx="48" cy="52" r="2.4"/><circle cx="53" cy="58" r="2.4"/><circle cx="47" cy="64" r="2.4"/><circle cx="52" cy="70" r="2.4"/></g>':''}`,
- silk:c=>`<g fill="${c?'#7f8f3a':'none'}"><ellipse cx="50" cy="34" rx="40" ry="18"/><path d="M44 48 L40 86 L30 90 H70 L60 86 L56 48Z" fill="${c?'#6b4f2c':'none'}"/></g>`};
-const PAGES=[
- {t:'North Coast',h:'where it all starts',s:[{k:'tp',n:'Three Pools',r:'Place',at:1,x:6,y:22},{k:'pc',n:'Peechon Cove',r:'Place',at:2,x:58,y:30},{k:'hum',n:'Hummingbird',r:'Rare',at:2,x:30,y:60}]},
- {t:'Wild Ones',h:'keep your eyes open',s:[{k:'ibis',n:'Scarlet Ibis',r:'Legendary',at:9,x:8,y:20},{k:'turt',n:'Leatherback',r:'Rare',at:9,x:56,y:34},{k:'tegu',n:'Golden Tegu',r:'Rare',at:9,x:22,y:62}]},
- {t:'Island Flavour',h:'the good stuff',s:[{k:'paw',n:'Pawpaw',r:'Common',at:1,x:10,y:24},{k:'silk',n:'Silk Cotton',r:'Common',at:9,x:56,y:22},{k:'mt',n:'Mount Tabor',r:'Place',at:9,x:8,y:62},{k:'tc',n:'Toco Coast',r:'Place',at:9,x:56,y:60}]}];
-let pg=0;const book=document.getElementById('book');
-function pageHTML(i){const P=PAGES[i];const rot=[-6,5,-3,4];
- return `<div class="page"><h4>${P.t}</h4><div class="hand">${P.h}</div>${P.s.map((s,j)=>{const got=stage>=s.at;
-  return `<div class="sl ${got?'':'lock'}" style="left:${s.x}%;top:${s.y}%;transform:rotate(${got?rot[j%4]:0}deg)"><svg viewBox="0 0 100 100" style="color:#8a7d5c">${got?'<circle cx="50" cy="50" r="48" fill="#fff"/>':''}<g ${got?'':'fill-opacity="0" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"'}>${ART[s.k](got)}</g>${got?'':`<g fill="#8a7d5c" opacity=".18">${ART[s.k](true).replace(/fill="#[0-9a-f]+"/gi,'')}</g>`}</svg><b>${got?s.n:'???'}</b><span style="color:${s.r==='Legendary'?'#c96f00':s.r==='Rare'?'#2f6f86':'#8a7d5c'}">${s.r}</span></div>`}).join('')}<div class="pn">${i+1} / ${PAGES.length}</div></div>`}
-function showPage(){book.innerHTML=pageHTML(pg);document.getElementById('pno').textContent=`Page ${pg+1} of ${PAGES.length}`}
-function turn(d){const n=pg+d;if(n<0||n>=PAGES.length)return;
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){pg=n;showPage();return}
- const fl=document.createElement('div');fl.className='flip';
- if(d>0){book.innerHTML=pageHTML(n);fl.innerHTML=pageHTML(pg);book.appendChild(fl);requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.firstChild.style.transition='transform .55s cubic-bezier(.4,.1,.2,1)';fl.firstChild.style.transform='rotateY(-178deg)'}))}
- else{fl.innerHTML=pageHTML(n);fl.firstChild.style.transform='rotateY(-178deg)';book.appendChild(fl);requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.firstChild.style.transition='transform .55s cubic-bezier(.4,.1,.2,1)';fl.firstChild.style.transform='rotateY(0)'}))}
- pg=n;document.getElementById('pno').textContent=`Page ${pg+1} of ${PAGES.length}`;setTimeout(showPage,600)}
-document.getElementById('prev').onclick=()=>turn(-1);document.getElementById('next').onclick=()=>turn(1);
-let sx=null;book.addEventListener('pointerdown',e=>{sx=e.clientX});
-book.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)turn(dx<0?1:-1);else{const r=book.getBoundingClientRect();turn(e.clientX>r.left+r.width/2?1:-1)}});
-document.addEventListener('keydown',e=>{if(tab!=='stick')return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
-
-/* ---------- create profile (replaces forms; every answer lands in one record) ---------- */
-const D={first:'',last:'',nick:'',email:'',whatsapp:'',dob:'',country:'Trinidad & Tobago',area:'',level:'',interests:[],ecName:'',ecRel:'',ecNum:'',allergies:'',health:'',hofNo:'',photos:true,declare:false};
-const AREAS=['North','East','Central','South','West','Port of Spain','Tobago'];
-const LV=['First timer','A few hikes','Regular','Trail beast'];
-const INT=['Beaches','Waterfalls','Summits','Rivers','Caves','Photography','Meeting new people','Fitness'];
-const STEPS=[
- {q:'What should we call you?',s:'This is how your profile, Trail Card and stickers will show your name.',f:()=>`<div class="row2"><div><label class="f" for="first">First name</label><input type="text" id="first" value="${esc(D.first)}" autocomplete="given-name"></div><div><label class="f" for="last">Last name</label><input type="text" id="last" value="${esc(D.last)}" autocomplete="family-name"></div></div><label class="f" for="nick">Trail nickname (optional)</label><input type="text" id="nick" value="${esc(D.nick)}">`,ok:()=>D.first&&D.last||'Add your first and last name.'},
- {q:'How do we reach you?',s:'Hike updates and your profile link go here.',f:()=>`<label class="f" for="email">Email</label><input type="email" id="email" value="${esc(D.email)}" autocomplete="email"><label class="f" for="whatsapp">WhatsApp number</label><input type="tel" id="whatsapp" value="${esc(D.whatsapp)}" placeholder="(868) 123-4567"><label class="f" for="dob">Date of birth</label><input type="date" id="dob" value="${esc(D.dob)}">`,ok:()=>/^\S+@\S+\.\S+$/.test(D.email)&&D.whatsapp&&D.dob||'Add a valid email, your WhatsApp number and date of birth.'},
- {q:'Where\'s home base?',s:'Your map opens here, and it helps us plan pickups.',f:()=>`<label class="f" for="country">Country</label><input type="text" id="country" value="${esc(D.country)}"><label class="f">Area</label><div class="opts">${AREAS.map(a=>`<button type="button" class="opt" data-k="area" data-v="${a}" aria-pressed="${D.area===a}">${a}</button>`).join('')}</div>`,ok:()=>D.area||'Pick your area.'},
- {q:'Your trail level',s:'No wrong answers. It helps us pace the group.',f:()=>`<div class="lvl">${LV.map(a=>`<button type="button" class="opt" data-k="level" data-v="${a}" aria-pressed="${D.level===a}">${a}</button>`).join('')}</div><label class="f">What gets you out there?</label><div class="opts">${INT.map(a=>`<button type="button" class="opt" data-k="interests" data-v="${a}" aria-pressed="${D.interests.includes(a)}">${a}</button>`).join('')}</div>`,ok:()=>D.level||'Pick your trail level.'},
- {q:'Safety first',s:'Kept private. Only used for your safety on the trail.',f:()=>`<div class="row2"><div><label class="f" for="ecName">Emergency contact name</label><input type="text" id="ecName" value="${esc(D.ecName)}"></div><div><label class="f" for="ecRel">Relationship</label><input type="text" id="ecRel" value="${esc(D.ecRel)}" placeholder="Mum, partner, friend"></div></div><label class="f" for="ecNum">Their number</label><input type="tel" id="ecNum" value="${esc(D.ecNum)}"><label class="f" for="allergies">Food allergies</label><input type="text" id="allergies" value="${esc(D.allergies)}" placeholder="Nuts, shellfish, vegetarian, or None"><label class="f" for="health">Health conditions</label><input type="text" id="health" value="${esc(D.health)}" placeholder="Asthma, diabetes, or None">`,ok:()=>D.ecName&&D.ecRel&&D.ecNum&&D.allergies&&D.health||'Fill in every safety field (write None if it doesn\'t apply).'},
- {q:'Last thing',s:'Then your profile goes live.',f:()=>`<label class="f" for="hofNo">HOF member number (only if you're a HOF member)</label><input type="text" id="hofNo" value="${esc(D.hofNo)}" placeholder="HOF-000"><label class="chk"><input type="checkbox" id="photos" ${D.photos?'checked':''}><span>I'm happy to appear in Escapaid photos and videos.</span></label><label class="chk"><input type="checkbox" id="declare" ${D.declare?'checked':''}><span>Health declaration: the health information I've given is true, and I'm fit to take part.</span></label>`,ok:()=>D.declare||'Tick the health declaration to continue.'},
- {q:'You\'re in.',s:'Your Roamer profile is live. Map, Trail Card and Sticker Book are ready to fill.',f:()=>`<p>Your first stamp lands at your first Born to Roam hike.</p><button type="button" class="btn go" id="toMap">See my profile</button>`,ok:()=>true}];
-let si=0;
-const body=document.getElementById('stepBody');
-function readStep(){body.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')D[i.id]=i.checked;else D[i.id]=i.value.trim()});try{localStorage.setItem('roamer',JSON.stringify(D))}catch(e){}}
-function renderStep(){const S=STEPS[si];body.innerHTML=`<h2 class="q">${S.q}</h2><p class="qs">${S.s}</p>${S.f()}`;
- document.getElementById('bar').style.width=(si/(STEPS.length-1)*100)+'%';document.getElementById('err').textContent='';
- document.getElementById('back').style.visibility=si>0&&si<STEPS.length-1?'visible':'hidden';document.getElementById('fwd').hidden=si===STEPS.length-1;
- document.getElementById('fwd').textContent=si===STEPS.length-2?'Create my profile':'Next';
- body.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='interests'){D.interests=D.interests.includes(v)?D.interests.filter(x=>x!==v):[...D.interests,v]}else D[k]=v;readStep();renderStep();preview()});
- body.querySelectorAll('input').forEach(i=>i.oninput=i.onchange=()=>{readStep();preview()});
- const tm=document.getElementById('toMap');if(tm)tm.onclick=()=>{stage=0;sel='tp';applyName();setTab('map');render()};preview()}
-function preview(){const nm=[D.first,D.last].filter(Boolean).join(' ')||'Your name';
- document.getElementById('pAv').textContent=(D.first[0]||'?').toUpperCase();document.getElementById('pName').textContent=D.nick?`${nm} "${D.nick}"`:nm;
- document.getElementById('pSub').textContent=`Escapaid Roamer${D.level?' · '+D.level:''}`;
- const rows=[['Home',[D.area,D.country].filter(Boolean).join(', ')],['Into',D.interests.join(', ')],['Code',si===STEPS.length-1?'ESC-0002':'Assigned when you finish']].filter(r=>r[1]);
- document.getElementById('pDl').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
- document.getElementById('pRec').innerHTML=si===STEPS.length-1?`<div class="sub" style="margin-top:16px">What Escapaid receives (one record, no forms):</div><div class="rec">${esc(JSON.stringify({code:'ESC-0002',...D,created:new Date().toISOString().slice(0,10)},null,2))}</div>`:''}
-var applyName=function(){const nm=[D.first,D.last].filter(Boolean).join(' ');if(!nm)return;document.getElementById('nameTop').textContent=nm;document.getElementById('avTop').textContent=D.first[0].toUpperCase();document.getElementById('codeTop').textContent='ESC-0002';document.getElementById('tcName').textContent=nm};
-document.getElementById('ob').addEventListener('submit',e=>{e.preventDefault();readStep();const ok=STEPS[si].ok();if(ok!==true){document.getElementById('err').textContent=ok;return}si=Math.min(si+1,STEPS.length-1);renderStep()});
-document.getElementById('back').onclick=()=>{readStep();si=Math.max(0,si-1);renderStep()};
-
-/* ---------- tabs and demo stages ---------- */
-function setTab(t){tab=t;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));['map','card','stick','create'].forEach(k=>document.getElementById('v-'+k).hidden=k!==t);if(t==='map'&&zoom)setTimeout(()=>goHome(0),0);if(t==='create')renderStep()}
-document.querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>setTab(t.dataset.t));
-function render(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.s===stage));drawPins();info();card();showPage()}
-document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{stage=+c.dataset.s;sel=stage===0?'tp':PLACES[Math.min(stage,2)-1].id;render()});
-new ResizeObserver(()=>{if(zoom&&tab==='map')drawPins()}).observe(box);
-
-/* ---------- app extras: my location, saved profile, install, offline ---------- */
-let me=null;
-document.getElementById('me').onclick=()=>{if(!navigator.geolocation){alert('Location not available');return}
- navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.longitude,p.coords.latitude];const W=box.clientWidth,H=box.clientHeight,k=Math.max(cur.k,homeK*2);const [x,y]=proj(me);svg.transition().duration(900).call(zoom.transform,d3.zoomIdentity.translate(W/2-k*x,H/2-k*y).scale(k))},()=>{document.getElementById('me').textContent='Location blocked'},{enableHighAccuracy:true,timeout:10000})};
-const _dp=drawPins;drawPins=function(){_dp();if(me){const [x,y]=cur.apply(proj(me));gP.node().insertAdjacentHTML('beforeend',`<g class="youdot"><circle cx="${x}" cy="${y}" r="14" fill="#5aa2b455"/><circle cx="${x}" cy="${y}" r="7" fill="#5aa2b4" stroke="#fff" stroke-width="3"/><text x="${x+12}" y="${y+5}" font-family="Inter" font-weight="700" font-size="13" fill="#fff" style="paint-order:stroke;stroke:#1b2312;stroke-width:4px">You</text></g>`)}};
-try{const sv=JSON.parse(localStorage.getItem('roamer')||'null');if(sv){Object.assign(D,sv);applyName();}}catch(e){}
-const _ap=applyName;applyName=function(){_ap();try{localStorage.setItem('roamer',JSON.stringify(D))}catch(e){}};
-let defer=null;const inst=document.getElementById('install'),ib=document.getElementById('instBtn');
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();defer=e;if(!standalone){inst.classList.add('on');ib.hidden=false}});
-ib.onclick=async()=>{if(!defer)return;defer.prompt();await defer.userChoice;defer=null;inst.classList.remove('on')};
-if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent)){inst.classList.add('on');document.getElementById('instTxt').textContent='Install: tap Share, then Add to Home Screen.'}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-render();
-}
-</script>
+<script src="docs.js"></script>
+<script src="app.js"></script>
 </body></html>

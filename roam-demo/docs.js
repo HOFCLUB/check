@@ -1,0 +1,41 @@
+/* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026) */
+window.ESC_DOCS = (() => {
+  const CONTACT = ''; // privacy contact email: fill in before public launch
+  const contact = CONTACT ? `Contact: ${CONTACT}.` : 'Contact details will be added here before public launch.';
+  const privacy = `
+<h2>Privacy notice</h2>
+<p><b>Who we are.</b> The Escapaid app is run by Escapaid Health and Wellness Ltd, Trinidad and Tobago. ${contact}</p>
+<h3>What we collect, and why</h3>
+<table><tr><th>What</th><th>Why</th></tr>
+<tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
+<tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
+<tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
+<tr><td>Event bookings, check-ins, stamps, stickers, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
+<tr><td>Map pins you create</td><td>To build your personal explorer map. Private unless you choose to share</td></tr>
+<tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
+<h3>What we don't do</h3>
+<ul><li>We don't sell your data.</li><li>We don't track your live location. Map pins are only places you add yourself.</li>
+<li>We never show your phone number, check-in QR code or exact private locations publicly, including on share cards.</li><li>We don't use your data for outside advertising.</li></ul>
+<h3>Who can see what</h3>
+<ul><li>You choose whether your profile, posts, map and achievements are public, followers-only or private. You can change this any time in Settings.</li>
+<li>Escapaid staff can see your account and activity only to run events, verify check-ins, handle reports and keep the app safe.</li>
+<li>Our app is hosted with a cloud provider (Supabase) that stores the data for us under contract.</li></ul>
+<h3>Photos and posts</h3>
+<ul><li>Only post photos you have the right to share.</li><li>Ask before posting photos of other people, and never post photos of children who aren't yours.</li>
+<li>We may remove content that breaks our community rules.</li><li>Anyone can report a post or profile, and you can block other users.</li></ul>
+<h3>Your choices</h3>
+<ul><li>You can edit your profile, download your data or delete your account by contacting us.</li>
+<li>Deleting your account removes your profile, posts, photos and pins. We keep a minimal record of check-ins and credit transactions for up to 2 years for audit and fraud prevention, then delete it.</li></ul>
+<p><b>Security.</b> Data is encrypted in transit. Valuable actions like check-ins, packs, trades and credits are verified on our server and logged.</p>
+<p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
+<h3>Age rule</h3>
+<ul><li><b>Under 13:</b> no account. Children can still join hikes with a parent or guardian under that adult's booking.</li>
+<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Hikes still need a signed guardian consent form.</li>
+<li><b>18 and over:</b> full account.</li><li>Date of birth is asked once at sign-up, used only to apply these rules and never shown on your profile.</li></ul>`;
+  const rules = `
+<h2>Community rules</h2>
+<ol><li>Be kind. No harassment, hate or bullying.</li><li>Keep it outdoors and real: hikes, nature, fitness, travel.</li>
+<li>No selling stickers or credits, and no spam.</li><li>Respect nature: never post the location of nests, rare animals or protected plants.</li>
+<li>Respect privacy: no other people's phone numbers or addresses, and ask before posting people.</li></ol>`;
+  return { privacy, rules };
+})();
