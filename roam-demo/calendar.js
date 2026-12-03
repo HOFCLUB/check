@@ -1,0 +1,33 @@
+/* Escapaid monthly calendar: the "THE ESCAPAID CALENDAR" template, live and animated, Sunday to Saturday */
+window.EscCal = (() => {
+const WAVE = ["90,0 94,5 97,10 98,16 96,20 93,25 88,29 83,32 77,34 73,37 70,40 69,45 68,50 69,56 69,62 68,68 66,73 62,77 57,79 51,79 45,78 39,77 34,76 29,76 25,78 22,81 18,85 14,90 10,95 5,98 0,99", "137,0 140,7 140,15 138,22 134,29 129,35 123,40 118,45 113,50 110,56 108,62 107,70 107,77 106,86 103,93 100,100 94,104 87,108 79,109 71,110 64,110 56,111 50,112 44,116 39,120 34,126 28,132 22,136 15,140 7,141 0,139", "182,0 183,10 181,19 176,28 171,36 165,44 159,52 154,59 151,67 149,76 148,85 147,95 145,105 141,114 136,122 129,129 120,134 111,137 101,139 92,141 83,143 75,147 68,152 61,158 54,165 46,172 38,177 29,180 19,182 10,180 0,177", "225,0 223,12 218,23 213,34 207,44 201,54 197,64 194,74 192,86 190,97 189,109 186,121 182,132 175,142 166,150 156,156 145,161 134,165 123,169 113,174 104,180 95,186 86,194 78,202 68,210 58,216 47,220 35,222 23,221 11,218 0,214", "264,0 260,14 255,27 249,40 244,52 240,64 238,77 236,91 235,104 233,119 229,132 224,145 216,157 206,167 194,175 182,182 170,188 158,195 146,202 136,209 126,218 116,228 106,237 94,246 82,253 69,258 55,260 41,260 27,258 13,254 0,251", "301,0 297,16 292,31 288,46 285,60 283,76 282,92 280,108 278,124 274,140 268,154 259,168 248,180 235,190 222,200 208,208 195,217 183,226 172,236 161,247 149,259 138,270 125,280 111,288 95,294 80,297 63,297 47,296 31,294 15,292 0,291"];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const wave = (pos) => `<svg class="cal-wv ${pos}" viewBox="0 0 380 380" aria-hidden="true"><g fill="none" stroke="#F4FFAE" stroke-width="6" opacity=".3">${WAVE.map(p => `<polyline points="${p}"/>`).join('')}</g></svg>`;
+function html(y, m, events, info) {
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
+  const iso = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const today = new Date(); const tIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const mine = events.filter(e => e.date && e.date.slice(0, 7) === iso(1).slice(0, 7)).sort((a, b) => a.date.localeCompare(b.date));
+  let cells = ''; let k = 0;
+  for (let i = 0; i < lead; i++) cells += `<span class="cal-c pad" style="--i:${k++}"></span>`;
+  for (let d = 1; d <= days; d++) { const ev = mine.filter(e => e.date === iso(d)), past = iso(d) < tIso;
+    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${ev.length ? ', ' + esc(info(ev[0]).title) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}</button>`; }
+  const title = MONTHS[m].toUpperCase();
+  const rows = mine.map((e, n) => { const f = info(e), dt = new Date(e.date + 'T12:00:00');
+    return `<button class="cal-row" data-ev="${e.id}" style="--n:${n}"><span class="cal-db"><small>${DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>
+      <span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }).join('');
+  return `<div class="calp">${wave('tl')}${wave('br')}
+    <svg class="cal-logo" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>
+    <div class="cal-k">The Escapaid calendar</div>
+    <div class="cal-nav"><button class="cal-arw" data-mv="-1" aria-label="Previous month">‹</button>
+      <h2 class="cal-m" aria-live="polite">${[...title].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2>
+      <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
+    <div class="cal-y"><i></i>${y}<i></i></div>
+    <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
+    <div class="cal-list">${rows || '<p class="cal-none">Nothing on the calendar yet this month. Stay tuned.</p>'}</div>
+    <div class="cal-ft">Save it · Pick your days · See you out there</div></div>`;
+}
+return { html, MONTHS };
+})();

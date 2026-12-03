@@ -247,3 +247,55 @@ img.av{display:block}
 .tc-st.fin{box-shadow:0 0 0 1px #FF990033,0 0 14px #FF990040 inset}
 
 .inst{margin-bottom:16px;border-color:var(--mango)}.inst h3{margin:0}
+
+/* ---------- Roam tab (Born to Roam) ---------- */
+.roamhd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 14px}
+.roamhd .kick{font:600 12px Inter;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.roamhd h2{font:400 40px/1 Anton,Impact,sans-serif;margin:4px 0 2px;letter-spacing:.01em}.roamhd h2 em{color:var(--mango)}
+.roamhd .muted{font-size:14px}
+.roamstats{display:flex;gap:8px;flex-wrap:wrap}.roamstats span{font:600 13px Inter;background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:5px 11px}.roamstats b{color:var(--mango)}
+.subtabs{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:16px}
+.subtabs button{position:relative;border:0;background:none;border-radius:10px;padding:10px 4px;font:700 14px Inter;color:var(--mute);cursor:pointer;min-height:42px}
+.subtabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.subtabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--mango)}
+.maphd h2{margin-bottom:4px}.maphd p{margin:0 0 14px}
+.soon{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}.soon h3{margin:0}
+.soonlist{display:grid;gap:12px}.soonlist div{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--line)}.soonlist div:last-child{border:0;padding:0}
+.soonlist b{font:700 16px Inter}.soonlist span{color:var(--mute);font-size:14px}
+.v-social a,#v-social a{color:var(--ink);font-weight:700}
+
+/* ---------- Escapaid calendar (from the monthly calendar template, always on olive) ---------- */
+.calp{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse 90% 60% at 50% 30%,#2e3505,#262c02 72%);color:#F4FFAE;font-family:Osw,Oswald,Inter,sans-serif;padding:26px 18px 22px;box-shadow:var(--shadow);text-align:center}
+.cal-wv{position:absolute;width:190px;height:190px;pointer-events:none}.cal-wv.tl{left:-40px;top:-40px}.cal-wv.br{right:-40px;bottom:-40px;transform:rotate(180deg)}
+.cal-wv polyline{animation:calwv 9s ease-in-out infinite alternate}
+@keyframes calwv{from{transform:translate(0,0)}to{transform:translate(8px,6px)}}
+.cal-logo{width:86px;color:#F4FFAE;display:block;margin:0 auto 10px;animation:calin .6s both}
+.cal-k{font-weight:500;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#a9b27a;animation:calin .6s .1s both}
+.cal-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.cal-m{font:400 clamp(40px,13vw,64px)/1 Anton,Impact,sans-serif;margin:0;color:#F4FFAE;letter-spacing:.01em;white-space:nowrap}
+.cal-m span{display:inline-block;animation:calup .55s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(.15s + var(--i) * 45ms)}
+.cal-arw{width:40px;height:40px;border-radius:50%;border:1px solid #F4FFAE44;background:#14170A66;color:#F4FFAE;font:700 22px/1 Inter;cursor:pointer;flex:none}
+.cal-y{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;font-size:15px;letter-spacing:.3em;margin:8px 0 18px;animation:calin .6s .5s both}
+.cal-y i{display:block;height:2px;width:46px;background:#F4FFAE;transform-origin:center;animation:calline .7s .55s both}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal-h{font-weight:600;font-size:12px;letter-spacing:.12em;color:#a9b27a;padding-bottom:4px}
+.cal-c{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:#F4FFAE0d;color:#F4FFAE;font:500 15px Osw,Oswald,Inter,sans-serif;display:grid;place-items:center;padding:0;animation:calpop .35s both;animation-delay:calc(.45s + var(--i) * 14ms)}
+.cal-c.pad{background:none}.cal-c.past{color:#F4FFAE66}
+.cal-c.today{box-shadow:inset 0 0 0 1.5px #F4FFAE}
+.cal-c.ev{background:#FF9900;color:#262c02;font-weight:600;cursor:pointer}
+.cal-c.ev i{position:absolute;inset:-3px;border-radius:13px;border:2px solid #FF9900;animation:calpulse 2.2s ease-out infinite;pointer-events:none}
+.cal-list{margin-top:18px;border-top:1px solid #F4FFAE2e;text-align:left}
+.cal-row{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid #F4FFAE2e;padding:14px 2px;color:#F4FFAE;cursor:pointer;text-align:left;animation:calrow .5s both;animation-delay:calc(1s + var(--n) * 120ms)}
+.cal-db{flex:none;width:58px;height:58px;border:2px solid #F4FFAE;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cal-db small{font-weight:500;font-size:12px;letter-spacing:.2em;text-transform:uppercase}.cal-db b{font:400 28px Anton,Impact,sans-serif}
+.cal-rx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cal-rx b{font:400 22px/1.05 Anton,Impact,sans-serif;text-transform:uppercase}.cal-rx small{font-size:14px;color:#cfd3a4}
+.cal-chip{flex:none;background:#F4FFAE;color:#262c02;font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:4px 8px}
+.cal-none{color:#a9b27a;text-align:center;margin:18px 0 4px}
+.cal-ft{margin-top:16px;font-weight:500;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#a9b27a}
+.calp.still *{animation:none!important}.calp.still .cal-c.ev i{animation:calpulse 2.2s ease-out infinite!important}
+@keyframes calin{from{opacity:0;transform:translateY(8px)}}
+@keyframes calup{from{opacity:0;transform:translateY(60%) rotate(4deg)}}
+@keyframes calline{from{transform:scaleX(0)}}
+@keyframes calpop{from{opacity:0;transform:scale(.6)}}
+@keyframes calrow{from{opacity:0;transform:translateX(-14px)}}
+@keyframes calpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}

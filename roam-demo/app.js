@@ -15,7 +15,7 @@ const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'
 const TARGET = 30;
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 
-let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'pass';
+let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
 /* ---------- small helpers ---------- */
 const BOOT_AT = performance.now(), BOOT_MIN = RM ? 0 : 2300; // let the logo form once before the app appears
@@ -198,31 +198,37 @@ async function refresh() { await loadMine(); renderAll(); }
 
 /* ---------- views ---------- */
 function setView(v) {
+  const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs' };
+  if (SUB[v]) { sub = SUB[v]; v = 'roam'; }
   view = v;
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
-  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); window.scrollTo(0, 0);
+  if (v === 'roam') setSub(sub);
+  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); window.scrollTo(0, 0);
 }
+function setSub(s) {
+  sub = s; const map = { trail: 'v-pass', cards: 'v-album', packs: 'v-packs' };
+  document.querySelectorAll('#roamSeg button').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === s));
+  Object.entries(map).forEach(([k, id]) => $(id).hidden = k !== s);
+}
+$('roamSeg').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) { setSub(b.dataset.sub); window.scrollTo(0, 0); } });
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
 
 function renderAll() {
   const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
-  $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('packDot').hidden = !unopened;
-  renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); if (view === 'map') drawPins && drawPins();
+  $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('packDot').hidden = !unopened; $('packDot2').hidden = !unopened;
+  renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); renderSocial(); if (view === 'cal') renderCal(); if (view === 'map') drawPins && drawPins();
 }
 function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
 
 function renderPass(uniq) {
   let finaleAnim = false; try { const six = stamps.find(s => s.events.seq === 6); if (six && localStorage.getItem('finaleSeen') !== '1' && TrailCard.finaleOpen(stamps)) { finaleAnim = true; localStorage.setItem('finaleSeen', '1'); } } catch (e) {}
   let fresh = 0; try { const seen = +localStorage.getItem('stampsSeen') || 0; if (stamps.length > seen) fresh = Math.max(...stamps.map(s => s.events.seq)); localStorage.setItem('stampsSeen', stamps.length); } catch (e) {}
-  const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
   const slots = []; for (let i = 1; i <= 6; i++) { const s = stamps.find(x => x.events.seq === i); slots.push(s ? `<div class="slot on"><div>${esc(s.events.name.split('·').pop().trim().toUpperCase())}<small>${new Date(s.events.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div></div>` : `<div class="slot">${i}</div>`); }
   const unopened = packs.filter(p => !p.opened_at).length;
-  $('v-pass').innerHTML = installBanner() + `
-  <div class="passcard"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Born to Roam S1</div></div></div>
-    <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</div></div>
-  ${unopened ? `<div class="panel row sp" style="margin-top:16px"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
-  <div class="panel" style="margin-top:16px"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
+  $('v-pass').innerHTML = `
+  ${unopened ? `<div class="panel row sp"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
+  <div class="panel"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
     <p class="hint">Reach 30 different Wild Cards to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
   <div class="panel"><div class="row sp"><h3>Trail Card</h3><span class="muted" style="font-size:14px">${stamps.length} / 6</span></div><p class="hint" style="margin:0 0 14px">A stamp for every Born to Roam hike, scanned on the day. Tap the card to flip it.</p><div id="tcBox">${TrailCard.html(profile.display_name, stamps, fresh, finaleAnim)}</div></div>`;
   TrailCard.mount($('tcBox'));
@@ -230,6 +236,27 @@ function renderPass(uniq) {
   $('v-pass').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
 }
 
+function renderRoamHd(uniq) {
+  $('roamHd').innerHTML = installBanner() + `<div class="roamhd"><div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
+    <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>`;
+}
+function renderCal(animate) {
+  const box = $('v-cal'); if (!box) return;
+  const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
+    return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
+  box.innerHTML = EscCal.html(calY, calM, calEvents, info);
+  if (!animate || RM) box.querySelector('.calp').classList.add('still');
+  box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
+  box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
+    openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
+      <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>`); });
+}
+function renderSocial() {
+  $('v-social').innerHTML = `<h2>Escapaid Socials</h2><p class="muted" style="margin-top:0">The Escapaid community, in the app. Coming soon.</p>
+  <div class="panel soonlist"><div><b>Roamer feed</b><span>Trail photos and stories from the people you hike with.</span></div><div><b>High Fives</b><span>Cheer on a Roamer's post, finish or new pull.</span></div><div><b>Follow Roamers</b><span>Keep up with your trail crew and see where they've been.</span></div><div><b>Share cards</b><span>Show off your Trail Card, Wild Cards and map on your story.</span></div></div>
+  <div class="panel"><h3>Until then</h3><p class="muted" style="margin:4px 0 0">Follow Escapaid on Instagram: <a href="https://instagram.com/official.escapaid" target="_blank" rel="noopener">@official.escapaid</a></p></div>`;
+}
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
   $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p>` +
@@ -285,7 +312,12 @@ async function openPack(pid) {
 /* ---------- me / settings ---------- */
 function renderMe() {
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
+  const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
   $('v-me').innerHTML = `
+  <div class="passcard" style="margin-bottom:16px"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Escapaid Roamer</div></div></div>
+    <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
+  ${installed() ? '' : installBanner()}
+  <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
     <h3 style="margin-top:20px">Profile</h3>
@@ -384,7 +416,7 @@ function shrink(file, max) { return new Promise((res, rej) => { const im = new I
 /* ---------- staff: scan or search, check in, award a win ---------- */
 let events = [], evId = null, target = null, stream = null, raf = 0;
 async function renderStaff() {
-  if (!isStaff) return setView('pass');
+  if (!isStaff) return setView('roam');
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   $('v-staff').innerHTML = `<h2>Staff check-in</h2>
@@ -479,7 +511,7 @@ async function boot() {
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data;
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
-  show('s-main'); await Promise.all([loadDesigns(), loadMine()]); renderAll(); setView(view);
+  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('id,seq,name,date').order('date').then(r => { calEvents = r.data || []; })]); renderAll(); setView(view);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });

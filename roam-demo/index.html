@@ -56,22 +56,28 @@
   <section class="screen" id="s-main" hidden>
     <header class="top"><div><b class="wordmark">ESCAPAID</b><span class="muted" id="hello"></span></div><span class="credits" id="credits" title="Trail credits"></span></header>
     <main>
-      <div class="view" id="v-pass"></div>
-      <div class="view" id="v-album" hidden></div>
-      <div class="view" id="v-packs" hidden></div>
+      <div class="view" id="v-roam">
+        <div id="roamHd"></div>
+        <div class="subtabs" role="tablist" id="roamSeg"><button data-sub="trail" aria-selected="true">Trail Card</button><button data-sub="cards" aria-selected="false">Wild Cards</button><button data-sub="packs" aria-selected="false">Packs<i class="dot" id="packDot2" hidden></i></button></div>
+        <div class="sub" id="v-pass"></div><div class="sub" id="v-album" hidden></div><div class="sub" id="v-packs" hidden></div>
+      </div>
+      <div class="view" id="v-cal" hidden></div>
       <div class="view" id="v-map" hidden>
+        <div class="maphd"><h2>Where you've roamed</h2><p class="muted">Every Escapaid trail you finish lights up here. Soon you'll pin your own places too: the beaches, rivers, peaks, villages and festivals you've explored. Your own travel map of a life lived outside.</p></div>
         <div class="mapbox" id="map"><div class="mapctl"><button id="mHome">Trinidad &amp; Tobago</button><button id="mWorld">Whole world</button></div>
           <div class="legend"><span><i style="background:var(--mango)"></i>Roamed</span><span><i class="ring"></i>Next hike</span><span><i style="background:#8f8b74"></i>Coming later</span></div></div>
         <div class="card" id="placeCard"></div>
+        <div class="panel soon"><div><h3>Pin your own places</h3><p class="muted" style="margin:4px 0 0">Mark anywhere you've been, add the date, a note and a photo. Private unless you share it. Coming soon.</p></div><button class="btn" disabled>+ Add a place</button></div>
       </div>
+      <div class="view" id="v-social" hidden></div>
       <div class="view" id="v-me" hidden></div>
       <div class="view" id="v-staff" hidden></div>
     </main>
     <nav class="tabbar" id="tabbar">
-      <button data-v="pass" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg>Pass</button>
-      <button data-v="album"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Album</button>
-      <button data-v="packs"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1 4 1 14H6l1-14z"/><path d="M7 7h10"/></svg>Packs<i class="dot" id="packDot" hidden></i></button>
+      <button data-v="roam" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z"/><path d="M10 8V3h5l-1.5 1.5L15 6h-5"/></svg>Roam<i class="dot" id="packDot" hidden></i></button>
+      <button data-v="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg>Calendar</button>
       <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+      <button data-v="social"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 8 0"/></svg>Socials</button>
       <button data-v="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Me</button>
     </nav>
   </section>
@@ -88,6 +94,7 @@
 <script src="vendor/topojson.min.js"></script>
 <script src="docs.js"></script>
 <script src="trailcard.js"></script>
+<script src="calendar.js"></script>
 <script src="art/art.js"></script>
 <script src="app.js"></script>
 </body></html>
