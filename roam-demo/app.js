@@ -128,8 +128,8 @@ document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .rev
 /* ---------- auth ---------- */
 let mode = 'up';
 function setMode(m) {
-  mode = m; $('authTitle').textContent = m === 'up' ? 'Start your season' : 'Welcome back';
-  $('authLead').textContent = m === 'up' ? 'Create your Roamer account to collect stamps and stickers at every hike.' : 'Sign in to your Roamer account.';
+  mode = m; $('authTitle').textContent = m === 'up' ? 'Start roaming' : 'Welcome back';
+  $('authLead').textContent = m === 'up' ? 'Create your Escapaid account to collect stamps, stickers and rewards at hikes and every Escapaid activity.' : 'Sign in to your Escapaid account.';
   $('authGo').textContent = m === 'up' ? 'Create account' : 'Sign in'; $('authSwap').textContent = m === 'up' ? 'Already have an account? Sign in' : 'New here? Create an account';
   $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authForgot').hidden = m === 'up'; $('authErr').className = 'err'; $('authErr').textContent = '';
 }
@@ -160,7 +160,7 @@ $('obForm').addEventListener('submit', async e => {
   if (!/^[a-z0-9_]{3,20}$/.test(handle)) return err.textContent = 'Usernames need 3 to 20 letters, numbers or _.';
   if (!dob) return err.textContent = 'Add your date of birth.';
   const a = age(dob); if (a < 0 || a > 110) return err.textContent = 'Check your date of birth.';
-  if (a < 13) return err.textContent = 'Sorry, you need to be 13 or older for an account. You can still hike with a parent or guardian under their booking.';
+  if (a < 13) return err.textContent = 'Sorry, you need to be 13 or older for an account. You can still join Escapaid activities with a parent or guardian under their booking.';
   const minor = a < 18; const row = { id: user.id, display_name: name, handle, dob, visibility: minor ? 'private' : 'public', theme: getTheme() };
   if (minor) {
     const gn = $('oGName').value.trim(), ge = $('oGEmail').value.trim();
@@ -248,17 +248,17 @@ function detail(id) {
 }
 
 function renderPacks() {
-  const un = packs.filter(p => !p.opened_at), kind = { event: 'Hike pack', bonus: 'Bonus pack', win: 'Winner pack' };
-  $('v-packs').innerHTML = `<h2>Packs</h2><p class="muted" style="margin-top:0">Staff scan you in at each hike and your packs land here. What's inside is already decided, so open them whenever you like.</p>
+  const un = packs.filter(p => !p.opened_at), kind = { event: 'Event pack', bonus: 'Bonus pack', win: 'Winner pack' };
+  $('v-packs').innerHTML = `<h2>Packs</h2><p class="muted" style="margin-top:0">Staff scan you in at Escapaid events and your packs land here. What's inside is already decided, so open them whenever you like.</p>
   ${un.length ? `<div class="packs">${un.map(p => `<button class="pk ${p.kind}" data-pack="${p.id}"><b>${kind[p.kind] || 'Pack'}</b><span>${(p.contents || []).length} stickers · tap to open</span></button>`).join('')}</div>`
-    : `<div class="panel"><h3>No packs right now</h3><p class="muted" style="margin:0">Your next pack lands when you're checked in at a Born to Roam hike.</p></div>`}
+    : `<div class="panel"><h3>No packs right now</h3><p class="muted" style="margin:0">Your next pack lands when you're checked in at an Escapaid event.</p></div>`}
   ${packs.some(p => p.opened_at) ? `<p class="hint" style="margin-top:18px">${packs.filter(p => p.opened_at).length} pack(s) opened this season.</p>` : ''}`;
 }
 $('v-packs').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (b) openPack(b.dataset.pack); });
 
 async function openPack(pid) {
   const p = packs.find(x => x.id === pid); if (!p) return; const ov = $('packov');
-  const kind = { event: 'Hike pack', bonus: 'Bonus pack', win: 'Winner pack' }[p.kind] || 'Pack';
+  const kind = { event: 'Event pack', bonus: 'Bonus pack', win: 'Winner pack' }[p.kind] || 'Pack';
   ov.innerHTML = `<div class="wrap" id="pw"><div class="pk ${p.kind}"><b>${kind}</b><span>Born to Roam S1</span></div></div><p>Tap the pack to open it</p>`; ov.hidden = false;
   let contents;
   try { const { data, error } = await sb.rpc('open_pack', { p_pack: pid }); if (error) throw error; contents = data; } catch (err) { ov.hidden = true; return toast(friendly(err)); }
