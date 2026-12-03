@@ -91,7 +91,7 @@ function tileHTML(d, opts = {}) {
     <g clip-path="url(#${id}c)">${artLayer}</g>
     <path d="${p}" transform="${inner}" fill="none" stroke="${locked ? 'var(--line)' : FRAME[d.rarity][1] || rc}" stroke-width="${locked ? 1 : .9}"/></svg>`;
   const num = String(d.num).padStart(3, '0') + '/060';
-  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Sticker ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${svg}
+  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Card ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${svg}
     ${!locked && !d.art_url ? `<span class="ph">${esc(d.name[0])}</span>` : locked ? '<span class="ph">?</span>' : ''}
     ${!locked && RANK[d.rarity] >= 2 ? '<div class="glint"></div>' : ''}
     ${!locked && d.rarity === 'Holo' ? `<div class="foilfx" style="clip-path:url(#${id}o);-webkit-clip-path:url(#${id}o)"></div>` : ''}
@@ -129,7 +129,7 @@ document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .rev
 let mode = 'up';
 function setMode(m) {
   mode = m; $('authTitle').textContent = m === 'up' ? 'Start roaming' : 'Welcome back';
-  $('authLead').textContent = m === 'up' ? 'Create your Escapaid account to collect stamps, stickers and rewards at hikes and every Escapaid activity.' : 'Sign in to your Escapaid account.';
+  $('authLead').textContent = m === 'up' ? 'Create your Escapaid account to get access to your Roamer card, stamps, collectibles, rewards and more through our monthly Escapaid activities.' : 'Sign in to your Escapaid account.';
   $('authGo').textContent = m === 'up' ? 'Create account' : 'Sign in'; $('authSwap').textContent = m === 'up' ? 'Already have an account? Sign in' : 'New here? Create an account';
   $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authForgot').hidden = m === 'up'; $('authErr').className = 'err'; $('authErr').textContent = '';
 }
@@ -223,7 +223,7 @@ function renderPass(uniq) {
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${unopened ? `<div class="panel row sp" style="margin-top:16px"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
   <div class="panel" style="margin-top:16px"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
-    <p class="hint">Reach 30 different stickers to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
+    <p class="hint">Reach 30 different cards to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
   <div class="panel"><div class="row sp"><h3>Trail Card</h3><span class="muted" style="font-size:14px">${stamps.length} / 6</span></div><p class="hint" style="margin:0 0 14px">A stamp for every Born to Roam hike, scanned on the day. Tap the card to flip it.</p><div id="tcBox">${TrailCard.html(profile.display_name, stamps, fresh, finaleAnim)}</div></div>`;
   TrailCard.mount($('tcBox'));
   if (fresh || finaleAnim) setTimeout(() => { const c = document.querySelector('.tc'); if (c) c.classList.add('flipped'); }, 700);
@@ -232,7 +232,7 @@ function renderPass(uniq) {
 
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
-  $('v-album').innerHTML = `<div class="row sp"><h2>Sticker Album</h2><b>${uniq} / 60</b></div><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any sticker for its field guide.</p>` +
+  $('v-album').innerHTML = `<div class="row sp"><h2>Card Album</h2><b>${uniq} / 60</b></div><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any card for its field guide.</p>` +
     REALMS.map(r => { const ds = designs.filter(d => d.realm === r), got = ds.filter(d => mine[d.id]).length;
       return `<div class="realm"><h3>${r}</h3><span>${got} / ${ds.length}</span></div><div class="tiles">${ds.map(d => tileHTML(d)).join('')}</div>`; }).join('');
 }
@@ -240,7 +240,7 @@ $('v-album').addEventListener('click', e => { const t = e.target.closest('.tile'
 
 function detail(id) {
   const d = designs.find(x => x.id === id); if (!d) return; const have = mine[d.id] > 0, i = d.info || {};
-  if (!have) return openSheet(`<div class="detail"><div class="big" style="pointer-events:none">${tileHTML(d)}</div><h2>Sticker ${String(d.num).padStart(3, '0')}</h2><p class="muted">${d.realm} realm · ${d.rarity}</p><p>Not found yet. Keep roaming: every hike drops new stickers, and games at the hikes drop more.</p></div>`);
+  if (!have) return openSheet(`<div class="detail"><div class="big" style="pointer-events:none">${tileHTML(d)}</div><h2>Card ${String(d.num).padStart(3, '0')}</h2><p class="muted">${d.realm} realm · ${d.rarity}</p><p>Not found yet. Keep roaming: every hike drops new cards, and games at the hikes drop more.</p></div>`);
   openSheet(`<div class="detail"><div class="big">${tileHTML(d)}</div><h2>${esc(d.name)}</h2>${d.sci ? `<p class="sci">${esc(d.sci)}</p>` : ''}
     <dl class="kv"><dt>Number</dt><dd>${String(d.num).padStart(3, '0')} / 060</dd><dt>Realm</dt><dd>${d.realm}</dd><dt>Type</dt><dd>${esc(d.type)}${d.wonder ? ' · Wonder' : ''}</dd><dt>Rarity</dt><dd>${d.rarity} · ${d.credits} credit${d.credits > 1 ? 's' : ''}</dd><dt>Copies</dt><dd>${mine[d.id]}</dd>${i.status ? `<dt>Status</dt><dd>${esc(i.status)}</dd>` : ''}${i.habitat ? `<dt>Where</dt><dd>${esc(i.habitat)}</dd>` : ''}</dl>
     ${(i.facts || []).length ? `<h3>Field notes</h3><ul class="facts">${i.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
@@ -250,7 +250,7 @@ function detail(id) {
 function renderPacks() {
   const un = packs.filter(p => !p.opened_at), kind = { event: 'Event pack', bonus: 'Bonus pack', win: 'Winner pack' };
   $('v-packs').innerHTML = `<h2>Packs</h2><p class="muted" style="margin-top:0">Staff scan you in at Escapaid events and your packs land here. What's inside is already decided, so open them whenever you like.</p>
-  ${un.length ? `<div class="packs">${un.map(p => `<button class="pk ${p.kind}" data-pack="${p.id}"><b>${kind[p.kind] || 'Pack'}</b><span>${(p.contents || []).length} stickers · tap to open</span></button>`).join('')}</div>`
+  ${un.length ? `<div class="packs">${un.map(p => `<button class="pk ${p.kind}" data-pack="${p.id}"><b>${kind[p.kind] || 'Pack'}</b><span>${(p.contents || []).length} cards · tap to open</span></button>`).join('')}</div>`
     : `<div class="panel"><h3>No packs right now</h3><p class="muted" style="margin:0">Your next pack lands when you're checked in at an Escapaid event.</p></div>`}
   ${packs.some(p => p.opened_at) ? `<p class="hint" style="margin-top:18px">${packs.filter(p => p.opened_at).length} pack(s) opened this season.</p>` : ''}`;
 }
@@ -500,7 +500,7 @@ function installSheet(afterSignup) {
     : '<ol class="facts"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>';
   openSheet(`<div style="text-align:center"><svg viewBox="23 17 1957 707" style="width:120px;color:var(--ink)" aria-hidden="true"><use href="#escMark"/></svg></div>
     <h2>${afterSignup ? 'You’re in. Get the app.' : 'Get the Escapaid app'}</h2>
-    <p class="muted">Keep your Pass, Trail Card and stickers one tap away. It opens full screen, loads faster and works with a weak signal on the trail.</p>
+    <p class="muted">Keep your Pass, Trail Card and collection one tap away. It opens full screen, loads faster and works with a weak signal on the trail.</p>
     ${deferredInstall ? '<button class="btn go wide" id="instGo">Download the app</button>' : steps}
     <button class="link" id="instLater">Maybe later</button>`);
   if ($('instGo')) $('instGo').onclick = installApp;

@@ -10,7 +10,7 @@ window.ESC_DOCS = (() => {
 <tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
 <tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
-<tr><td>Event bookings, check-ins, stamps, stickers, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
+<tr><td>Event bookings, check-ins, stamps, cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Map pins you create</td><td>To build your personal explorer map. Private unless you choose to share</td></tr>
 <tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
 <h3>What we don't do</h3>
@@ -29,13 +29,13 @@ window.ESC_DOCS = (() => {
 <p><b>Security.</b> Data is encrypted in transit. Valuable actions like check-ins, packs, trades and credits are verified on our server and logged.</p>
 <p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
 <h3>Age rule</h3>
-<ul><li><b>Under 13:</b> no account. Children can still join hikes with a parent or guardian under that adult's booking.</li>
-<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Hikes still need a signed guardian consent form.</li>
+<ul><li><b>Under 13:</b> no account. Children can still join Escapaid activities with a parent or guardian under that adult's booking.</li>
+<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Activities still need a signed guardian consent form.</li>
 <li><b>18 and over:</b> full account.</li><li>Date of birth is asked once at sign-up, used only to apply these rules and never shown on your profile.</li></ul>`;
   const rules = `
 <h2>Community rules</h2>
 <ol><li>Be kind. No harassment, hate or bullying.</li><li>Keep it outdoors and real: hikes, nature, fitness, travel.</li>
-<li>No selling stickers or credits, and no spam.</li><li>Respect nature: never post the location of nests, rare animals or protected plants.</li>
+<li>No selling cards or credits, and no spam.</li><li>Respect nature: never post the location of nests, rare animals or protected plants.</li>
 <li>Respect privacy: no other people's phone numbers or addresses, and ask before posting people.</li></ol>`;
   return { privacy, rules };
 })();
