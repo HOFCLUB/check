@@ -120,7 +120,7 @@ function wireInstall() { const b = $('inst'); if (b) b.onclick = async () => { i
 // ---------- start ----------
 const myId = P.get('id') || store('hofme');
 if (myId) waitScreen(myId);
-else hofApi('appConfig').then(c => { CFG = c; c.open ? home() : closed(); }).catch(() => showV('<div class="msg" style="text-align:center;padding:60px 0;color:var(--chrome)"><b style="display:block;color:#fff;font:800 20px Montserrat,Arial,sans-serif;letter-spacing:.1em;margin-bottom:8px">TRY AGAIN</b>We couldn\'t reach HOF. Check your signal and refresh.</div>'));
+else hofApi('appConfig').then(c => { CFG = c; c.open ? home() : closed(); }).catch(e => /Unknown request/.test(e.message) ? showV(`<div class="hero"><img class="fl" src="${FLAME}" alt=""><h1>Sign-up<br><span>opens soon.</span></h1><p>Add HOF to your home screen now so it's ready.</p>${installBlock()}</div>`) || wireInstall() : showV('<div class="msg" style="text-align:center;padding:60px 0;color:var(--chrome)"><b style="display:block;color:#fff;font:800 20px Montserrat,Arial,sans-serif;letter-spacing:.1em;margin-bottom:8px">TRY AGAIN</b>We couldn\'t reach HOF. Check your signal and refresh.</div>'));
 
 function closed() { showV(`<div class="hero"><img class="fl" src="${FLAME}" alt=""><h1>Sign-ups are<br><span>closed</span></h1><p>We're not taking new members right now. Follow ${SAFE(CFG.contact || '@hofclub.official')} on Instagram to hear when the next intake opens.</p></div>`); }
 
@@ -377,6 +377,7 @@ function waitScreen(id, fresh) {
     };
   }).catch(e => {
     if (/recognised/.test(e.message)) { store('hofme', null); location.replace(location.pathname); return; }
+    if (/Unknown request/.test(e.message)) { location.replace('./?id=' + encodeURIComponent(id) + '&card=1'); return; }
     showV(`<div class="wait"><h2>Try again</h2><p class="sub">We couldn't reach HOF. Check your signal.</p></div><button class="btn" id="ref">Check again</button>`); $('ref').onclick = () => waitScreen(id);
   });
 }
