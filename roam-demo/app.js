@@ -79,9 +79,10 @@ function setMode(m) {
   mode = m; $('authTitle').textContent = m === 'up' ? 'Start your season' : 'Welcome back';
   $('authLead').textContent = m === 'up' ? 'Create your Roamer account to collect stamps and stickers at every hike.' : 'Sign in to your Roamer account.';
   $('authGo').textContent = m === 'up' ? 'Create account' : 'Sign in'; $('authSwap').textContent = m === 'up' ? 'Already have an account? Sign in' : 'New here? Create an account';
-  $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authErr').textContent = '';
+  $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authForgot').hidden = m === 'up'; $('authErr').className = 'err'; $('authErr').textContent = '';
 }
 $('authSwap').onclick = () => setMode(mode === 'up' ? 'in' : 'up');
+$('authForgot').onclick = () => { $('authErr').className = 'err'; sendReset($('aEmail').value.trim(), $('authErr')); };
 $('authForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = $('aEmail').value.trim(), password = $('aPass').value;
   if (!/^\S+@\S+\.\S+$/.test(email)) return $('authErr').textContent = 'Enter a valid email.';
@@ -226,16 +227,25 @@ async function openPack(pid) {
 
 /* ---------- me / settings ---------- */
 function renderMe() {
-  const minor = profile.dob && age(profile.dob) < 18, th = getTheme();
+  const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   $('v-me').innerHTML = `
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
+    <h3 style="margin-top:20px">Profile</h3>
     <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
+    <label class="f" for="meHandle">Username</label><div class="pre"><span>@</span><input type="text" id="meHandle" maxlength="20" autocapitalize="none" autocomplete="off" value="${esc(profile.handle)}"></div>
     <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="Where you love to roam">${esc(profile.bio || '')}</textarea>
+    <div class="row2"><div><label class="f" for="meIg">Instagram</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="30" autocapitalize="none" value="${esc(so.instagram || '')}"></div></div>
+      <div><label class="f" for="meTk">TikTok</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="30" autocapitalize="none" value="${esc(so.tiktok || '')}"></div></div></div>
     <label class="f" for="meVis">Who can see your profile</label>
     <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Everyone</option><option value="followers">Followers only</option><option value="private">Only me</option></select>
     ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
-    <button class="btn go" id="meSave" style="margin-top:14px">Save profile</button></div>
+    <div class="err" id="meErr" role="alert"></div>
+    <button class="btn go" id="meSave">Save profile</button></div>
+  <div class="panel"><h3>Account</h3>
+    <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
+    <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
+    <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>
   <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
   <div class="panel"><ul class="list">
     ${isStaff ? '<li><button data-go="staff">Staff check-in <span>›</span></button></li>' : ''}
@@ -243,12 +253,21 @@ function renderMe() {
     <li><button data-doc="rules">Community rules <span>›</span></button></li>
     <li><button id="signOut">Sign out <span>›</span></button></li></ul></div>`;
   $('meVis').value = profile.visibility;
+  $('meHandle').oninput = () => { $('meHandle').value = $('meHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
+  const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet;
   $('meSave').onclick = async () => {
-    const upd = { display_name: $('meName').value.trim() || profile.display_name, bio: $('meBio').value.trim() }; if (!minor) upd.visibility = $('meVis').value;
-    const { error } = await sb.from('profiles').update(upd).eq('id', user.id); if (error) return toast(friendly(error));
+    const err = $('meErr'); err.textContent = '';
+    const handle = $('meHandle').value.trim(), name = $('meName').value.trim();
+    if (name.length < 2) return err.textContent = 'Add your display name.';
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) return err.textContent = 'Usernames need 3 to 20 letters, numbers or _.';
+    const upd = { display_name: name, handle, bio: $('meBio').value.trim(), socials: { ...so, instagram: clean($('meIg').value), tiktok: clean($('meTk').value) } };
+    if (!minor) upd.visibility = $('meVis').value;
+    $('meSave').disabled = true; const { error } = await sb.from('profiles').update(upd).eq('id', user.id); $('meSave').disabled = false;
+    if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
     Object.assign(profile, upd); renderAll(); toast('Profile saved');
   };
   $('avIn').onchange = async e => {
@@ -261,6 +280,46 @@ function renderMe() {
       profile.avatar_url = url; renderAll(); toast('Photo updated');
     } catch (err) { toast(friendly(err)); }
   };
+}
+/* change password: confirm the current one first. recovery: set a new one after a reset link */
+function passwordSheet(recovery) {
+  recovery = recovery === true;
+  openSheet(`<h2>${recovery ? 'Set a new password' : 'Change password'}</h2>
+    ${recovery ? '' : '<label class="f" for="pwOld">Current password</label><input type="password" id="pwOld" autocomplete="current-password">'}
+    <label class="f" for="pwNew">New password</label><input type="password" id="pwNew" autocomplete="new-password"><p class="hint">At least 8 characters.</p>
+    <label class="f" for="pwNew2">Type it again</label><input type="password" id="pwNew2" autocomplete="new-password">
+    <div class="err" id="pwErr" role="alert"></div><button class="btn go wide" id="pwGo">Save new password</button>
+    ${recovery ? '' : '<button class="link" id="pwForgot">Forgot your current password?</button>'}`);
+  $('pwGo').onclick = async () => {
+    const e = $('pwErr'), n = $('pwNew').value; e.textContent = '';
+    if (n.length < 8) return e.textContent = 'Use at least 8 characters.';
+    if (n !== $('pwNew2').value) return e.textContent = 'The two new passwords don\'t match.';
+    $('pwGo').disabled = true;
+    try {
+      if (!recovery) { const c = await sb.auth.signInWithPassword({ email: user.email, password: $('pwOld').value }); if (c.error) throw new Error('Your current password isn\'t right.'); }
+      const { error } = await sb.auth.updateUser({ password: n }); if (error) throw error;
+      closeSheet(); toast('Password updated');
+    } catch (err) { e.textContent = friendly(err); $('pwGo').disabled = false; }
+  };
+  if (!recovery) $('pwForgot').onclick = () => sendReset(user.email, $('pwErr'));
+}
+function emailSheet() {
+  openSheet(`<h2>Change email</h2><p class="muted">We'll send a confirmation link. Your email changes once you tap it.</p>
+    <label class="f" for="emNew">New email</label><input type="email" id="emNew" autocomplete="email">
+    <div class="err" id="emErr" role="alert"></div><button class="btn go wide" id="emGo">Send confirmation</button>`);
+  $('emGo').onclick = async () => {
+    const v = $('emNew').value.trim(), e = $('emErr'); e.textContent = '';
+    if (!/^\S+@\S+\.\S+$/.test(v)) return e.textContent = 'Enter a valid email.';
+    $('emGo').disabled = true; const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: location.origin + location.pathname });
+    if (error) { e.textContent = friendly(error); $('emGo').disabled = false; return; }
+    e.className = 'res ok'; e.textContent = 'Check your inbox (and your old one) to confirm the change.';
+  };
+}
+async function sendReset(email, out) {
+  if (!/^\S+@\S+\.\S+$/.test(email || '')) { out.textContent = 'Enter your email above first.'; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  out.className = error ? 'err' : 'res ok';
+  out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this phone.';
 }
 function shrink(file, max) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo')), 'image/jpeg', .85); }; im.onerror = () => rej(new Error('Could not read that photo')); im.src = URL.createObjectURL(file); }); }
 
@@ -364,7 +423,7 @@ async function boot() {
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine()]); renderAll(); setView(view);
 }
-sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });
