@@ -85,12 +85,12 @@ img.av{display:block}
 .tile>svg.fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 5px #0004)}
 .tile .ic{width:1.15em;height:1.15em;flex:none}
 .tile .hd{position:absolute;left:17%;right:17%;top:10.7%;height:8.8%;background:var(--rc);border-radius:2.5cqw;display:flex;align-items:center;justify-content:center;gap:2.5cqw;font:800 clamp(12px,8.7cqw,14px)/1.15 Inter,system-ui,sans-serif;letter-spacing:.06em;color:#fff;box-shadow:0 1px 0 #0003;z-index:2}
-.tile .pl{position:absolute;left:15%;right:15%;top:60.5%;min-height:24.5%;max-height:31%;background:#173F35;border-radius:3cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;padding:1.5cqw 2cqw;text-align:center;z-index:2;box-shadow:0 -1px 0 #ffffff1f inset}
+.tile .pl{position:absolute;left:15%;right:15%;bottom:9.5%;max-height:31%;background:#173F35;border-radius:3cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;padding:1.5cqw 2cqw;text-align:center;z-index:2;box-shadow:0 -1px 0 #ffffff1f inset}
 .tile .pl b{font:800 clamp(12px,7.4cqw,15px)/1.08 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tile .pl i{display:none}
 .tile .pl .ft{display:flex;align-items:center;gap:1.8cqw;font:700 clamp(12px,8.7cqw,14px)/1.15 Inter,system-ui,sans-serif;color:#d8d3a8}
 .tile.Legendary .pl .ft{color:#ffd56a}.tile.Rare .pl .ft{color:#d9ecef}.tile.Holo .pl .ft{color:#e9d6ff}
-@container (min-width:190px){.tile .pl{top:59%}.tile .pl b{font-size:clamp(13px,7cqw,16px)}.tile .pl i{display:block;font:italic 500 6.4cqw/1.1 Inter,system-ui,sans-serif;color:#cfcaa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tile .pl .ft,.tile .hd{font-size:clamp(12px,6.4cqw,14px)}}
+@container (min-width:190px){.tile .pl{bottom:9%}.tile .pl b{font-size:clamp(13px,7cqw,16px)}.tile .pl i{display:block;font:italic 500 6.4cqw/1.1 Inter,system-ui,sans-serif;color:#cfcaa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tile .pl .ft,.tile .hd{font-size:clamp(12px,6.4cqw,14px)}}
 .tile .ph{position:absolute;left:0;right:0;top:22%;height:36%;display:grid;place-items:center;font:900 30cqw/1 'Big Shoulders Display',Impact,sans-serif;color:#fff;opacity:.85;text-shadow:0 3px 10px #0006;pointer-events:none}
 .tile .cp{position:absolute;right:15%;top:22%;font:800 8.6cqw/1 Inter;background:var(--mango);color:#1d1a05;padding:1.5cqw 3cqw;border-radius:2.5cqw;z-index:3}
 .tile .wd{position:absolute;left:3%;top:80%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c8,#e8b93a 55%,#9c6b0e);color:#5a3a00;display:grid;place-items:center;font-size:9cqw;box-shadow:0 2px 4px #0005;z-index:3}

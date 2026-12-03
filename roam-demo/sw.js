@@ -1,6 +1,6 @@
 // Escapaid app service worker: app files network-first (so updates land), heavy static files cache-first, Supabase never cached
 const C = 'escapaid-app-v2';
-const CORE = ['./', 'index.html', 'app.css', 'app.js', 'docs.js', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/d3.min.js', 'vendor/topojson.min.js', 'icons/icon-192.png', 'icons/icon-180.png'];
+const CORE = ['./', 'index.html', 'app.css', 'app.js', 'docs.js', 'art/art.js', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/d3.min.js', 'vendor/topojson.min.js', 'icons/icon-192.png', 'icons/icon-180.png'];
 const HEAVY = /(world\.json|tt\.json|vendor\/|icons\/)/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
