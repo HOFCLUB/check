@@ -254,8 +254,9 @@ img.av{display:block}
 .roamhd h2{font:400 40px/1 Anton,Impact,sans-serif;margin:4px 0 2px;letter-spacing:.01em}.roamhd h2 em{color:var(--mango)}
 .roamhd .muted{font-size:14px}
 .roamstats{display:flex;gap:8px;flex-wrap:wrap}.roamstats span{font:600 13px Inter;background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:5px 11px}.roamstats b{color:var(--mango)}
-.subtabs{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:16px}
-.subtabs button{position:relative;border:0;background:none;border-radius:10px;padding:10px 4px;font:700 14px Inter;color:var(--mute);cursor:pointer;min-height:42px}
+.subtabs{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:4;display:flex;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:16px}
+.subtabs button{flex:1 1 auto;white-space:nowrap;position:relative;border:0;background:none;border-radius:10px;padding:10px 4px;font:700 14px Inter;color:var(--mute);cursor:pointer;min-height:42px}
+@media (max-width:380px){.subtabs button{font-size:13px;padding:10px 6px}.subtabs .dot{right:3px;top:4px}}
 .subtabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .subtabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--mango)}
 .maphd h2{margin-bottom:4px}.maphd p{margin:0 0 14px}

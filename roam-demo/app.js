@@ -198,20 +198,21 @@ async function refresh() { await loadMine(); renderAll(); }
 
 /* ---------- views ---------- */
 function setView(v) {
-  const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs' };
+  const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs', map: 'map' };
   if (SUB[v]) { sub = SUB[v]; v = 'roam'; }
   view = v;
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
   if (v === 'roam') setSub(sub);
-  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
+  if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
   document.body.classList.toggle('hofmode', v === 'hof');
   document.querySelector('.wordmark').textContent = v === 'hof' ? 'HOF CLUB' : 'ESCAPAID';
 }
 function setSub(s) {
-  sub = s; const map = { trail: 'v-pass', cards: 'v-album', packs: 'v-packs' };
+  sub = s; const map = { trail: 'v-pass', cards: 'v-album', packs: 'v-packs', map: 'v-map' };
   document.querySelectorAll('#roamSeg button').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === s));
   Object.entries(map).forEach(([k, id]) => $(id).hidden = k !== s);
+  if (s === 'map') initMap();
 }
 $('roamSeg').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) { setSub(b.dataset.sub); window.scrollTo(0, 0); } });
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === view) return;
@@ -223,7 +224,7 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[
 function renderAll() {
   const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
   $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('packDot').hidden = !unopened; $('packDot2').hidden = !unopened;
-  renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); renderSocial(); if (view === 'cal') renderCal(); if (view === 'map') drawPins && drawPins();
+  renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); renderSocial(); if (view === 'cal') renderCal(); if (view === 'roam' && sub === 'map') drawPins && drawPins();
 }
 function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
 
