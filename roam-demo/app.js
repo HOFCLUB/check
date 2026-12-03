@@ -86,7 +86,7 @@ function tileHTML(d, opts = {}) {
     : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><image href="${esc(d.art_url)}" x="0" y="-5" width="100" height="150" preserveAspectRatio="xMidYMid slice"/>`
     : `<rect x="0" y="-5" width="100" height="150" fill="url(#${id}a)"/>`;
   const uncLine = d.rarity === 'Uncommon' && !locked ? `<path d="${p}" transform="translate(50 70) scale(.94 .955) translate(-50 -70)" fill="none" stroke="${rc}" stroke-width="1.2"/>` : '';
-  const svg = `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<linearGradient id="${id}a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${rc}"/><stop offset="1" stop-color="#14170A"/></linearGradient><clipPath id="${id}c"><path d="${p}" transform="${inner}"/></clipPath></defs>
+  const svg = `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<linearGradient id="${id}a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${rc}"/><stop offset="1" stop-color="#14170A"/></linearGradient><clipPath id="${id}c"><path d="${p}" transform="${inner}"/></clipPath><clipPath id="${id}b" clipPathUnits="objectBoundingBox"><path d="${p}" transform="scale(.01 .0071429) ${inner}"/></clipPath></defs>
     <g class="foil"><path d="${p}" fill="${fill}" ${locked ? 'stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"' : `stroke="${d.rarity === 'Legendary' ? '#8a6210' : d.rarity === 'Rare' ? '#7f9297' : '#c9b27a'}" stroke-width="1.2"`}/></g>${uncLine}
     <g clip-path="url(#${id}c)">${artLayer}</g>
     <path d="${p}" transform="${inner}" fill="none" stroke="${locked ? 'var(--line)' : FRAME[d.rarity][1] || rc}" stroke-width="${locked ? 1 : .9}"/></svg>`;
@@ -94,9 +94,9 @@ function tileHTML(d, opts = {}) {
   return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Sticker ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${svg}
     ${!locked && !d.art_url ? `<span class="ph">${esc(d.name[0])}</span>` : locked ? '<span class="ph">?</span>' : ''}
     ${!locked && RANK[d.rarity] >= 2 ? '<div class="glint"></div>' : ''}
-    <div class="hd" style="--rc:${locked ? 'var(--line)' : rc}">${ico(RICON[d.realm])}<span>${d.realm.toUpperCase()}</span></div>
+    <div class="bands" style="clip-path:url(#${id}b);-webkit-clip-path:url(#${id}b)"><div class="hd" style="--rc:${locked ? 'var(--surf)' : rc}">${ico(RICON[d.realm])}<span>${d.realm.toUpperCase()}</span></div>
     ${!locked && mine[d.id] > 1 && !opts.reveal ? `<span class="cp">×${mine[d.id]}</span>` : ''}
-    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i>${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${num}</span></div>
+    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i>${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${num}</span></div></div>
     ${d.wonder && !locked ? `<span class="wd" title="Wonder">${ico('<circle cx="9" cy="9" r="3.6"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3M3.3 3.3l2.1 2.1M12.6 12.6l2.1 2.1M3.3 14.7l2.1-2.1M12.6 5.4l2.1-2.1"/>')}</span>` : ''}</button>`;
 }
 
