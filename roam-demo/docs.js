@@ -10,7 +10,7 @@ window.ESC_DOCS = (() => {
 <tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
 <tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
-<tr><td>Event bookings, check-ins, stamps, cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
+<tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Map pins you create</td><td>To build your personal explorer map. Private unless you choose to share</td></tr>
 <tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
 <h3>What we don't do</h3>
@@ -35,7 +35,7 @@ window.ESC_DOCS = (() => {
   const rules = `
 <h2>Community rules</h2>
 <ol><li>Be kind. No harassment, hate or bullying.</li><li>Keep it outdoors and real: hikes, nature, fitness, travel.</li>
-<li>No selling cards or credits, and no spam.</li><li>Respect nature: never post the location of nests, rare animals or protected plants.</li>
+<li>No selling Wild Cards or credits, and no spam.</li><li>Respect nature: never post the location of nests, rare animals or protected plants.</li>
 <li>Respect privacy: no other people's phone numbers or addresses, and ask before posting people.</li></ol>`;
   return { privacy, rules };
 })();
