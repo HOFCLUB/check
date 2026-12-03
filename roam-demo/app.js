@@ -323,7 +323,7 @@ function renderMe() {
     <h3 style="margin-top:20px">Profile</h3>
     <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
     <label class="f" for="meHandle">Username</label><div class="pre"><span>@</span><input type="text" id="meHandle" maxlength="20" autocapitalize="none" autocomplete="off" value="${esc(profile.handle)}"></div>
-    <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="Where you love to roam">${esc(profile.bio || '')}</textarea>
+    <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="About you: who you are, where you love to roam, what gets you outside">${esc(profile.bio || '')}</textarea>
     <div class="row2"><div><label class="f" for="meIg">Instagram</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="30" autocapitalize="none" value="${esc(so.instagram || '')}"></div></div>
       <div><label class="f" for="meTk">TikTok</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="30" autocapitalize="none" value="${esc(so.tiktok || '')}"></div></div></div>
     <label class="f" for="meVis">Who can see your profile</label>
