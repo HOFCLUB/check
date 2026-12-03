@@ -172,3 +172,7 @@ img.av{display:block}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}@media(max-width:400px){.row2{grid-template-columns:minmax(0,1fr)}}
 
 .pre:focus-within{outline:2px solid var(--mango);outline-offset:1px}.pre input:focus{outline:none}
+
+@container (min-width:150px) and (max-width:189.9px){.tile .pl{max-height:38%;gap:.4cqw}.tile .pl b{font-size:12px}.tile .pl i{display:block;font:italic 500 12px/1.1 Inter,system-ui,sans-serif;color:#cfcaa2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tile .pl .ft{font-size:12px}}
+@container (min-width:190px){.tile .pl i{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
