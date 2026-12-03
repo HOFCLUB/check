@@ -77,37 +77,42 @@ img.av{display:block}
 .slot.on small{display:block;font:600 12px Inter;color:var(--ink);margin-top:2px}
 .slot.lockd{opacity:.5}
 
-/* sticker tiles: 100x140 frame, art window and name plate kept inside the safe area */
+/* sticker tiles: 100x140 card, art fills the frame, text only on solid bars inside the safe area. Text sizes use the card width (8.6cqw = 12px on a 140px card) */
 .realm{margin:22px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .realm h3{margin:0}.realm span{font-size:14px;color:var(--mute)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 10px}
-.tile{position:relative;aspect-ratio:100/140;background:none;border:0;padding:0;cursor:pointer;display:block;width:100%}
-.tile>svg.fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px #0003)}
-.tile .art{position:absolute;left:14%;right:14%;top:13%;height:47%;border-radius:6px;overflow:hidden;display:grid;place-items:center}
-.tile .art img{width:100%;height:100%;object-fit:contain}
-.tile .art .ph{font:900 30px/1 'Big Shoulders Display';color:#fff;opacity:.9;text-shadow:0 2px 6px #0005}
-.tile .num{position:absolute;left:16%;top:14.5%;font:700 12px/1 Inter;background:#14170Acc;color:#FBF4E2;padding:3px 5px;border-radius:5px;z-index:2}
-.tile .cp{position:absolute;right:15%;top:14.5%;font:800 12px/1 Inter;background:var(--mango);color:#1d1a05;padding:3px 6px;border-radius:5px;z-index:2}
-.tile .plate{position:absolute;left:12%;right:12%;top:62.5%;height:24%;background:var(--plate);color:var(--plateInk);border-radius:5px;display:grid;place-items:center;text-align:center;padding:2px 3px;font:700 12px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow:hidden;z-index:2;overflow-wrap:break-word}
-.tile .plate span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tile .wonder{position:absolute;left:50%;top:88.5%;transform:translateX(-50%);font:800 12px/1 Inter;letter-spacing:.06em;color:#7a5200;z-index:2}
-.tile.locked .art{background:var(--surf)!important}.tile.locked .art .ph{color:var(--mute);text-shadow:none;opacity:.6}
-.tile.locked .plate{background:var(--surf);color:var(--mute);border:1px dashed var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:22px 10px}
+.tile{position:relative;aspect-ratio:100/140;background:none;border:0;padding:0;cursor:pointer;display:block;width:100%;container-type:inline-size;color:#FBF4E2}
+.tile>svg.fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 5px #0004)}
+.tile .ic{width:1.15em;height:1.15em;flex:none}
+.tile .hd{position:absolute;left:17%;right:17%;top:10.7%;height:8.8%;background:var(--rc);border-radius:2.5cqw;display:flex;align-items:center;justify-content:center;gap:2.5cqw;font:800 clamp(12px,8.7cqw,14px)/1.15 Inter,system-ui,sans-serif;letter-spacing:.06em;color:#fff;box-shadow:0 1px 0 #0003;z-index:2}
+.tile .pl{position:absolute;left:15%;right:15%;top:60.5%;min-height:24.5%;max-height:31%;background:#173F35;border-radius:3cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;padding:1.5cqw 2cqw;text-align:center;z-index:2;box-shadow:0 -1px 0 #ffffff1f inset}
+.tile .pl b{font:800 clamp(12px,7.4cqw,15px)/1.08 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile .pl i{display:none}
+.tile .pl .ft{display:flex;align-items:center;gap:1.8cqw;font:700 clamp(12px,8.7cqw,14px)/1.15 Inter,system-ui,sans-serif;color:#d8d3a8}
+.tile.Legendary .pl .ft{color:#ffd56a}.tile.Rare .pl .ft{color:#d9ecef}.tile.Holo .pl .ft{color:#e9d6ff}
+@container (min-width:190px){.tile .pl{top:59%}.tile .pl b{font-size:clamp(13px,7cqw,16px)}.tile .pl i{display:block;font:italic 500 6.4cqw/1.1 Inter,system-ui,sans-serif;color:#cfcaa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tile .pl .ft,.tile .hd{font-size:clamp(12px,6.4cqw,14px)}}
+.tile .ph{position:absolute;left:0;right:0;top:22%;height:36%;display:grid;place-items:center;font:900 30cqw/1 'Big Shoulders Display',Impact,sans-serif;color:#fff;opacity:.85;text-shadow:0 3px 10px #0006;pointer-events:none}
+.tile .cp{position:absolute;right:15%;top:22%;font:800 8.6cqw/1 Inter;background:var(--mango);color:#1d1a05;padding:1.5cqw 3cqw;border-radius:2.5cqw;z-index:3}
+.tile .wd{position:absolute;left:3%;top:80%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c8,#e8b93a 55%,#9c6b0e);color:#5a3a00;display:grid;place-items:center;font-size:9cqw;box-shadow:0 2px 4px #0005;z-index:3}
+.tile .wd .ic{animation:spin 18s linear infinite}
+.tile.locked{color:var(--mute)}.tile.locked .ph{color:var(--mute);opacity:.5;text-shadow:none}
+.tile.locked .hd{background:var(--surf);color:var(--mute);box-shadow:none;border:1px dashed var(--line)}
+.tile.locked .pl{background:var(--surf);box-shadow:none;border:1px dashed var(--line)}.tile.locked .pl b,.tile.locked .pl .ft{color:var(--mute)}
 .tile.Holo .fr .foil{animation:holo 6s linear infinite}
-.tile.Legendary .glint,.tile.Rare .glint{position:absolute;inset:13% 14% auto;height:47%;border-radius:6px;overflow:hidden;pointer-events:none;z-index:1}
-.tile.Legendary .glint::after,.tile.Rare .glint::after{content:'';position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);animation:glint 5.5s ease-in-out infinite}
-.tile.Rare .glint::after{animation-duration:8s;background:linear-gradient(100deg,transparent,#ffffff40,transparent)}
-.tile.Common .art,.tile.Uncommon .art{animation:none}
+.tile .glint{position:absolute;left:11%;right:11%;top:20%;height:40%;overflow:hidden;pointer-events:none;z-index:1}
+.tile .glint::after{content:'';position:absolute;top:-30%;bottom:-30%;width:45%;left:-70%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);animation:glint 6s ease-in-out infinite}
+.tile.Rare .glint::after{animation-duration:8s;background:linear-gradient(100deg,transparent,#ffffff3a,transparent)}
+.tile:not(.locked){animation:float 6s ease-in-out infinite}
 @keyframes holo{to{filter:hue-rotate(360deg)}}
-@keyframes glint{0%,70%{left:-60%}100%{left:130%}}
-.tile.Common:not(.locked):hover,.tile:not(.locked):focus-visible{transform:translateY(-2px)}
-
+@keyframes glint{0%,70%{left:-70%}100%{left:130%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 .sheetin{position:relative;background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px max(18px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
 @media(min-width:640px){.sheet{align-items:center}.sheetin{border-radius:22px}}
 .x{position:absolute;right:12px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--surf);font-size:24px;line-height:1;cursor:pointer}
-.detail .big{width:min(220px,60vw);margin:6px auto 16px}
+.detail .big{width:min(250px,68vw);margin:6px auto 16px}
 .detail .sci{font-style:italic;color:var(--mute);margin:0 0 10px}
 .facts{padding-left:20px;margin:8px 0}.facts li{margin-bottom:6px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px;margin:10px 0}.kv dt{color:var(--mute)}.kv dd{margin:0}
@@ -126,7 +131,7 @@ img.av{display:block}
 @keyframes wob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.02)}}
 @keyframes rip{to{transform:translateY(-120%) rotate(-12deg);opacity:0}}
 .reveal{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:560px}
-.reveal .c{width:min(150px,40vw);perspective:900px}
+.reveal .c{width:min(170px,42vw);perspective:900px}
 .reveal .c .in{position:relative;aspect-ratio:100/140;transition:transform .6s;transform-style:preserve-3d}
 .reveal .c.flip .in{transform:rotateY(180deg)}
 .reveal .face,.reveal .back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}

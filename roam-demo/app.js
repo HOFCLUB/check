@@ -57,26 +57,46 @@ const SHAPE = {
   Holo: 'M22 6H78A18 18 0 0 1 96 24V116A18 18 0 0 1 78 134H22A18 18 0 0 1 4 116V24A18 18 0 0 1 22 6Z'
 };
 let gid = 0;
-function frameSVG(r, locked) {
-  const id = 'g' + (++gid), p = SHAPE[r];
-  if (locked) return `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><path d="${p}" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
-  const fills = {
-    Common: `<path d="${p}" fill="#FBF4E2" stroke="#d6c49a" stroke-width="2"/>`,
-    Uncommon: `<path d="${p}" fill="#F6EBD2" stroke="#c9b27a" stroke-width="2.5"/><path d="M27 11H73L91 29V111L73 129H27L9 111V29Z" fill="none" stroke="#c9b27a" stroke-width="1"/>`,
-    Rare: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8fb"/><stop offset=".45" stop-color="#c9d3db"/><stop offset=".55" stop-color="#e9eff4"/><stop offset="1" stop-color="#aebbc6"/></linearGradient></defs><path d="${p}" fill="url(#${id})" stroke="#8d9aa6" stroke-width="1.5"/><path d="${p}" fill="#ffffff" opacity=".18" transform="translate(4 4) scale(.92)"/>`,
-    Legendary: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".4" stop-color="#e6b63c"/><stop offset=".6" stop-color="#ffe28a"/><stop offset="1" stop-color="#b9861a"/></linearGradient></defs><path d="${p}" fill="url(#${id})" stroke="#8a6210" stroke-width="1.5"/>`,
-    Holo: `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1e8"/><stop offset=".25" stop-color="#c9f0ff"/><stop offset=".5" stop-color="#e6ffd1"/><stop offset=".75" stop-color="#fff0c2"/><stop offset="1" stop-color="#e2d1ff"/></linearGradient></defs><g class="foil"><path d="${p}" fill="url(#${id})" stroke="#9a8fb5" stroke-width="1.5"/></g>`
-  };
-  return `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true">${fills[r]}</svg>`;
-}
+const RC = { Shore: '#2FA6A0', Canopy: '#4F8F2A', Wetland: '#C8442B', Ridge: '#4F6A9A', Drylands: '#E39A2D' };
+const RICON = {
+  Shore: '<path d="M2 6q2.5-2 5 0t5 0 5 0M2 11q2.5-2 5 0t5 0 5 0"/>',
+  Canopy: '<circle cx="9.5" cy="8.5" r="6"/><path d="M9.5 1v15"/>',
+  Wetland: '<path d="M4 15v-4M8 15V8M12 15V5M16 15V2"/>',
+  Ridge: '<path d="M1 15l5-8 3 4 3-6 6 10z"/>',
+  Drylands: '<path d="M2 15h15M4 15l2-5h7l2 5M7 10V7h5v3"/>' };
+const RARICON = {
+  Common: '<rect x="3" y="4" width="12" height="10" rx="2"/>',
+  Uncommon: '<path d="M9 2l7 7-7 7-7-7z"/>',
+  Rare: '<path d="M9 1.5l2.2 4.6 5 .7-3.6 3.5.9 5L9 12.9 4.5 15.3l.9-5L1.8 6.8l5-.7z"/>',
+  Legendary: '<path d="M2 14h14l1-9-4 3-4-6-4 6-4-3z"/>',
+  Holo: '<path d="M9 1c.6 4.5 3.5 7.4 8 8-4.5.6-7.4 3.5-8 8-.6-4.5-3.5-7.4-8-8 4.5-.6 7.4-3.5 8-8z"/>' };
+const ico = (p, fill) => `<svg viewBox="0 0 18 18" class="ic" aria-hidden="true" ${fill ? 'fill="currentColor" stroke="none"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}>${p}</svg>`;
+const FRAME = { // outer fill, inner line
+  Common: ['#F4EAD4', '#d6c49a'], Uncommon: ['#F1F3CF', null], Rare: [null, '#ffffffaa'], Legendary: [null, '#fff3c4'], Holo: [null, '#ffffffcc'] };
 function tileHTML(d, opts = {}) {
-  const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, c = REALM_COL[d.realm] || ['#666', '#333'];
-  const art = d.art_url && !locked ? `<img src="${esc(d.art_url)}" alt="">` : `<span class="ph">${locked ? '?' : esc(d.name.split(' ')[0].slice(0, 1))}</span>`;
-  const bg = locked ? '' : `style="background:linear-gradient(160deg,${c[0]},${c[1]})"`;
-  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Sticker ' + d.num + ', not found yet' : esc(d.name) + ', ' + d.rarity}">${frameSVG(d.rarity, locked)}
-    <div class="art" ${bg}>${art}</div>${locked ? '' : '<div class="glint"></div>'}<span class="num">${String(d.num).padStart(3, '0')}</span>
+  const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
+  const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
+  let grad = '';
+  if (d.rarity === 'Rare') grad = `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6fbfb"/><stop offset=".35" stop-color="#bfd3d4"/><stop offset=".5" stop-color="#eef6f5"/><stop offset=".7" stop-color="#a9bcc2"/><stop offset="1" stop-color="#dfeceb"/></linearGradient>`;
+  if (d.rarity === 'Legendary') grad = `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#e0a92e"/><stop offset=".55" stop-color="#ffe38c"/><stop offset=".8" stop-color="#b98417"/><stop offset="1" stop-color="#f6cf62"/></linearGradient>`;
+  if (d.rarity === 'Holo') grad = `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d6ff"/><stop offset=".3" stop-color="#c8f4ec"/><stop offset=".55" stop-color="#ffe3cf"/><stop offset=".8" stop-color="#d7dcff"/><stop offset="1" stop-color="#f3d6ff"/></linearGradient>`;
+  const fill = locked ? 'var(--card)' : (FRAME[d.rarity][0] || `url(#${id}f)`);
+  const artLayer = locked ? `<rect x="0" y="-5" width="100" height="150" fill="var(--surf)"/>`
+    : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><image href="${esc(d.art_url)}" x="0" y="-5" width="100" height="150" preserveAspectRatio="xMidYMid slice"/>`
+    : `<rect x="0" y="-5" width="100" height="150" fill="url(#${id}a)"/>`;
+  const uncLine = d.rarity === 'Uncommon' && !locked ? `<path d="${p}" transform="translate(50 70) scale(.94 .955) translate(-50 -70)" fill="none" stroke="${rc}" stroke-width="1.2"/>` : '';
+  const svg = `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<linearGradient id="${id}a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${rc}"/><stop offset="1" stop-color="#14170A"/></linearGradient><clipPath id="${id}c"><path d="${p}" transform="${inner}"/></clipPath></defs>
+    <g class="foil"><path d="${p}" fill="${fill}" ${locked ? 'stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"' : `stroke="${d.rarity === 'Legendary' ? '#8a6210' : d.rarity === 'Rare' ? '#7f9297' : '#c9b27a'}" stroke-width="1.2"`}/></g>${uncLine}
+    <g clip-path="url(#${id}c)">${artLayer}</g>
+    <path d="${p}" transform="${inner}" fill="none" stroke="${locked ? 'var(--line)' : FRAME[d.rarity][1] || rc}" stroke-width="${locked ? 1 : .9}"/></svg>`;
+  const num = String(d.num).padStart(3, '0') + '/060';
+  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Sticker ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${svg}
+    ${!locked && !d.art_url ? `<span class="ph">${esc(d.name[0])}</span>` : locked ? '<span class="ph">?</span>' : ''}
+    ${!locked && RANK[d.rarity] >= 2 ? '<div class="glint"></div>' : ''}
+    <div class="hd" style="--rc:${locked ? 'var(--line)' : rc}">${ico(RICON[d.realm])}<span>${d.realm.toUpperCase()}</span></div>
     ${!locked && mine[d.id] > 1 && !opts.reveal ? `<span class="cp">×${mine[d.id]}</span>` : ''}
-    <div class="plate"><span>${locked ? '???' : esc(d.name)}</span></div>${d.wonder && !locked ? '<span class="wonder">WONDER</span>' : ''}</button>`;
+    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i>${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${num}</span></div>
+    ${d.wonder && !locked ? `<span class="wd" title="Wonder">${ico('<circle cx="9" cy="9" r="3.6"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3M3.3 3.3l2.1 2.1M12.6 12.6l2.1 2.1M3.3 14.7l2.1-2.1M12.6 5.4l2.1-2.1"/>')}</span>` : ''}</button>`;
 }
 
 /* ---------- auth ---------- */
