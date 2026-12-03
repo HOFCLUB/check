@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join HOF</title>
+<meta name="description" content="Join the Heart of Fire Run Club. Download the app, sign up and create your profile.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HOF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/hof.css">
+<style>
+  main{gap:20px;max-width:560px}
+  #view{display:flex;flex-direction:column;gap:20px}
+  .hero{position:relative;border:1px solid var(--line);border-radius:22px;padding:30px 22px 26px;overflow:hidden;background:radial-gradient(120% 80% at 50% 120%,rgba(232,56,42,.22),transparent 60%),#070707}
+  .hero img.fl{width:34px;display:block;margin-bottom:18px}
+  .hero h1{font:900 38px/0.95 Montserrat,Arial,sans-serif;text-transform:uppercase;margin:0 0 12px;letter-spacing:-.01em}
+  .hero h1 span{color:var(--red)}
+  .hero p{color:var(--chrome);line-height:1.6;margin:0 0 20px;font-size:16px}
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 22px}
+  .steps3 div{border:1px solid #2a2a2a;border-radius:12px;padding:12px 10px;font-size:12px;color:var(--chrome);line-height:1.35}
+  .steps3 b{display:block;font:800 11px Montserrat,Arial,sans-serif;letter-spacing:.2em;color:#fff;margin-bottom:4px}
+  .btn,.btn2{display:block;width:100%;padding:16px;border-radius:40px;border:0;font:800 14px Montserrat,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+  .btn{background:#fff;color:#0B0B0B}.btn:disabled{opacity:.45}
+  .btn2{background:none;color:#fff;border:1px solid #3a3a3a}
+  .inc{border:1px solid var(--line);border-radius:18px;padding:18px}
+  .inc h3,.sec h3{margin:0 0 12px;font:800 12px Montserrat,Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#fff}
+  .inc li{list-style:none;padding:7px 0 7px 22px;position:relative;color:var(--chrome);line-height:1.5;font-size:15px}
+  .inc li::before{content:"";position:absolute;left:2px;top:14px;width:9px;height:5px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg)}
+  .inc ul{margin:0;padding:0}.inc li b{color:#fff;font-weight:600}
+  .price{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #222;margin-top:12px;padding-top:12px;color:var(--chrome);font-size:14px}
+  .price b{font:800 18px Montserrat,Arial,sans-serif;color:#fff}
+  .prog{display:flex;gap:6px}.prog i{flex:1;height:3px;border-radius:2px;background:#2a2a2a}.prog i.on{background:#fff}.prog i.cur{background:var(--red)}
+  .shead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .shead .n{font:800 12px Montserrat,Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase}.shead .n span{color:var(--red)}.shead .n em{color:var(--mute);font-style:normal}
+  .shead .t{font-size:12px;color:var(--mute);font-style:italic}
+  .sub{color:var(--chrome);margin:2px 0 0;font-size:15px;line-height:1.5}
+  .f{display:flex;flex-direction:column;gap:7px}
+  .f label,.lab2{font:600 13px Barlow,Arial,sans-serif;letter-spacing:.06em;color:#fff}
+  .f label small,.lab2 small{color:var(--mute);font-weight:500;letter-spacing:0}
+  .fld{width:100%;background:#0B0B0B;border:1px solid #333;border-radius:12px;color:#fff;font:500 16px Barlow,Arial,sans-serif;padding:14px}
+  .fld::placeholder{color:#5f5f5f}
+  textarea.fld{min-height:84px;resize:vertical}
+  .chips2{display:flex;flex-wrap:wrap;gap:8px}
+  .ch{padding:11px 15px;border-radius:30px;border:1px solid #3a3a3a;background:none;color:var(--chrome);font:600 14px Barlow,Arial,sans-serif;cursor:pointer;letter-spacing:.02em}
+  .ch.on{background:#fff;color:#0B0B0B;border-color:#fff}
+  .hint2{font-size:13px;color:var(--mute);line-height:1.5;margin:0}
+  .phbox{display:flex;align-items:center;gap:16px}
+  .ph{width:96px;height:118px;border-radius:14px;border:2px solid var(--chrome);background:#141416 center/cover no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .ph svg{width:60%;opacity:.6}
+  .upl{display:inline-block;padding:11px 16px;border-radius:30px;border:1px solid #3a3a3a;color:#fff;font:600 14px Barlow,Arial,sans-serif;cursor:pointer}
+  .tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .top{border:1px solid #333;border-radius:14px;padding:8px;background:none;color:#fff;text-align:left;cursor:pointer;font:600 13px Barlow,Arial,sans-serif}
+  .top img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#141416;display:block;margin-bottom:8px}
+  .top.on{border-color:#fff;box-shadow:0 0 0 1px #fff}
+  .pay{border:1px solid var(--line);border-radius:18px;padding:18px;background:#070707}
+  .pay .big{font:900 26px Montserrat,Arial,sans-serif;margin:4px 0 6px}
+  .bank{margin-top:14px;border-top:1px solid #222}
+  .br{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #1c1c1c;font-size:15px}
+  .br span{color:var(--mute)}.br b{color:#fff;font-weight:600;text-align:right;word-break:break-word}
+  .cp{background:#1a1b1e;border:1px solid #3a3a3a;color:var(--chrome);border-radius:8px;padding:4px 9px;font:600 11px Barlow,Arial,sans-serif;letter-spacing:.08em;margin-left:8px;cursor:pointer}
+  .chk{display:flex;gap:12px;align-items:flex-start;color:var(--chrome);font-size:15px;line-height:1.5;cursor:pointer}
+  .chk input{width:22px;height:22px;accent-color:#E8382A;flex-shrink:0;margin-top:1px}
+  .chk a{color:#fff}
+  .nav{display:flex;gap:10px}.nav .btn2{flex:0 0 34%}
+  .err{text-align:center}
+  .rev{border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+  .rev .br:last-child{border-bottom:0}
+  details.more{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  details.more summary{cursor:pointer;color:#fff;font-weight:600;font-size:14px}
+  .wait{text-align:center}
+  .wait h2{font:900 28px Montserrat,Arial,sans-serif;text-transform:uppercase;margin:16px 0 8px}
+  .tl{text-align:left;border:1px solid var(--line);border-radius:18px;padding:6px 18px}
+  .tl div{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #1c1c1c;color:var(--chrome);font-size:15px}
+  .tl div:last-child{border-bottom:0}
+  .tl i{width:22px;height:22px;border-radius:50%;border:2px solid #3a3a3a;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+  .tl .done i{background:var(--go);border-color:var(--go);color:#000}.tl .now i{border-color:var(--red);box-shadow:0 0 0 4px rgba(232,56,42,.18)}
+  .tl b{color:#fff;font-weight:600;display:block}
+  .foot3{text-align:center;color:var(--mute);font-size:12px;letter-spacing:.14em;text-transform:uppercase;line-height:1.8}
+  .ios{border:1px dashed #3a3a3a;border-radius:14px;padding:14px;color:var(--chrome);font-size:14px;line-height:1.55;text-align:center}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .fade{animation:fd .35s ease-out}@keyframes fd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="msg" id="msg" style="text-align:center;padding:60px 16px;color:var(--chrome)"><span class="spin"></span></div>
+  <section id="view" hidden></section>
+</main>
+<script src="../assets/hof.js"></script>
+<script>
+// HOF app sign-up. Writes straight to the HOF Register through the Apps Script API (App.gs). No JotForm.
+const V = $('view');
+const P = new URLSearchParams(location.search);
+let CFG = null, STEP = 0, BUSY = false, deferInst = null;
+const D = loadDraft();      // answers (text only; photo and receipt stay in memory)
+const FILES = { photo: null, receipt: null, resultsFile: null };
+const SAFE = s => esc(s == null ? '' : s);
+function loadDraft() { try { return JSON.parse(store('hofjoin') || '{}') || {}; } catch (e) { return {}; } }
+function saveDraft() { const c = Object.assign({}, D); delete c.pin; delete c.pin2; delete c.teamCode; store('hofjoin', JSON.stringify(c)); }
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferInst = e; const b = $('inst'); if (b) b.hidden = false; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+function busyMsg(t) { V.hidden = true; $('msg').hidden = false; $('msg').innerHTML = '<span class="spin"></span>' + (t ? '<p style="margin-top:14px">' + SAFE(t) + '</p>' : ''); }
+function showV(html) { $('msg').hidden = true; V.hidden = false; V.innerHTML = html; V.className = 'fade'; window.scrollTo(0, 0); }
+function installBlock() {
+  if (installed()) return '';
+  if (isIOS) return `<div class="ios">To add HOF to your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</div>`;
+  return `<button class="btn2" id="inst" ${deferInst ? '' : 'hidden'}>Install the HOF app</button>`;
+}
+function wireInstall() { const b = $('inst'); if (b) b.onclick = async () => { if (!deferInst) return; deferInst.prompt(); await deferInst.userChoice; deferInst = null; b.hidden = true; }; }
+
+// ---------- start ----------
+const myId = P.get('id') || store('hofme');
+if (myId) waitScreen(myId);
+else hofApi('appConfig').then(c => { CFG = c; c.open ? home() : closed(); }).catch(() => showV('<div class="msg" style="text-align:center;padding:60px 0;color:var(--chrome)"><b style="display:block;color:#fff;font:800 20px Montserrat,Arial,sans-serif;letter-spacing:.1em;margin-bottom:8px">TRY AGAIN</b>We couldn\'t reach HOF. Check your signal and refresh.</div>'));
+
+function closed() { showV(`<div class="hero"><img class="fl" src="${FLAME}" alt=""><h1>Sign-ups are<br><span>closed</span></h1><p>We're not taking new members right now. Follow ${SAFE(CFG.contact || '@hofclub.official')} on Instagram to hear when the next intake opens.</p></div>`); }
+
+function home() {
+  const tt = n => 'TT$' + Number(n).toLocaleString('en-US');
+  showV(`<div class="hero"><img class="fl" src="${FLAME}" alt="HOF">
+    <div class="eyebrow" style="color:var(--red);margin-bottom:10px">Heart of Fire Run Club</div>
+    <h1>Join<br><span>HOF.</span></h1>
+    <p>Sign up, create your profile and get your own member card. About 4 minutes.</p>
+    <div class="steps3"><div><b>01</b>Your details and photo</div><div><b>02</b>Your running and your top</div><div><b>03</b>Pay and you're in</div></div>
+    <button class="btn" id="go">Create my profile</button></div>
+    <div class="inc"><h3>What membership includes</h3><ul>
+      <li><b>Coached sessions every Tuesday and Thursday at 5pm</b> at Training HQ, Aranguez Savannah, plus Sunday sessions in your monthly calendar</li>
+      <li>A <b>training plan for your level</b>: Beginner, Intermediate or Advanced</li>
+      <li>A <b>monthly benchmark run</b>, with your <b>progress card, ranks and badges</b> in this app</li>
+      <li><b>Race days with the HOF team</b> at selected races, with member transport rates</li>
+      <li><b>Member rates</b> on selected HOF and Escapaid events, experiences and kit</li>
+      <li>The <b>members' group chat</b> and the <b>HOF Strava club</b></li></ul>
+      <div class="price"><span>Joining package, paid once</span><b>${tt(CFG.joining)}</b></div>
+      <div class="price" style="border:0;padding-top:4px;margin-top:0"><span>Then monthly dues, from March</span><b>${tt(CFG.monthly)}<small style="font-size:12px;color:var(--mute)"> /mo</small></b></div>
+      ${CFG.firstSession ? `<p class="hint2" style="margin-top:12px">First session: <b style="color:#fff">${SAFE(CFG.firstSession)}</b></p>` : ''}</div>
+    ${installBlock()}
+    <div class="foot3">Believe · Begin · Burn · Become<br>Powered by Escapaid</div>`);
+  $('go').onclick = () => { STEP = 1; step(); };
+  wireInstall();
+}
+
+// ---------- form helpers ----------
+const field = (k, label, opt = {}) => `<div class="f"><label for="i_${k}">${label}${opt.opt ? ' <small>(optional)</small>' : ''}</label>${opt.area ? `<textarea class="fld" id="i_${k}" placeholder="${opt.ph || ''}">${SAFE(D[k])}</textarea>` : `<input class="fld" id="i_${k}" type="${opt.type || 'text'}" ${opt.im ? `inputmode="${opt.im}"` : ''} ${opt.ac ? `autocomplete="${opt.ac}"` : ''} placeholder="${opt.ph || ''}" value="${SAFE(D[k])}" ${opt.max ? `maxlength="${opt.max}"` : ''}>`}${opt.hint ? `<p class="hint2">${opt.hint}</p>` : ''}</div>`;
+const chipQ = (k, label, list, opt = {}) => `<div class="f"><span class="lab2">${label}${opt.opt ? ' <small>(optional)</small>' : ''}</span><div class="chips2" data-k="${k}">${list.map(x => { const v = Array.isArray(x) ? x[0] : x, t = Array.isArray(x) ? x[1] : x; return `<button type="button" class="ch ${D[k] === v ? 'on' : ''}" data-v="${SAFE(v)}">${SAFE(t)}</button>`; }).join('')}</div>${opt.hint ? `<p class="hint2">${opt.hint}</p>` : ''}</div>`;
+function wire(rerender) {
+  V.querySelectorAll('input.fld,textarea.fld').forEach(i => i.oninput = () => { D[i.id.slice(2)] = i.value; saveDraft(); });
+  V.querySelectorAll('.chips2').forEach(g => g.querySelectorAll('.ch').forEach(b => b.onclick = () => {
+    D[g.dataset.k] = b.dataset.v; saveDraft();
+    if (rerender && rerender.indexOf(g.dataset.k) > -1) step(); else g.querySelectorAll('.ch').forEach(x => x.classList.toggle('on', x === b));
+  }));
+}
+function head(n, title, sub, time) {
+  return `<div class="prog">${[1, 2, 3, 4, 5].map(i => `<i class="${i < n ? 'on' : i === n ? 'cur' : ''}"></i>`).join('')}</div>
+   <div class="shead"><div class="n"><span>${n}</span><em>/5</em>&nbsp;&nbsp;${title}</div><div class="t">${time}</div></div><p class="sub">${sub}</p>`;
+}
+const navBtns = (next = 'Next') => `<div class="err" id="err"></div><div class="nav"><button class="btn2" id="back">Back</button><button class="btn" id="next">${next}</button></div>`;
+function err(t) { const e = $('err'); if (e) { e.textContent = t; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return false; }
+function readImg(file, max, q) {
+  return new Promise((res, rej) => {
+    if (file.type === 'application/pdf') { const r = new FileReader(); r.onload = () => res({ type: 'application/pdf', data: r.result, name: file.name }); r.onerror = rej; r.readAsDataURL(file); return; }
+    const img = new Image(); img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res({ type: 'image/jpeg', data: c.toDataURL('image/jpeg', q || .85), name: file.name });
+    }; img.onerror = () => rej(new Error('We couldn\'t read that picture. Try a JPG or PNG.')); img.src = URL.createObjectURL(file);
+  });
+}
+const mb = f => f && f.data ? f.data.length * 0.75 / 1048576 : 0;
+
+// ---------- steps ----------
+function step() {
+  if (STEP === 1) s1(); else if (STEP === 2) s2(); else if (STEP === 3) s3(); else if (STEP === 4) s4(); else if (STEP === 5) s5(); else if (STEP === 6) review(); else home();
+}
+function nav(check) {
+  $('back').onclick = () => { STEP--; step(); };
+  $('next').onclick = () => { $('err').textContent = ''; if (check()) { STEP++; step(); } };
+}
+
+function s1() {
+  showV(head(1, 'About you', 'Who you are, and how we reach you.', '~1 min') + `
+   ${field('fullName', 'Full name', { ac: 'name', ph: 'First and last name' })}
+   ${field('nickname', 'Nickname <small>(what we call you)</small>', { ph: 'Shows on your card' })}
+   ${field('whatsapp', 'Telephone / WhatsApp number', { type: 'tel', im: 'tel', ac: 'tel', ph: '+1 868 ...' })}
+   ${field('email', 'Email', { type: 'email', im: 'email', ac: 'email', hint: 'Your PIN links and monthly Specs come here.' })}
+   ${field('dob', 'Date of birth', { type: 'date' })}
+   <div class="f"><span class="lab2">Your photo</span>
+    <div class="phbox"><div class="ph" id="ph">${FILES.photo ? '' : '<svg viewBox="0 0 60 70"><circle cx="30" cy="24" r="14" fill="#3a3c40"/><path d="M4 70c2-18 12-26 26-26s24 8 26 26Z" fill="#3a3c40"/></svg>'}</div>
+     <div><label class="upl" for="phF">${FILES.photo ? 'Change photo' : 'Add photo'}</label><input type="file" id="phF" accept="image/*" hidden>
+     <p class="hint2" style="margin-top:10px">A clear photo of your face on a solid colour background. It goes on your member card.</p></div></div></div>
+   ${navBtns()}`);
+  if (FILES.photo) $('ph').style.backgroundImage = `url(${FILES.photo.data})`;
+  $('phF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { FILES.photo = await readImg(f, 900, .88); s1(); } catch (x) { err(x.message); } };
+  wire(); nav(() => {
+    if (String(D.fullName || '').trim().split(/\s+/).length < 2) return err('Please enter your first and last name.');
+    if (String(D.whatsapp || '').replace(/\D/g, '').length < 7) return err('Please check your WhatsApp number.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(D.email || '').trim())) return err('Please check your email.');
+    if (!D.dob) return err('Please add your date of birth.');
+    if (!FILES.photo) return err('Please add your photo.');
+    return true;
+  });
+}
+
+function s2() {
+  const f = D.focus || '';
+  showV(head(2, 'Running and safety', 'Your level, and who we call if we ever need to.', '~1 min') + `
+   ${chipQ('level', 'Running level', CFG.levels || ['Beginner', 'Intermediate', 'Advanced'])}
+   ${chipQ('sex', 'Time standards', [['Male', 'Men\'s standards'], ['Female', 'Women\'s standards']], { hint: 'Your ranks are measured against these time standards.' })}
+   ${chipQ('focus', 'Training focus', ['Sprint', 'Middle distance', 'Long distance'], { hint: 'You can change it from 1 to 7 of each month.' })}
+   ${f === 'Sprint' ? chipQ('sprintEvent', 'Sprint event', ['100 m', '200 m', '400 m']) +
+      chipQ('sprintTrained', 'Have you trained sprints before?', ['Yes, regularly', 'A little', 'Never']) +
+      field('timeSprint', 'Your most recent time in your sprint event', { opt: 1, im: 'decimal', ph: 'e.g. 13.4' }) : ''}
+   ${f && f !== 'Sprint' ? chipQ('often', 'How often do you run now?', ['Not yet', '1 to 2 times a week', '3 or more times a week']) +
+      chipQ('three', 'Can you run 3 km without stopping?', ['Yes', 'Not yet', 'Not sure']) +
+      field('time5k', 'Your most recent 5K time', { opt: 1, ph: 'e.g. 28:30' }) : ''}
+   ${f === 'Long distance' ? chipQ('longEvent', 'Longest race you\'ve finished in the last year', ['5K', '10K', 'Half marathon', 'Marathon', 'None yet']) +
+      (D.longEvent && D.longEvent !== 'None yet' ? field('timeLong', 'Your time for that race', { opt: 1, ph: 'e.g. 1:52:30' }) +
+      field('resultsLink', 'Official results link', { opt: 1, type: 'url', ph: 'https://' }) +
+      `<div class="f"><span class="lab2">Or a screenshot of the official results <small>(optional)</small></span><div><label class="upl" for="rsF">${FILES.resultsFile ? 'Change screenshot' : 'Add screenshot'}</label><input type="file" id="rsF" accept="image/*,application/pdf" hidden> <span class="hint2">${FILES.resultsFile ? 'Added ✓' : ''}</span></div><p class="hint2">Official results only. Watch or Strava screens don't count.</p></div>` : '') : ''}
+   ${f ? '<p class="hint2">We place you from these answers, and your first benchmark confirms your level.</p>' : ''}
+   <div class="shead" style="margin-top:6px"><div class="n">Safety</div></div>
+   ${field('emName', 'Emergency contact name', { ac: 'off' })}
+   ${field('emNumber', 'Emergency contact number', { type: 'tel', im: 'tel', ac: 'off' })}
+   ${field('safety', 'Safety info we should know <small>(allergies, medications)</small>', { area: 1, opt: 1, ph: 'Leave blank if none' })}
+   ${navBtns()}`);
+  const rs = $('rsF'); if (rs) rs.onchange = async e => { const x = e.target.files[0]; if (!x) return; try { FILES.resultsFile = await readImg(x, 1600, .85); s2(); } catch (y) { err(y.message); } };
+  wire(['focus', 'longEvent']); nav(() => {
+    if (!D.level) return err('Please pick your running level.');
+    if (!D.sex) return err('Please pick your time standards.');
+    if (!D.focus) return err('Please pick your training focus.');
+    if (D.focus === 'Sprint' && (!D.sprintEvent || !D.sprintTrained)) return err('Please answer the sprint questions.');
+    if (D.focus !== 'Sprint' && (!D.often || !D.three)) return err('Please answer the running questions.');
+    if (D.focus === 'Long distance' && !D.longEvent) return err('Please pick your longest race.');
+    if (!String(D.emName || '').trim() || String(D.emNumber || '').replace(/\D/g, '').length < 7) return err('Please add an emergency contact.');
+    return true;
+  });
+}
+
+function s3() {
+  const tops = CFG.tops || [];
+  showV(head(3, 'Your top', 'Your member-exclusive Classic top, made in your size.', '~30 sec') + `
+   ${tops.length ? `<div class="f"><span class="lab2">Classic top · Members Edition</span><p class="hint2">Exclusive to members, never sold publicly.</p><div class="tops">${tops.map(t => `<button type="button" class="top ${D.top === t.name ? 'on' : ''}" data-v="${SAFE(t.name)}">${t.img ? `<img src="${SAFE(t.img)}" alt="" loading="lazy">` : ''}${SAFE(t.name)}</button>`).join('')}</div></div>` : ''}
+   ${(CFG.sizes || []).length ? chipQ('size', 'Top size', CFG.sizes) : field('size', 'Top size', { ph: 'e.g. M' })}
+   ${navBtns()}`);
+  V.querySelectorAll('.top').forEach(b => b.onclick = () => { D.top = b.dataset.v; saveDraft(); V.querySelectorAll('.top').forEach(x => x.classList.toggle('on', x === b)); });
+  wire(); nav(() => {
+    if (tops.length && !D.top) return err('Please pick your top.');
+    if (!D.size) return err('Please pick your top size.');
+    return true;
+  });
+}
+
+function s4() {
+  const b = CFG.bank || {}, team = !!String(D.teamCode || '').trim();
+  const ref = (String(D.fullName || '').trim() || 'Your full name') + ' JOINING PACKAGE';
+  const row = (k, v, copy) => v ? `<div class="br"><span>${k}</span><b>${SAFE(v)}${copy ? `<button type="button" class="cp" data-c="${SAFE(v)}">Copy</button>` : ''}</b></div>` : '';
+  showV(head(4, 'Plan and payment', 'Choose your plan, then make your registration payment.', '~1 min') + `
+   ${(CFG.plans || []).length ? chipQ('plan', 'Plan', CFG.plans, { hint: 'Your joining package is paid once, today. Monthly dues begin in March.' }) : ''}
+   ${field('promo', 'Promo code', { opt: 1, ph: 'If someone gave you one' })}
+   <details class="more" ${team ? 'open' : ''}><summary>On the HOF team?</summary><div style="margin-top:12px">${field('teamCode', 'Team code', { ac: 'off', hint: 'Only for invited volunteers and execs. Membership payments don\'t apply to you.' })}</div></details>
+   <div id="payBox" ${team ? 'hidden' : ''}><div class="pay">
+     <div class="eyebrow">Registration payment</div><div class="big">TT$${Number(CFG.joining).toLocaleString('en-US')} · Joining package</div>
+     <p class="hint2" style="color:var(--chrome)">Your member-exclusive Classic top, your member card and welcome pack. Paid once.</p>
+     <div class="bank"><div class="eyebrow" style="margin:14px 0 2px;color:#fff">Bank transfer details</div>
+      ${row('Account name', b.name)}${row('Bank', b.bank)}${row('Branch', b.branch)}${row('Account type', b.type)}${row('Account number', b.number, 1)}${row('Currency', b.currency)}${row('Reference', ref, 1)}</div>
+     <p class="hint2" style="margin-top:12px">Membership payments only ever go to ${SAFE(b.name || 'Escapaid Health and Wellness Ltd')}. We will never ask a member to pay a person.${CFG.refundNote ? ' ' + SAFE(CFG.refundNote) : ''}</p></div>
+     <div class="f" style="margin-top:16px"><span class="lab2">Proof of payment</span>
+      <div><label class="upl" for="rcF">${FILES.receipt ? 'Change receipt' : 'Upload receipt'}</label><input type="file" id="rcF" accept="image/*,application/pdf" hidden> <span class="hint2" style="margin-left:8px">${FILES.receipt ? SAFE(FILES.receipt.name || 'Receipt') + ' ✓' : 'Screenshot or PDF of your transfer'}</span></div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="later" ${D.payLater ? 'checked' : ''}><span>I'll pay and upload my receipt later. My card stays pending until it's in.</span></label></div></div>
+   ${navBtns()}`);
+  V.querySelectorAll('.cp').forEach(x => x.onclick = () => { const t = x.dataset.c; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { x.textContent = 'Copied'; setTimeout(() => x.textContent = 'Copy', 1500); }).catch(() => { x.textContent = t; }); });
+  $('rcF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { FILES.receipt = await readImg(f, 1800, .85); if (mb(FILES.receipt) > 7.5) { FILES.receipt = null; return err('That file is too big. Please use one under 8 MB.'); } D.payLater = false; saveDraft(); s4(); } catch (x) { err(x.message); } };
+  $('later').onchange = e => { D.payLater = e.target.checked; saveDraft(); };
+  wire();
+  $('i_teamCode').addEventListener('input', () => { $('payBox').hidden = !!$('i_teamCode').value.trim(); });
+  nav(() => {
+    if ((CFG.plans || []).length && !D.plan) return err('Please pick a plan.');
+    if (!String(D.teamCode || '').trim() && !FILES.receipt && !D.payLater) return err('Please upload your receipt, or tick "I\'ll pay later".');
+    return true;
+  });
+}
+
+function s5() {
+  showV(head(5, 'Consent and terms', 'The last step.', '~30 sec') + `
+   <div class="f"><span class="lab2">Content consent (photos and video)</span><p class="hint2">Sessions and events are photographed and filmed for recaps and our socials. If you change your mind, reach out to us on Instagram at ${SAFE(CFG.contact || '@hofclub.official')}.</p>
+    ${chipQ('consent', '', [['YES', 'Yes, I\'m happy to be featured'], ['NO', 'Please leave me out']])}</div>
+   <label class="chk"><input type="checkbox" id="terms" ${D.terms ? 'checked' : ''}><span>I've read and agree to the ${CFG.terms ? `<a href="${SAFE(CFG.terms)}" target="_blank" rel="noopener">HOF Terms and Conditions</a>` : 'HOF Terms and Conditions'}.</span></label>
+   <div class="shead" style="margin-top:6px"><div class="n">Your PIN</div></div>
+   <p class="sub" style="margin-top:-6px">Your Specs (ranks, times and badges) are private. Pick a PIN to open them on your phone.</p>
+   <div class="f"><label for="i_pin">PIN <small>(4 to 6 numbers)</small></label><input class="fld" id="i_pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" value="${SAFE(D.pin)}"></div>
+   <div class="f"><label for="i_pin2">Type it again</label><input class="fld" id="i_pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" value="${SAFE(D.pin2)}"></div>
+   ${navBtns('Review')}`);
+  $('terms').onchange = e => { D.terms = e.target.checked; saveDraft(); };
+  wire(); nav(() => {
+    if (!D.consent) return err('Please answer the content consent question.');
+    if (!D.terms) return err('Please agree to the Terms and Conditions.');
+    const p = String(D.pin || '');
+    if (!/^\d{4,6}$/.test(p)) return err('Your PIN needs 4 to 6 numbers.');
+    if (/^(\d)\1+$/.test(p) || '0123456789'.indexOf(p) > -1) return err('Pick a PIN that\'s harder to guess.');
+    if (p !== String(D.pin2 || '')) return err('The two PINs don\'t match.');
+    return true;
+  });
+}
+
+function review() {
+  const team = !!String(D.teamCode || '').trim();
+  const r = (k, v) => v ? `<div class="br"><span>${k}</span><b>${SAFE(v)}</b></div>` : '';
+  showV(`<div class="shead"><div class="n">Check and send</div></div>
+   <div class="phbox"><div class="ph" style="background-image:url(${FILES.photo ? FILES.photo.data : ''})"></div><div><div class="mont" style="font:900 24px Montserrat,Arial,sans-serif;text-transform:uppercase">${SAFE(D.nickname || String(D.fullName || '').split(' ')[0])}</div><div style="color:var(--chrome);margin-top:4px">${SAFE(D.fullName)}</div></div></div>
+   <div class="rev">${r('WhatsApp', D.whatsapp)}${r('Email', D.email)}${r('Running level', D.level)}${r('Training focus', D.focus + (D.focus === 'Sprint' && D.sprintEvent ? ' · ' + D.sprintEvent : ''))}${r('Top', [D.top, D.size].filter(Boolean).join(' · '))}${r('Plan', team ? 'Team' : D.plan)}${r('Promo code', D.promo)}${r('Receipt', team ? 'Not needed' : FILES.receipt ? 'Attached ✓' : 'Adding it later')}${r('Content consent', D.consent === 'YES' ? 'Yes' : 'No')}</div>
+   <p class="hint2">Every sign-up is reviewed. Your card unlocks once your payment is verified, usually within 24 hours.</p>
+   <div class="err" id="err"></div><div class="nav"><button class="btn2" id="back">Edit</button><button class="btn" id="send">Join HOF</button></div>`);
+  $('back').onclick = () => { STEP = 5; step(); };
+  $('send').onclick = submit;
+}
+
+function submit() {
+  if (BUSY) return; BUSY = true; const btn = $('send'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  const body = {
+    fullName: D.fullName, nickname: D.nickname, whatsapp: D.whatsapp, email: String(D.email || '').trim(), dob: D.dob,
+    emName: D.emName, emNumber: D.emNumber, safety: D.safety, level: D.level, sex: D.sex, focus: D.focus,
+    sprintEvent: D.sprintEvent, sprintTrained: D.sprintTrained, timeSprint: D.timeSprint, often: D.often, three: D.three, time5k: D.time5k,
+    longEvent: D.longEvent === 'None yet' ? '' : D.longEvent, timeLong: D.timeLong, resultsLink: D.resultsLink,
+    top: D.top, size: D.size, plan: D.plan, promo: D.promo, teamCode: D.teamCode, payLater: !!D.payLater && !FILES.receipt,
+    consent: D.consent === 'YES', terms: !!D.terms, pin: D.pin,
+    photo: FILES.photo, receipt: FILES.receipt, resultsFile: FILES.resultsFile
+  };
+  hofApi('appSignup', body).then(d => {
+    store('hofme', d.id); store('hofpin_' + d.id, D.pin); store('hofjoin', null);
+    BUSY = false; history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(d.id));
+    waitScreen(d.id, d);
+  }).catch(e => { BUSY = false; btn.disabled = false; btn.textContent = 'Join HOF'; err(e.message); });
+}
+
+// ---------- waiting for payment verification ----------
+function waitScreen(id, fresh) {
+  if (!fresh) busyMsg();
+  (fresh ? Promise.resolve(fresh) : hofApi('appStatus', { id: id })).then(s => {
+    const st = String(s.status || 'PENDING').toUpperCase();
+    if (st === 'ACTIVE') { location.replace('./?id=' + encodeURIComponent(id)); return; }
+    const team = /VOLUNTEER|EXEC/.test(String(s.type || ''));
+    const paid = team || s.hasReceipt;
+    showV(`<div class="wait"><img src="${FLAME}" alt="" style="width:34px"><h2>${st === 'INACTIVE' ? 'Membership paused' : fresh ? 'You\'re in the queue' : 'Almost there'}, ${SAFE(s.first)}</h2>
+      <p class="sub">${st === 'INACTIVE' ? 'Your membership is paused. Message ' + SAFE(s.contact || '@hofclub.official') + ' on Instagram to pick up where you left off.' : 'Your member number is <b style="color:#fff">' + SAFE(s.num) + '</b>. Your card unlocks once ' + (team ? 'the team confirms your place' : 'your payment is verified') + '.'}</p></div>
+     ${st === 'INACTIVE' ? '' : `<div class="tl">
+      <div class="done"><i>✓</i><span><b>Profile created</b>Your details are in the HOF Register</span></div>
+      <div class="${paid ? 'done' : 'now'}"><i>${paid ? '✓' : ''}</i><span><b>${team ? 'Team place' : 'Payment'}</b>${team ? 'No membership payment for the team' : paid ? 'Receipt received' : 'Upload your receipt when you\'ve paid'}</span></div>
+      <div class="${paid ? 'now' : ''}"><i></i><span><b>Verified</b>${team ? 'The founder confirms your place' : 'We check the payment, usually within 24 hours'}</span></div>
+      <div><i></i><span><b>Your card</b>Opens right here in the app</span></div></div>`}
+     ${!paid && st === 'PENDING' ? `<div class="pay"><div class="eyebrow">Proof of payment</div><p class="hint2" style="margin:8px 0 6px;color:var(--chrome)">Transfer your TT$${Number(s.joining || 260).toLocaleString('en-US')} joining package to the company account, then upload the screenshot here.</p><div class="bank" id="bankW"></div><div style="height:14px"></div>
+        <label class="upl" for="rcW">Upload receipt</label><input type="file" id="rcW" accept="image/*,application/pdf" hidden><div class="err" id="err" style="margin-top:10px"></div></div>` : ''}
+     ${s.staffTop ? `<div class="pay"><div class="eyebrow">Team</div><p class="hint2" style="margin:8px 0 12px;color:var(--chrome)">Welcome to the team. Place your staff top order next.</p><a class="btn2" style="text-align:center;text-decoration:none" href="${SAFE(s.staffTop)}" target="_blank" rel="noopener">Open your staff top order</a></div>` : ''}
+     <button class="btn" id="ref">Check again</button>
+     ${installBlock()}
+     ${s.firstSession ? `<p class="hint2" style="text-align:center">First session: <b style="color:#fff">${SAFE(s.firstSession)}</b></p>` : ''}
+     <div class="foot3">Heart of Fire · Powered by Escapaid</div>`);
+    $('ref').onclick = () => waitScreen(id);
+    wireInstall();
+    if ($('bankW')) (CFG ? Promise.resolve(CFG) : hofApi('appConfig')).then(c => { CFG = c; const b = c.bank || {};
+      const row = (k, v, cp) => v ? `<div class="br"><span>${k}</span><b>${SAFE(v)}${cp ? `<button type="button" class="cp" data-c="${SAFE(v)}">Copy</button>` : ''}</b></div>` : '';
+      $('bankW').innerHTML = row('Account name', b.name) + row('Bank', b.bank) + row('Branch', b.branch) + row('Account type', b.type) + row('Account number', b.number, 1) + row('Currency', b.currency) + row('Reference', 'Your full name JOINING PACKAGE');
+      $('bankW').querySelectorAll('.cp').forEach(x => x.onclick = () => { const t = x.dataset.c; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { x.textContent = 'Copied'; setTimeout(() => x.textContent = 'Copy', 1500); }).catch(() => { x.textContent = t; }); });
+    }).catch(() => {});
+    const w = $('rcW'); if (w) w.onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const r = await readImg(f, 1800, .85); if (mb(r) > 7.5) return err('That file is too big. Please use one under 8 MB.');
+        busyMsg('Uploading your receipt'); await hofApi('appReceipt', { id: id, receipt: r }); waitScreen(id); }
+      catch (x) { waitScreen(id); setTimeout(() => err(x.message), 400); }
+    };
+  }).catch(e => {
+    if (/recognised/.test(e.message)) { store('hofme', null); location.replace(location.pathname); return; }
+    showV(`<div class="wait"><h2>Try again</h2><p class="sub">We couldn't reach HOF. Check your signal.</p></div><button class="btn" id="ref">Check again</button>`); $('ref').onclick = () => waitScreen(id);
+  });
+}
+</script>
+</body>
+</html>

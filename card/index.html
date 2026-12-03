@@ -408,8 +408,10 @@ $('instBtn').onclick = async () => { if (!deferInst) return; deferInst.prompt();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 // ---------- start ----------
-if (!ID) fail('CARD NOT FOUND', 'This link is missing its member code. Please use the link from your welcome message.');
+if (!ID) location.replace('join.html');
 else hofApi('card', { id: ID }).then(d => {
+  // Not verified yet: the card stays locked until the team confirms payment
+  if (String(d.status).toUpperCase() === 'PENDING') { store('hofme', ID); location.replace('join.html?id=' + encodeURIComponent(ID)); return; }
   CARD = d; $('msg').hidden = true; $('tabs').hidden = false; store('hofme', ID);
   TAB = location.hash === '#specs' ? 'specs' : 'card';
   drawCard(); show();
