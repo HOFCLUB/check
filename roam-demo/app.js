@@ -204,7 +204,9 @@ function setView(v) {
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
   if (v === 'roam') setSub(sub);
-  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); window.scrollTo(0, 0);
+  if (v === 'map') initMap(); if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
+  document.body.classList.toggle('hofmode', v === 'hof');
+  document.querySelector('.wordmark').textContent = v === 'hof' ? 'HOF CLUB' : 'ESCAPAID';
 }
 function setSub(s) {
   sub = s; const map = { trail: 'v-pass', cards: 'v-album', packs: 'v-packs' };
@@ -212,7 +214,11 @@ function setSub(s) {
   Object.entries(map).forEach(([k, id]) => $(id).hidden = k !== s);
 }
 $('roamSeg').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) { setSub(b.dataset.sub); window.scrollTo(0, 0); } });
-$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === view) return;
+  const into = b.dataset.v === 'hof', out = view === 'hof';
+  if ((into || out) && !RM) { const w = $('hofwipe'); w.className = 'hofwipe ' + (into ? 'in' : 'out'); w.hidden = false;
+    setTimeout(() => setView(b.dataset.v), into ? 650 : 380); setTimeout(() => { w.hidden = true; }, into ? 1500 : 800); }
+  else setView(b.dataset.v); });
 
 function renderAll() {
   const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
@@ -251,6 +257,23 @@ function renderCal(animate) {
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>`); });
+}
+function renderHof() {
+  $('v-hof').innerHTML = `<div class="hofp"><div class="hof-grid"></div>
+    <div class="hof-lock"><img src="../assets/flame-white.png" alt=""><span>BE<br>THE<br>PROOF.</span></div>
+    <div class="hof-k">HOF CLUB · PORTAL</div>
+    <h2 class="hof-h">Heart of <em>Fire.</em></h2>
+    <div class="hof-rule"></div>
+    <p class="hof-b">HOF is returning as a membership club. A home for the people who put in the work, session after session.</p>
+    <div class="hof-slogan">Believe. Begin. <em>Burn.</em> Become.</div>
+    <div class="hof-data" aria-label="Portal status"><span>PORTAL ·· <b>HOF CLUB</b></span><span>STATUS ·· <b>BUILDING</b> <i class="hof-dot"></i></span><span>ACCESS ·· <b>MEMBERS</b></span></div>
+    <div class="hof-btns"><a class="hof-pill" href="https://hofclub.github.io/check/join/" target="_blank" rel="noopener">JOIN HOF</a><a class="hof-ghost" href="https://hofclub.github.io/check/card/" target="_blank" rel="noopener">MY HOF CARD</a></div>
+    <div class="hof-lab"><i></i>ADDED SOON<i></i></div>
+    <div class="hof-soon"><div><span>01</span><b>Your member card, here</b><small>Your HOF card and status, right inside the Escapaid app.</small></div>
+      <div><span>02</span><b>Sessions</b><small>The members' calendar, live.</small></div>
+      <div><span>03</span><b>Specs</b><small>Your numbers, tracked. Proof you can see.</small></div>
+      <div><span>04</span><b>Club updates</b><small>Announcements from the club, first.</small></div></div>
+    <div class="hof-foot">EVERY SESSION COUNTS · TRINIDAD &amp; TOBAGO</div></div>`;
 }
 function renderSocial() {
   $('v-social').innerHTML = `<h2>Escapaid Socials</h2><p class="muted" style="margin-top:0">The Escapaid community, in the app. Coming soon.</p>
