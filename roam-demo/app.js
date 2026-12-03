@@ -264,7 +264,7 @@ function renderHof() {
     <div class="hof-k">HOF CLUB · PORTAL</div>
     <h2 class="hof-h">Heart of <em>Fire.</em></h2>
     <div class="hof-rule"></div>
-    <p class="hof-b">HOF is returning as a membership club. A home for the people who put in the work, session after session.</p>
+    <p class="hof-b"><b class="hof-fit">HOF is the fitness side of Escapaid.</b> It is returning as a membership club. A home for the people who put in the work, session after session.</p>
     <div class="hof-slogan">Believe. Begin. <em>Burn.</em> Become.</div>
     <div class="hof-data" aria-label="Portal status"><span>PORTAL ·· <b>HOF CLUB</b></span><span>STATUS ·· <b>BUILDING</b> <i class="hof-dot"></i></span><span>ACCESS ·· <b>MEMBERS</b></span></div>
     <div class="hof-btns"><a class="hof-pill" href="https://hofclub.github.io/check/join/" target="_blank" rel="noopener">JOIN HOF</a><a class="hof-ghost" href="https://hofclub.github.io/check/card/" target="_blank" rel="noopener">MY HOF CARD</a></div>

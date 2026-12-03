@@ -341,3 +341,4 @@ body.hofmode .tabbar{background:#0f0f11;border-color:#26272b}body.hofmode .tabba
 @keyframes hofpulse{50%{opacity:.3}}
 .tabbar{display:flex}.tabbar button{flex:1 1 0;min-width:0}
 body.hofmode .credits{display:none}body.hofmode .wordmark{font-family:Montserrat,Inter,sans-serif;font-weight:900;letter-spacing:.02em}
+.hof-fit{display:block;color:#F2F2F2;font-weight:800;font-size:17px;margin-bottom:6px}
