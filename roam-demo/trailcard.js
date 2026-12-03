@@ -24,11 +24,16 @@ function roamedStamp() { const id = 'rs' + (++sid);
   <g filter="url(#${id}g)" fill="#F4FFAE" stroke="#F4FFAE"><rect x="5" y="5" width="290" height="110" rx="14" fill="none" stroke-width="6"/><rect x="16" y="16" width="268" height="88" rx="8" fill="none" stroke-width="2.5"/>
   <text x="150" y="38" text-anchor="middle" font-family="Osw,Oswald,sans-serif" font-weight="600" font-size="15" letter-spacing="5" stroke="none">★ ESCAPAID ★</text>
   <text x="150" y="82" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="46" letter-spacing="5" stroke="none">ROAMED</text>
-  <text x="150" y="100" text-anchor="middle" font-family="Osw,Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="4" stroke="none">SIX TRAILS · BORN TO ROAM</text></g></svg>`; }
-function html(name, stamps, fresh) {
-  const done = stamps.length >= 6;
+  <text x="150" y="100" text-anchor="middle" font-family="Osw,Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="4" stroke="none">SEASON 1 · BORN TO ROAM</text></g></svg>`; }
+function finaleOpen(stamps) { // the 7th slot appears once the 6th hike is over
+  const s6 = stamps.find(x => x.events.seq === 6); if (!s6) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return (s6.events.date && s6.events.date < today) || (Date.now() - new Date(s6.created_at).getTime() > 5 * 3600e3);
+}
+function html(name, stamps, fresh, animate) {
+  const finale = finaleOpen(stamps), s7 = stamps.find(x => x.events.seq === 7), done = !!s7;
   const slots = [1,2,3,4,5,6].map(i => { const s = stamps.find(x => x.events.seq === i), nm = s ? s.events.name.split('·').pop().trim() : '';
-    return `<div class="tc-st ${i === 3 ? 'gift' : ''} ${i === 6 ? 'fin' : ''} ${s ? 'on' : ''} ${s && fresh === i ? 'fresh' : ''}">${i === 3 ? '<span class="tc-tag">Halfway treat</span>' : ''}${i === 6 ? '<span class="tc-tag">Reward</span>' : ''}
+    return `<div class="tc-st ${i === 3 ? 'gift' : ''} ${i === 6 ? 'fin' : ''} ${s ? 'on' : ''} ${s && fresh === i ? 'fresh' : ''}">${i === 3 ? '<span class="tc-tag">Bonus pack</span>' : ''}${i === 6 ? '<span class="tc-tag">Unlocks 7</span>' : ''}
       <svg viewBox="0 0 72 72" class="tc-ic" fill="none" stroke="${i === 6 ? '#FF9900' : '#F4FFAE'}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[i-1]}</svg>
       <b>Hike ${i}</b><small>${s ? esc(nm) : '&nbsp;'}</small>${s ? trailStamp() : ''}</div>`; }).join('');
   return `<div class="tc" role="button" tabindex="0" aria-label="Trail Card. Tap to flip."><div class="tc-in">
@@ -41,15 +46,19 @@ function html(name, stamps, fresh) {
     ${logo('tc-logo')}<div class="tc-ttl">Born to<em>Roam</em></div><div class="tc-sub">Trail card</div><div class="tc-nm"><span>Roamer</span>${esc(name)}</div>
     <span class="tc-hint">Tap to flip</span></div>
   <div class="tc-face tc-back">${topo(.04)}<i class="tc-edge r"></i>
-    <div class="tc-bh">Six trails. <em>One reward.</em></div>
-    <div class="tc-grid">${slots}</div>
-    <div class="tc-rw"><span>Your 7th hike is on us</span>${logo('tc-blg')}</div>
+    <div class="tc-bh">Six trails. <em>One finale.</em></div>
+    <div class="tc-grid ${finale ? 'f7' + (animate ? ' grow' : ' open') : ''}">${slots}${finale ? `<div class="tc-st tc-seven ${s7 ? 'on' : ''} ${animate ? 'ink' : ''} ${s7 && fresh === 7 ? 'fresh' : ''}">
+      <svg class="tc-glow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="96" height="96" rx="9" pathLength="1"/></svg>
+      <svg class="tc-key" viewBox="0 0 72 72" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="28" r="12" pathLength="1"/><path d="M33 36 L58 61 M48 51 l6-6 M53 56 l5-5" pathLength="1"/></svg>
+      <b>Hike 7</b><span class="tc-fin">Finale</span>${s7 ? trailStamp() : ''}</div>` : ''}</div>
+    <div class="tc-rw"><span>${finale ? 'The finale is open' : 'Born to Roam · Season 1'}</span>${logo('tc-blg')}</div>
     ${done ? roamedStamp() : ''}</div></div></div>`;
 }
 function mount(el) {
+  const g = el.querySelector('.tc-grid.grow'); if (g) setTimeout(() => g.classList.add('open'), 1400);
   const c = el.querySelector('.tc'); if (!c) return;
   const flip = () => c.classList.toggle('flipped');
   c.onclick = flip; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
 }
-return { html, mount };
+return { html, mount, finaleOpen };
 })();
