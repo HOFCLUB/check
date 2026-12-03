@@ -173,6 +173,7 @@ $('obForm').addEventListener('submit', async e => {
   $('obGo').disabled = false;
   if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
   await boot();
+  if (!installed()) setTimeout(() => installSheet(true), 2800);
 });
 
 /* ---------- data ---------- */
@@ -217,7 +218,7 @@ function renderPass(uniq) {
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
   const slots = []; for (let i = 1; i <= 6; i++) { const s = stamps.find(x => x.events.seq === i); slots.push(s ? `<div class="slot on"><div>${esc(s.events.name.split('·').pop().trim().toUpperCase())}<small>${new Date(s.events.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div></div>` : `<div class="slot">${i}</div>`); }
   const unopened = packs.filter(p => !p.opened_at).length;
-  $('v-pass').innerHTML = `
+  $('v-pass').innerHTML = installBanner() + `
   <div class="passcard"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Born to Roam S1</div></div></div>
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${unopened ? `<div class="panel row sp" style="margin-top:16px"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
@@ -305,6 +306,7 @@ function renderMe() {
   <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
   <div class="panel"><ul class="list">
     ${isStaff ? '<li><button data-go="staff">Staff check-in <span>›</span></button></li>' : ''}
+    ${installed() ? '' : '<li><button data-install>Download the app <span>›</span></button></li>'}
     <li><button data-doc="privacy">Privacy notice and age rule <span>›</span></button></li>
     <li><button data-doc="rules">Community rules <span>›</span></button></li>
     <li><button id="signOut">Sign out <span>›</span></button></li></ul></div>`;
@@ -482,5 +484,32 @@ async function boot() {
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+/* ---------- download the app (install to home screen) ---------- */
+let deferredInstall = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installed() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (profile) renderAll(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Escapaid is on your home screen'); if (profile) renderAll(); });
+async function installApp() {
+  if (deferredInstall) { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null; if (r.outcome === 'accepted') closeSheet(); else installSheet(); return; }
+  installSheet();
+}
+function installSheet(afterSignup) {
+  const steps = isIOS
+    ? '<ol class="facts"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with the arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>'
+    : '<ol class="facts"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>';
+  openSheet(`<div style="text-align:center"><svg viewBox="23 17 1957 707" style="width:120px;color:var(--ink)" aria-hidden="true"><use href="#escMark"/></svg></div>
+    <h2>${afterSignup ? 'You’re in. Get the app.' : 'Get the Escapaid app'}</h2>
+    <p class="muted">Keep your Pass, Trail Card and stickers one tap away. It opens full screen, loads faster and works with a weak signal on the trail.</p>
+    ${deferredInstall ? '<button class="btn go wide" id="instGo">Download the app</button>' : steps}
+    <button class="link" id="instLater">Maybe later</button>`);
+  if ($('instGo')) $('instGo').onclick = installApp;
+  $('instLater').onclick = closeSheet;
+}
+function installBanner() {
+  if (installed()) return '';
+  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass on your home screen, ready at check-in.</span></div><button class="btn go" data-install>Download</button></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-install]')) installApp(); });
 boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });
 })();
