@@ -99,7 +99,8 @@ img.av{display:block}
 .tile.locked{color:var(--mute)}.tile.locked .ph{color:var(--mute);opacity:.5;text-shadow:none}
 .tile.locked .hd{color:var(--mute);box-shadow:inset 0 -1px 0 var(--line)}
 .tile.locked .pl{background:var(--surf);box-shadow:inset 0 1px 0 var(--line)}.tile.locked .pl b,.tile.locked .pl .ft{color:var(--mute)}
-.tile.Holo .fr .foil{animation:holo 6s linear infinite}
+.tile .foilfx{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay;opacity:.85;background:linear-gradient(115deg,transparent 18%,#ff9ad966 26%,#8ff5e066 34%,#fff0a866 42%,#a9c4ff66 50%,#f2b8ff66 58%,transparent 66%,transparent 82%,#ff9ad94d 88%,#8ff5e04d 94%),repeating-linear-gradient(60deg,#ffffff00 0 6px,#ffffff1f 6px 7px);background-size:300% 300%,auto;background-position:var(--holo,0%) 50%,0 0}
+.tile.Holo .fr{filter:drop-shadow(0 4px 5px #0004) drop-shadow(0 0 6px #e6c8ff80)}
 .tile .glint{position:absolute;left:11%;right:11%;top:20%;height:40%;overflow:hidden;pointer-events:none;z-index:1}
 .tile .glint::after{content:'';position:absolute;top:-30%;bottom:-30%;width:45%;left:-70%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);animation:glint 6s ease-in-out infinite}
 .tile.Rare .glint::after{animation-duration:8s;background:linear-gradient(100deg,transparent,#ffffff3a,transparent)}
