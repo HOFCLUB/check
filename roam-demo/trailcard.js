@@ -33,7 +33,7 @@ function finaleOpen(stamps) { // the 7th slot appears once the 6th hike is over
 function html(name, stamps, fresh, animate) {
   const finale = finaleOpen(stamps), s7 = stamps.find(x => x.events.seq === 7), done = !!s7;
   const slots = [1,2,3,4,5,6].map(i => { const s = stamps.find(x => x.events.seq === i), nm = s ? s.events.name.split('·').pop().trim() : '';
-    return `<div class="tc-st ${i === 3 ? 'gift' : ''} ${i === 6 ? 'fin' : ''} ${s ? 'on' : ''} ${s && fresh === i ? 'fresh' : ''}">${i === 3 ? '<span class="tc-tag">Bonus pack</span>' : ''}${i === 6 ? '<span class="tc-tag">Unlocks 7</span>' : ''}
+    return `<div class="tc-st ${i === 3 ? 'gift' : ''} ${i === 6 ? 'fin' : ''} ${s ? 'on' : ''} ${s && fresh === i ? 'fresh' : ''}">${i === 3 ? '<span class="tc-tag">Surprise</span>' : ''}${i === 6 ? '<span class="tc-tag tc-myst">✦ Mystery ✦</span>' : ''}
       <svg viewBox="0 0 72 72" class="tc-ic" fill="none" stroke="${i === 6 ? '#FF9900' : '#F4FFAE'}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[i-1]}</svg>
       <b>Hike ${i}</b><small>${s ? esc(nm) : '&nbsp;'}</small>${s ? trailStamp() : ''}</div>`; }).join('');
   return `<div class="tc" role="button" tabindex="0" aria-label="Trail Card. Tap to flip."><div class="tc-in">
