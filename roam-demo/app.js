@@ -30,6 +30,7 @@ function friendly(e) {
   if (/Invalid login/i.test(m)) return 'That email and password don\'t match.';
   if (/already registered|already exists/i.test(m)) return 'There\'s already an account with that email. Try signing in.';
   if (/Password should be/i.test(m)) return 'Use a longer password (at least 8 characters).';
+  if (/row-level security/i.test(m)) return 'Not allowed yet. The photo storage rules may be missing in Supabase.';
   if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No connection. Check your internet and try again.';
   if (/not authorised/i.test(m)) return 'Only Escapaid staff can do that.';
@@ -279,7 +280,7 @@ function renderMe() {
     const f = e.target.files[0]; if (!f) return; toast('Uploading…');
     try {
       const blob = await shrink(f, 512); const path = `${user.id}/avatar-${Date.now()}.jpg`;
-      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (up.error) throw up.error;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
       const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
       profile.avatar_url = url; renderAll(); toast('Photo updated');
