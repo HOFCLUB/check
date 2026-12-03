@@ -217,7 +217,7 @@ $('roamSeg').addEventListener('click', e => { const b = e.target.closest('[data-
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === view) return;
   const into = b.dataset.v === 'hof', out = view === 'hof';
   if ((into || out) && !RM) { const w = $('hofwipe'); w.className = 'hofwipe ' + (into ? 'in' : 'out'); w.hidden = false;
-    setTimeout(() => setView(b.dataset.v), into ? 650 : 380); setTimeout(() => { w.hidden = true; }, into ? 1500 : 800); }
+    setTimeout(() => setView(b.dataset.v), into ? 1100 : 420); setTimeout(() => { w.hidden = true; }, into ? 2400 : 900); }
   else setView(b.dataset.v); });
 
 function renderAll() {
