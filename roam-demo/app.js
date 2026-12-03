@@ -74,7 +74,7 @@ const ico = (p, fill) => `<svg viewBox="0 0 18 18" class="ic" aria-hidden="true"
 const FRAME = { // outer fill, inner line
   Common: ['#F4EAD4', '#d6c49a'], Uncommon: ['#F1F3CF', null], Rare: [null, '#ffffffaa'], Legendary: [null, '#fff3c4'], Holo: [null, '#ffffffcc'] };
 function tileHTML(d, opts = {}) {
-  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp';
+  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=2';
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
   let grad = '';
