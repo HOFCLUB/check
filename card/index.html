@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>HOF Member Card</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HOF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/hof.css">
@@ -124,12 +130,15 @@
       </div></div>
     <div class="panel" id="teamP" hidden></div>
     <div style="text-align:center"><button class="ghostbtn" id="lockBtn">Lock Specs on this phone</button></div>
+    <div style="text-align:center"><button class="ghostbtn" id="instBtn" hidden>Install the HOF app</button></div>
     <div class="foot2">Specs update on the 3rd of each month<br>Heart of Fire · Powered by Escapaid</div>
   </section>
 </main>
 <script src="../assets/hof.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
+// Installed app opens without ?id: reopen this phone's own card
+(function () { try { if (!new URLSearchParams(location.search).get('id')) { var me = localStorage.getItem('hofme'); if (me) location.replace(location.pathname + '?id=' + encodeURIComponent(me) + location.hash); } } catch (e) {} })();
 const ID = new URLSearchParams(location.search).get('id') || '';
 let CARD = null, SP = null, LAD_SEL = null, TAB = 'card';
 const OPT = { name: 1, num: 1, photo: 1, weight: 0, f: '916' };
@@ -392,10 +401,16 @@ $('sendBtn').onclick = () => shareBlob().then(b => { const f = new File([b], 'ho
 $('saveBtn').onclick = () => shareBlob().then(save);
 function save(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'hof-specs.png'; document.body.appendChild(a); a.click(); a.remove(); }
 
+// ---------- install as an app ----------
+let deferInst = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferInst = e; $('instBtn').hidden = false; });
+$('instBtn').onclick = async () => { if (!deferInst) return; deferInst.prompt(); await deferInst.userChoice; deferInst = null; $('instBtn').hidden = true; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
 // ---------- start ----------
 if (!ID) fail('CARD NOT FOUND', 'This link is missing its member code. Please use the link from your welcome message.');
 else hofApi('card', { id: ID }).then(d => {
-  CARD = d; $('msg').hidden = true; $('tabs').hidden = false;
+  CARD = d; $('msg').hidden = true; $('tabs').hidden = false; store('hofme', ID);
   TAB = location.hash === '#specs' ? 'specs' : 'card';
   drawCard(); show();
 }).catch(e => fail(/recognised/.test(e.message) ? 'CARD NOT FOUND' : 'TRY AGAIN', /recognised/.test(e.message) ? 'We couldn\'t find this card. Please check with the HOF team.' : 'Couldn\'t load your card. Check your signal and refresh.'));
