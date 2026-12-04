@@ -263,7 +263,7 @@ function renderCal(animate) {
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
 const LINKS = {
-  escIg: 'https://www.instagram.com/official.escapaid', escTt: 'https://www.tiktok.com/@official.escapaid', wa: 'https://chat.whatsapp.com/ERhyNFDkgXw5uzk5x1cBkQ',
+  escIg: 'https://www.instagram.com/official.escapaid', escTt: 'https://www.tiktok.com/@official.escapaid', wa: 'https://chat.whatsapp.com/J7PL4q75PH00j7wbGVphYX',
   hofIg: 'https://www.instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official', strava: 'https://strava.app.link/b9juytrR67b'
 };
 let hof = { loaded: false, id: null, status: '', mode: 'home', email: '', sent: false, noTable: false };
