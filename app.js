@@ -960,7 +960,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; renderPushPanel($('mePush')); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -1085,7 +1085,7 @@ async function renderStaff() {
   const body = $('stBody');
   if (staffSub === 'registry') return renderRegistry(body);
   if (staffSub === 'forms') return renderStaffForms(body);
-  if ($('stDot_registry')) $('stDot_registry').hidden = !attn.staff;
+  attnSet('staff', attn.staff);
   if (staffSub === 'events') return renderEvents(body);
   if (staffSub === 'news') return renderNews(body);
   if (staffSub === 'team') {
@@ -1384,14 +1384,26 @@ function drawTeam() {
 
 /* ---------- Attention: dots on sections that need a look, and one gentle focus pulse ---------- */
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+/* HOW TO USE (keep every new feature on these, so the app grows as one):
+   - Dot on a tab/button: add a line to ATTN below, then call attnSet('key', true/false) when the state changes.
+     Several keys can share a tab; the tab shows a dot if any of them is on. Clear it when the person opens that place.
+   - One-time highlight on a button you want tapped: focusOnce(element, 'unique-key'). Use at most one per screen.
+   - Strip message: staff post it in Staff > Updates, or push an auto item inside loadAnn().
+   - Guide step: add an entry in tourSteps() (v = tab name, or sel = CSS selector). The counter updates itself.
+   - Colours: Escapaid uses mango, HOF uses red on black; body.hofmode switches the CSS for all of these. */
+const ATTN = {
+  bk: { tab: 'me', el: '#meBk', cls: 'has-dot' },       // a booking changed since they last looked
+  hof: { tab: 'hof' },                                   // a HOF team step is waiting on them
+  staff: { tab: 'staff', el: '#stDot_registry' }         // Registry has things to check
+};
 const attn = {};
 function attnSet(k, on) {
-  attn[k] = !!on; const v = { bk: 'me', hof: 'hof', staff: 'staff' }[k]; if (!v) return;
-  const b = document.querySelector(`.tabbar [data-v="${v}"]`); if (!b) return;
-  let d = b.querySelector('.attn'); if (!d) { d = document.createElement('i'); d.className = 'dot attn'; b.appendChild(d); }
-  d.hidden = !(v === 'me' ? attn.bk : attn[k]);
-  if (k === 'bk' && $('meBk')) $('meBk').classList.toggle('has-dot', !!on);
-  if (k === 'staff' && $('stDot_registry')) $('stDot_registry').hidden = !on;
+  attn[k] = !!on; const cfg = ATTN[k]; if (!cfg) return;
+  const b = document.querySelector(`.tabbar [data-v="${cfg.tab}"]`);
+  if (b) { let d = b.querySelector('.attn'); if (!d) { d = document.createElement('i'); d.className = 'dot attn'; b.appendChild(d); }
+    d.hidden = !Object.keys(ATTN).some(x => ATTN[x].tab === cfg.tab && attn[x]); }
+  const el = cfg.el && document.querySelector(cfg.el);
+  if (el) { if (cfg.cls) el.classList.toggle(cfg.cls, !!on); else el.hidden = !on; }
 }
 function focusOnce(el, key) {
   if (!el || ls.get('focus_' + key, 0)) return;
