@@ -585,3 +585,8 @@ html:has(body.hofmode){background:#0B0B0C}
 .bk-closed{margin-top:12px;padding:16px;border-radius:14px;border:1px dashed var(--line);background:var(--surf);text-align:center}.bk-closed b{display:block;font-size:16px;color:var(--ink)}.bk-closed p{margin:6px 0 10px;color:var(--mute)}
 .bk-sec textarea{width:100%}
 .tr-how{margin:0 0 14px;color:var(--mute);font-size:14px;line-height:1.5}.tr-how b{color:var(--ink)}
+.row>div{min-width:0}
+input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;min-height:48px;text-align:left;line-height:1.2}
+input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
+.bk-sec .row{align-items:flex-end;gap:10px}
+.bk-bank dd .link{margin:0;padding:0;display:inline;text-align:left;font:inherit;font-weight:700}
