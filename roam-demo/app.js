@@ -186,7 +186,7 @@ async function loadDesigns() {
 }
 async function loadMine() {
   const [inst, pk, ci, cr] = await Promise.all([
-    sb.from('sticker_instances').select('id,design_id,pack_id,created_at').eq('owner_id', user.id),
+    sb.from('sticker_instances').select('id,design_id,pack_id,created_at,tradable_after,source').eq('owner_id', user.id),
     sb.from('packs').select('id,kind,source_key,contents,opened_at,created_at').eq('user_id', user.id).order('created_at'),
     sb.from('checkins').select('event_id,created_at,events(seq,name,date)').eq('user_id', user.id),
     sb.from('credit_ledger').select('delta').eq('user_id', user.id)
@@ -449,6 +449,89 @@ async function openWallet() {
     <h3>How you earn</h3><p class="muted" style="margin-top:4px">Every Wild Card you pull adds credits: Common 1, Uncommon 2, Rare 3, Legendary 5, Holo 8. Trades don't add credits.</p>
     <h3>History</h3><ul class="wal-hist">${rows.length ? rows.map(r => `<li><span>${esc(label(r))}<small>${new Date(r.created_at).toLocaleDateString('en-TT', { day: 'numeric', month: 'short' })}</small></span><b class="${r.delta < 0 ? 'neg' : ''}">${r.delta > 0 ? '+' : ''}${r.delta}</b></li>`).join('') : '<li class="hint">No credits yet. Check in at a hike to get your first pack.</li>'}</ul>`;
 }
+/* ---------- Trading ---------- */
+// 1-for-1, same rarity, spares only (you always keep one), opened cards only, 7-day lock after a trade, 18+.
+// Everything is checked again on the server; the app only makes it easy.
+const dOf = id => designs.find(d => d.id === id);
+const mini = (d, extra) => d ? `<div class="tmini">${tileHTML(d)}${extra || ''}</div>` : '<div class="tmini tany"></div>';
+function mySpares() {
+  const opened = new Set(packs.filter(p => p.opened_at).map(p => p.id)), now = Date.now();
+  const by = {}; (window.__inst || []).forEach(x => (by[x.design_id] = by[x.design_id] || []).push(x));
+  const out = [];
+  Object.keys(by).forEach(id => { if (by[id].length < 2) return;
+    const ok = by[id].filter(x => (x.source === 'trade' || opened.has(x.pack_id)) && (!x.tradable_after || new Date(x.tradable_after).getTime() <= now));
+    if (ok.length) out.push({ design: id, inst: ok[0].id, copies: by[id].length }); });
+  return out;
+}
+async function openTrade(tab, focusDesign) {
+  if (profile.dob && age(profile.dob) < 18) { openFull('<div class="full-hd"><small>Wild Cards</small><h2>Trade</h2></div><div class="panel"><p style="margin:0">Trading is for Roamers 18 and over. You can still collect every Wild Card from packs.</p></div>'); return; }
+  const o = openFull(`<div class="full-hd"><small>Wild Cards</small><h2>Trade</h2></div>
+    <div class="tr-rules"><span>1 for 1</span><span>Same rarity</span><span>Spares only</span><span>7-day lock</span></div>
+    <div class="reg-seg" id="trSeg"><button data-t="board">Trade board</button><button data-t="offer">Offer a spare</button><button data-t="mine">My trades</button></div><div id="trBody"></div>`);
+  let t = tab || 'board';
+  const B = o.querySelector('#trBody');
+  const go = k => { t = k; o.querySelectorAll('#trSeg [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ({ board, offer, mineT })[k === 'mine' ? 'mineT' : k](); };
+  o.querySelectorAll('#trSeg [data-t]').forEach(b => b.onclick = () => go(b.dataset.t));
+  const err = e => { const m = e && e.message || ''; return /create_offer|trade_board|my_trades/.test(m) ? 'Trading switches on soon.' : m.replace(/^.*?:\s/, ''); };
+
+  async function board() {
+    B.innerHTML = '<p class="muted">Loading offers…</p>';
+    const { data, error } = await sb.rpc('trade_board'); if (error) return B.innerHTML = `<div class="panel"><p style="margin:0">${esc(err(error))}</p></div>`;
+    const spares = mySpares();
+    B.innerHTML = (data || []).length ? data.map(r => { const g = dOf(r.give_design), w = dOf(r.want_design);
+      const can = r.mine ? [] : spares.filter(x => { const xd = dOf(x.design); return xd && g && xd.rarity === g.rarity && x.design !== r.give_design && (!w || x.design === w.id); });
+      return `<div class="panel tr-offer"><div class="tr-who">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="">` : '<i></i>'}<b>${r.mine ? 'Your offer' : esc(r.display_name)}</b>${r.handle && !r.mine ? `<small>@${esc(r.handle)}</small>` : ''}</div>
+        <div class="tr-swap">${mini(g, '<em>Gives</em>')}<span class="tr-arrow">⇄</span>${w ? mini(w, '<em>Wants</em>') : `<div class="tmini tany"><b>Any ${g ? g.rarity : ''}</b><em>Wants</em></div>`}</div>
+        ${r.mine ? `<button class="btn sm" data-cx="${r.id}">Cancel offer</button>` : can.length ? `<button class="btn go" data-ac="${r.id}">Trade</button>` : `<p class="hint" style="margin:0">${w ? `You need a spare ${esc(w.name)}.` : `You need a spare ${g ? g.rarity : ''} card.`}</p>`}</div>`; }).join('')
+      : '<div class="panel"><p style="margin:0">No open offers yet. Be the first: offer one of your spares.</p></div>';
+    B.querySelectorAll('[data-cx]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_offer', { p_offer: b.dataset.cx }); if (error) throw new Error(err(error)); toast('Offer cancelled'); board(); }));
+    B.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { const r = data.find(x => x.id === b.dataset.ac); pickGive(r, spares); });
+  }
+  function pickGive(r, spares) {
+    const g = dOf(r.give_design), w = dOf(r.want_design);
+    const can = spares.filter(x => { const xd = dOf(x.design); return xd && g && xd.rarity === g.rarity && x.design !== r.give_design && (!w || x.design === w.id); });
+    B.innerHTML = `<button class="link" id="trBack">‹ Back to the board</button><h3>Pick the card you'll give</h3><div class="tr-grid">${can.map(x => `<div class="tr-pick" role="button" tabindex="0" data-i="${x.inst}" data-d="${x.design}">${mini(dOf(x.design), `<em>${x.copies} copies</em>`)}</div>`).join('')}</div><div id="trConfirm"></div>`;
+    $('trBack').onclick = board;
+    B.querySelectorAll('.tr-pick').forEach(p => p.onclick = () => {
+      B.querySelectorAll('.tr-pick').forEach(x => x.classList.toggle('on', x === p));
+      const mine = dOf(p.dataset.d);
+      $('trConfirm').innerHTML = `<div class="panel tr-final"><div class="tr-swap">${mini(mine, '<em>You give</em>')}<span class="tr-arrow">⇄</span>${mini(g, '<em>You get</em>')}</div>
+        <p class="hint">Both cards lock for 7 days after the trade. You keep at least one ${esc(mine.name)}.</p><button class="btn go" id="trGo">Trade</button></div>`;
+      twoTap($('trGo'), 'Tap again to confirm the trade', async () => { const { error } = await sb.rpc('accept_trade', { p_offer: r.id, p_take: p.dataset.i });
+        if (error) throw new Error(err(error));
+        $('trConfirm').innerHTML = `<div class="panel tr-done"><div class="tr-swap done">${mini(g, '<em>New</em>')}</div><h3 style="margin:8px 0 0">Trade done</h3><p class="muted">${esc(g.name)} is in your album.</p></div>`;
+        await refresh(); setTimeout(board, 2200); });
+    });
+  }
+  function offer(pre) {
+    const spares = mySpares();
+    if (!spares.length) { B.innerHTML = '<div class="panel"><p style="margin:0">You have no spares to trade yet. Spares are extra copies of a card from opened packs (cards you just got in a trade stay locked for 7 days).</p></div>'; return; }
+    B.innerHTML = `<h3>Pick a spare to offer</h3><div class="tr-grid">${spares.map(x => `<div class="tr-pick" role="button" tabindex="0" data-i="${x.inst}" data-d="${x.design}">${mini(dOf(x.design), `<em>${x.copies} copies</em>`)}</div>`).join('')}</div><div id="trWant"></div>`;
+    const choose = p => {
+      B.querySelectorAll('.tr-pick').forEach(x => x.classList.toggle('on', x === p));
+      const g = dOf(p.dataset.d), same = designs.filter(d => d.rarity === g.rarity && d.id !== g.id);
+      $('trWant').innerHTML = `<div class="panel"><label class="f" for="trW" style="margin-top:0">What do you want for it? (${g.rarity} only)</label>
+        <select id="trW"><option value="">Any ${g.rarity} card</option>${same.map(d => `<option value="${d.id}">${String(d.num).padStart(3, '0')} · ${esc(d.name)}${mine[d.id] ? '' : ' (you need this)'}</option>`).join('')}</select>
+        <button class="btn go" id="trPost" style="margin-top:12px;width:100%">Post offer</button><div class="err" id="trErr"></div></div>`;
+      $('trPost').onclick = async () => { $('trPost').disabled = true; const { error } = await sb.rpc('create_offer', { p_give: p.dataset.i, p_want: $('trW').value || null });
+        if (error) { $('trErr').textContent = err(error); $('trPost').disabled = false; return; } toast('Offer posted'); go2('mine'); };
+    };
+    B.querySelectorAll('.tr-pick').forEach(p => p.onclick = () => choose(p));
+    if (pre) { const p = B.querySelector(`.tr-pick[data-d="${pre}"]`); if (p) choose(p); }
+  }
+  async function mineT() {
+    B.innerHTML = '<p class="muted">Loading…</p>';
+    const { data, error } = await sb.rpc('my_trades'); if (error) return B.innerHTML = `<div class="panel"><p style="margin:0">${esc(err(error))}</p></div>`;
+    const open = (data || []).filter(x => x.status === 'open'), done = (data || []).filter(x => x.status !== 'open');
+    B.innerHTML = `<h3>Open offers</h3>${open.length ? open.map(x => `<div class="panel tr-offer"><div class="tr-swap">${mini(dOf(x.gave), '<em>Giving</em>')}<span class="tr-arrow">⇄</span>${x.want ? mini(dOf(x.want), '<em>Wants</em>') : `<div class="tmini tany"><b>Any ${(dOf(x.gave) || {}).rarity || ''}</b><em>Wants</em></div>`}</div><button class="btn sm" data-cx="${x.id}">Cancel offer</button></div>`).join('') : '<p class="hint">No open offers.</p>'}
+      <h3>History</h3><ul class="wal-hist">${done.length ? done.map(x => `<li><span>${x.status === 'accepted' ? `Gave ${esc((dOf(x.gave) || {}).name || '')}, got ${esc((dOf(x.got) || {}).name || '')}` : `Cancelled: ${esc((dOf(x.gave) || {}).name || '')}`}<small>${x.status === 'accepted' && x.other ? 'with ' + esc(x.other) + ' · ' : ''}${new Date(x.at).toLocaleDateString('en-TT', { day: 'numeric', month: 'short' })}</small></span><b>${x.status === 'accepted' ? '⇄' : '×'}</b></li>`).join('') : '<li class="hint">No trades yet.</li>'}</ul>`;
+    B.querySelectorAll('[data-cx]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_offer', { p_offer: b.dataset.cx }); if (error) throw new Error(err(error)); toast('Offer cancelled'); mineT(); }));
+  }
+  const fns = { board, offer: () => offer(focusDesign), mineT };
+  const go2 = k => { t = k; o.querySelectorAll('#trSeg [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); (k === 'mine' ? fns.mineT : fns[k])(); };
+  o.querySelectorAll('#trSeg [data-t]').forEach(b => b.onclick = () => go2(b.dataset.t));
+  go2(t);
+}
 function renderSocial() {
   const scene = {
     peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
@@ -474,6 +557,7 @@ function renderSocial() {
     <p>A safe space for people who get out and get active. Post the trails, coastlines, road trips and new places you discover, and connect with others who live the same way.</p>
     <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
   </section>
+  <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
   <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
   <div class="soc-grid">
@@ -489,22 +573,24 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
+  $('socLb').onclick = openEscBoard;
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
-  $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p>` +
+  $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><button class="trade-cta" id="tradeBtn"><span>⇄</span><b>Trade spares</b><small>Swap duplicates with other Roamers</small><i>›</i></button><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p>` +
     REALMS.map(r => { const ds = designs.filter(d => d.realm === r), got = ds.filter(d => mine[d.id]).length;
       return `<div class="realm"><h3>${r}</h3><span>${got} / ${ds.length}</span></div><div class="tiles">${ds.map(d => tileHTML(d)).join('')}</div>`; }).join('');
 }
-$('v-album').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) detail(t.dataset.id); });
+$('v-album').addEventListener('click', e => { if (e.target.closest('#tradeBtn')) return openTrade(); const t = e.target.closest('.tile'); if (t) detail(t.dataset.id); });
 
 function detail(id) {
   const d = designs.find(x => x.id === id); if (!d) return; const have = mine[d.id] > 0, i = d.info || {};
   if (!have) return openSheet(`<div class="detail"><div class="big" style="pointer-events:none">${tileHTML(d)}</div><h2>Wild Card ${String(d.num).padStart(3, '0')}</h2><p class="muted">${d.realm} realm · ${d.rarity}</p><p>Not found yet. Keep roaming: every hike drops new Wild Cards, and games at the hikes drop more.</p></div>`);
   openSheet(`<div class="detail"><div class="big">${tileHTML(d)}</div><h2>${esc(d.name)}</h2>${d.sci ? `<p class="sci">${esc(d.sci)}</p>` : ''}
-    <dl class="kv"><dt>Number</dt><dd>${String(d.num).padStart(3, '0')} / 060</dd><dt>Realm</dt><dd>${d.realm}</dd><dt>Type</dt><dd>${esc(d.type)}${d.wonder ? ' · Wonder' : ''}</dd><dt>Rarity</dt><dd>${d.rarity} · ${d.credits} credit${d.credits > 1 ? 's' : ''}</dd><dt>Copies</dt><dd>${mine[d.id]}</dd>${i.status ? `<dt>Status</dt><dd>${esc(i.status)}</dd>` : ''}${i.habitat ? `<dt>Where</dt><dd>${esc(i.habitat)}</dd>` : ''}</dl>
+    <dl class="kv"><dt>Number</dt><dd>${String(d.num).padStart(3, '0')} / 060</dd><dt>Realm</dt><dd>${d.realm}</dd><dt>Type</dt><dd>${esc(d.type)}${d.wonder ? ' · Wonder' : ''}</dd><dt>Rarity</dt><dd>${d.rarity} · ${d.credits} credit${d.credits > 1 ? 's' : ''}</dd><dt>Copies</dt><dd>${mine[d.id]}${mine[d.id] > 1 ? ` <button class="link" id="dtTrade">Trade a spare</button>` : ''}</dd>${i.status ? `<dt>Status</dt><dd>${esc(i.status)}</dd>` : ''}${i.habitat ? `<dt>Where</dt><dd>${esc(i.habitat)}</dd>` : ''}</dl>
     ${(i.facts || []).length ? `<h3>Field notes</h3><ul class="facts">${i.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
     ${i.sources ? `<p class="hint">Sources: ${esc(i.sources)}</p>` : ''}</div>`);
+  if ($('dtTrade')) $('dtTrade').onclick = () => { $('sheet').hidden = true; openTrade('offer', d.id); };
 }
 
 function renderPacks() {
@@ -553,7 +639,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meLb')) $('meLb').onclick = openEscBoard; if ($('meWal')) $('meWal').onclick = openWallet; }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -562,7 +648,6 @@ function renderMe() {
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${installed() ? '' : installBanner()}
   <div id="meVol"></div>
-  <button class="me-lb" id="meLb"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
