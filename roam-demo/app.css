@@ -584,3 +584,4 @@ html:has(body.hofmode){background:#0B0B0C}
 .bk-ev.shut{opacity:.6}.bk-ev em.cl{font:700 13px Inter;color:var(--err)}.bk-left{color:var(--mango)!important;font-weight:700}
 .bk-closed{margin-top:12px;padding:16px;border-radius:14px;border:1px dashed var(--line);background:var(--surf);text-align:center}.bk-closed b{display:block;font-size:16px;color:var(--ink)}.bk-closed p{margin:6px 0 10px;color:var(--mute)}
 .bk-sec textarea{width:100%}
+.tr-how{margin:0 0 14px;color:var(--mute);font-size:14px;line-height:1.5}.tr-how b{color:var(--ink)}

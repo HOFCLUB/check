@@ -506,7 +506,7 @@ function mySpares() {
 async function openTrade(tab, focusDesign) {
   if (profile.dob && age(profile.dob) < 18) { openFull('<div class="full-hd"><small>Wild Cards</small><h2>Trade</h2></div><div class="panel"><p style="margin:0">Trading is for Roamers 18 and over. You can still collect every Wild Card from packs.</p></div>'); return; }
   const o = openFull(`<div class="full-hd"><small>Wild Cards</small><h2>Trade</h2></div>
-    <div class="tr-rules"><span>1 for 1</span><span>Same rarity</span><span>Spares only</span><span>7-day lock</span></div>
+    <p class="tr-how"><b>How trading works:</b> swap one card for one card of the same rarity. Only spares can be traded, so you always keep at least one of each. Traded cards stay with their new owner for 7 days before they can be traded again.</p>
     <div class="reg-seg" id="trSeg"><button data-t="board">Trade board</button><button data-t="offer">Offer a spare</button><button data-t="mine">My trades</button></div><div id="trBody"></div>`);
   let t = tab || 'board';
   const B = o.querySelector('#trBody');
