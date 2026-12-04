@@ -60,12 +60,12 @@
   <!-- sign in -->
   <section class="panel gate" id="login" hidden>
     <h2>Team sign-in</h2>
-    <p>For volunteers and execs. Use your Member number and the same PIN you use for your Specs.</p>
+    <p>For volunteers and execs. Use your member number (it's on your HOF card) and the same PIN you use for your Specs.</p>
     <input class="fld" id="lnum" placeholder="Member number, e.g. HOF-012" autocomplete="username" autocapitalize="characters">
     <div class="pwrap pinw" style="margin-top:10px"><input class="pin" id="lpin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="current-password"><button type="button" class="eye" id="leye">Show</button></div>
     <div class="err" id="lerr"></div>
     <button class="btn" id="lgo" style="margin-top:14px">Sign in</button>
-    <p class="small">No PIN yet? Use the link in your team email, or ask Njanu to resend it.</p>
+    <p class="small">No PIN yet, or forgot it? Open your HOF card, tap Specs, then Forgot PIN. We'll email you a link to set one.</p>
   </section>
 
   <!-- signed in -->
@@ -374,7 +374,14 @@ $('pgo').onclick = () => {
   }).catch(e => { $('perr').textContent = e.message; });
 };
 
-show();
+// Arriving from a HOF card whose Specs are unlocked on this device: sign in with the same PIN, no second form.
+(() => { const q = new URLSearchParams(location.search), id = q.get('id'), num = q.get('num');
+  if (num) $('lnum').value = /^\d+$/.test(num) ? 'HOF-' + num.padStart(3, '0') : num;
+  const pin = !S && id && store('hofpin_' + id);
+  if (!pin || !num) return show();
+  $('login').hidden = false; $('lgo').disabled = true; $('lgo').textContent = 'Signing you in…';
+  hofApi('teamLogin', { num, pin }).then(d => { S = { token: d.token, first: d.first, exec: d.exec, guide: d.guide }; store('hofteam', JSON.stringify(S)); show(); })
+    .catch(e => { $('lerr').textContent = e.message; show(); }).finally(() => { $('lgo').disabled = false; $('lgo').textContent = 'Sign in'; }); })();
 </script>
 </body>
 </html>

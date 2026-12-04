@@ -298,6 +298,7 @@ async function saveHofLink(id) {
 }
 window.HOF_PREFILL = null;
 window.hofJoined = id => { saveHofLink(id).catch(() => {}); };
+window.hofOpenTeam = url => { const o = openFull(`<div class="full-hd"><small>HOF</small><h2>Team</h2></div><iframe class="team-frame" src="${esc(url)}" title="HOF team"></iframe>`, 'hof'); };
 const hofBtn = (href, label, sub) => `<a class="hof-link" href="${href}" target="_blank" rel="noopener"><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><i>›</i></a>`;
 function fitFrame(f) {
   let ro = null;
@@ -1215,9 +1216,10 @@ async function renderRegistry(el, keep) {
     let tq; const run = async () => { reg.q = $('rmQ').value; reg.st = $('rmS').value; $('rmL').innerHTML = '<p class="hint">Searching…</p>';
       try { const r = await regCall('regMembers', { q: reg.q, status: reg.st }); $('rmL').innerHTML = r.members.length ? r.members.map(m => `<details class="reg-m"><summary><span><b>${esc(m.name)}</b><small>${esc(m.num)} · ${esc(m.role || m.type)}${m.founding ? ' · Founding ' + esc(m.founding) : ''}</small></span><span class="chip ${m.status.toLowerCase()}">${m.status}</span></summary>
         <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}${m.paidThrough ? `<span>Paid through ${esc(m.paidThrough)}</span>` : ''}${m.top ? `<span>${esc(m.top)} ${esc(m.size)}</span>` : ''}</div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-me="${esc(m.id)}">Edit details</button>${!founder ? '' : m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div></details>`).join('') : '<p class="hint">No one found.</p>';
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-me="${esc(m.id)}">Edit details</button>${m.status === 'ACTIVE' ? `<button class="btn sm" data-pl="${esc(m.id)}">Send PIN link</button>` : ''}${!founder ? '' : m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div></details>`).join('') : '<p class="hint">No one found.</p>';
         $('rmL').querySelectorAll('[data-ra]').forEach(b => twoTap(b, b.dataset.ra === 'deactivate' ? 'Tap again to set INACTIVE' : 'Tap again to reactivate', async () => { const r = await regCall('regAct', { act: b.dataset.ra, id: b.dataset.id }); toast(r.member.name + ' is ' + r.member.status); alertNext(r.next); run(); }));
         $('rmL').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+        $('rmL').querySelectorAll('[data-pl]').forEach(b => twoTap(b, 'Email it? Tap again', async () => { const r = await regCall('regPinLink', { id: b.dataset.pl }); toast(r.message); }));
         $('rmL').querySelectorAll('[data-me]').forEach(b => b.onclick = () => editMember(r.members.find(m => m.id === b.dataset.me), run));
       } catch (e) { $('rmL').innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
     $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run; if (reg.q || reg.st) run();

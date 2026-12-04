@@ -673,3 +673,5 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 
 .me-guide em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:2px}
 .me-guide i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.me-guide i svg path{fill:var(--mango);stroke:var(--mango)}
+
+.team-frame{display:block;width:100%;height:calc(100dvh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:480px;border:0;border-radius:16px;background:#0B0B0C}
