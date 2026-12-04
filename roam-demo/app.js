@@ -346,10 +346,11 @@ function renderHofLinks() {
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
-    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : active ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
+    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
+  if (volOK === null && hof.status && hof.status !== 'PENDING') checkVolunteer().then(ok => ok && renderHofLinks());
   if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
     el.innerHTML = (d.chat ? hofBtn(d.chat, 'Run Club members\' chat', 'WhatsApp · Members only') : '') + (d.strava ? hofBtn(d.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.') : ''); })
     .catch(() => { const el = $('hofML'); if (el) el.innerHTML = '<p class="hof-small" style="text-align:center">Members\' links will show here soon.</p>'; });
@@ -450,13 +451,24 @@ async function openPack(pid) {
 }
 
 /* ---------- me / settings ---------- */
+/* Volunteer interest: only for people with at least one verified payment (an Escapaid event check-in at a paid event, or a HOF payment) */
+let volOK = null;
+async function checkVolunteer() {
+  if (volOK) return true;
+  let ok = false;
+  try { const { data, error } = await sb.from('checkins').select('events(paid)').eq('user_id', user.id); if (!error) ok = (data || []).some(c => c.events && c.events.paid !== false); } catch (e) {}
+  if (!ok && hof.id) { try { ok = !!(await hofCall('hofPaid', { id: hof.id })).paid; } catch (e) {} }
+  return (volOK = ok);
+}
 function renderMe() {
+  checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
   $('v-me').innerHTML = `
   <div class="passcard" style="margin-bottom:16px"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Escapaid Roamer</div></div></div>
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${installed() ? '' : installBanner()}
+  <div id="meVol"></div>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
