@@ -603,7 +603,7 @@ const FORMS = {
   event: { url: 'https://form.jotform.com/263167213458055', t: 'Escapaid event booking', d: 'Book a place on a hike, outing or event.' },
   member: { url: 'https://form.jotform.com/hofclubofficial/runclubmembership', t: 'HOF Run Club membership', d: 'The full membership form.' },
   dues: { url: 'https://form.jotform.com/262917889783885', t: 'HOF Run Club dues', d: 'Pay monthly or annual dues with your receipt.' },
-  tops: { url: 'https://form.jotform.com/262867041644057', t: 'Staff top order', d: 'Your staff top unlocks your volunteer benefits. Tap to find out more and order.' },
+  tops: { url: 'https://form.jotform.com/262867041644057', t: 'Staff top order', d: 'Required for every volunteer and exec. Order by Tue 15 Dec if you are on the team now, or within 2 months of joining. Without it the role lapses, unless the founder grants an exception.' },
   intake: { url: 'https://form.jotform.com/262917938640872', t: 'HOF next intake', d: 'Join the list for the next HOF intake.' },
   volunteer: { url: 'https://form.jotform.com/262988364099881', t: 'Volunteer interest', d: 'Volunteers get exclusive access and benefits across HOF and Escapaid. Tap to find out more.' }
 };
