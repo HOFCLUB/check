@@ -264,7 +264,7 @@ function renderCal(animate) {
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
 const LINKS = {
   escIg: 'https://www.instagram.com/official.escapaid', escTt: 'https://www.tiktok.com/@official.escapaid', wa: 'https://chat.whatsapp.com/J7PL4q75PH00j7wbGVphYX',
-  hofIg: 'https://www.instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official', strava: 'https://strava.app.link/b9juytrR67b'
+  hofIg: 'https://www.instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official'
 };
 let hof = { loaded: false, id: null, status: '', mode: 'home', email: '', sent: false, noTable: false };
 async function hofCall(action, data) {
@@ -341,11 +341,15 @@ function renderLinkBox() {
 }
 function renderHofLinks() {
   const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
+  const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
-    ${active ? `<div class="hof-links">${hofBtn(LINKS.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.')}</div>` : `<p class="hof-small" style="text-align:center">The Strava club opens here once your membership is confirmed.</p>`}
+    ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
+  if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
+    el.innerHTML = (d.chat ? hofBtn(d.chat, 'Run Club members\' chat', 'WhatsApp · Members only') : '') + (d.strava ? hofBtn(d.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.') : ''); })
+    .catch(() => { const el = $('hofML'); if (el) el.innerHTML = '<p class="hof-small" style="text-align:center">Members\' links will show here soon.</p>'; });
   let armed = false; $('hofUn').onclick = async () => { if (!armed) { armed = true; $('hofUn').textContent = 'Tap again to unlink'; return; }
     await sb.from('hof_links').delete().eq('user_id', user.id); hof.id = null; hof.status = ''; toast('Card unlinked'); renderHof(); };
 }

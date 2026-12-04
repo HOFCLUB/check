@@ -406,3 +406,5 @@ body.hofmode .credits{display:none}body.hofmode .wordmark{font-family:Montserrat
 .soc-l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:18px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line)}
 .soc-l small{display:block;font:700 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}.soc-l b{font-size:16px}.soc-l i,.soc-ig i{font-style:normal;font-weight:700;font-size:20px}
 .hof-btns{margin-top:18px}
+.hof-wall{position:relative;display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px dashed #3a3b40;border-radius:14px;background:#0d0d0f}
+.hof-wall svg{flex:none;width:22px;height:22px;fill:none;stroke:#E10600;stroke-width:1.8}.hof-wall p{margin:0;color:#BDBDBD;font-size:14px;line-height:1.5}
