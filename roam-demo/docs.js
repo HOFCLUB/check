@@ -11,6 +11,7 @@ window.ESC_DOCS = (() => {
 <tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
+<tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
 <tr><td>Map pins you create</td><td>To build your personal explorer map. Private unless you choose to share</td></tr>
 <tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
 <h3>What we don't do</h3>

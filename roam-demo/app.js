@@ -253,13 +253,15 @@ function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
-  box.innerHTML = EscCal.html(calY, calM, calEvents, info) + `<div class="soc-links" style="margin-top:14px">${formBtn('event')}</div>`;
+  box.innerHTML = EscCal.html(calY, calM, calEvents, info) + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
+  $('calBook').onclick = () => openBooking();
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>`); });
+      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book this hike</button>' : ''}`);
+    if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
@@ -357,11 +359,12 @@ function renderHofLinks() {
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
-    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
+    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}<button class="hof-link" id="hofBook" style="width:100%;text-align:left;cursor:pointer;font:inherit"><span><b>Book a hike</b><small>Member prices applied in the app.</small></span><i>›</i></button></div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
   if (volOK === null && hof.status && hof.status !== 'PENDING') checkVolunteer().then(ok => ok && renderHofLinks());
+  if ($('hofBook')) $('hofBook').onclick = () => openBooking();
   if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
     el.innerHTML = (d.chat ? hofBtn(d.chat, 'Run Club members\' chat', 'WhatsApp · Members only') : '') + (d.strava ? hofBtn(d.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.') : ''); })
     .catch(() => { const el = $('hofML'); if (el) el.innerHTML = '<p class="hof-small" style="text-align:center">Members\' links will show here soon.</p>'; });
@@ -456,14 +459,14 @@ async function renderUse(el, bal) {
   let ev = await sb.from('events').select('id,name,date,paid,price_public,price_member').gte('date', today).order('date');
   if (ev.error) ev = await sb.from('events').select('id,name,date,paid').gte('date', today).order('date');
   if (ev.error) ev = await sb.from('events').select('id,name,date').gte('date', today).order('date');
-  const held = await sb.from('redemptions').select('code,status,pct,credits,events(name,date)').order('created_at', { ascending: false });
+  const held = await sb.from('redemptions').select('code,status,pct,credits,event_id,events(name,date)').order('created_at', { ascending: false });
   if (held.error) { el.innerHTML = '<div class="wal-note">Redeeming opens soon. You\'ll be able to use your credits for money off a hike.</div>'; return; }
   const events = (ev.data || []).filter(e => e.paid !== false), active = (held.data || []).filter(h => h.status === 'held');
   const tiers = LADDER.filter(([c]) => bal >= c), title = e => (e.name || '').split('·').pop().trim();
   el.innerHTML = `<h3>Use your credits</h3>
     ${active.map(h => `<div class="wal-code"><small>${h.pct}% off · ${esc(title(h.events || {}))} · ${(h.events || {}).date || ''}</small><b>${esc(h.code)}</b>
-      <p>Type this code in the <b>Credit code</b> box on the booking form, then pay the reduced price${(() => { const e = events.find(x => x.date === (h.events || {}).date && x.name === (h.events || {}).name); return e && e.price_public > 0 ? `: <b>TT$${(e.price_public - Math.min(e.price_public, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')}</b>${e.price_member > 0 ? ` (members TT$${(e.price_member - Math.min(e.price_member, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')})` : ''} for the ticket` : ''; })()}. ${h.credits} credits are held for it.</p>
-      <div class="row"><button class="btn sm" data-cp="${esc(h.code)}">Copy code</button><a class="btn sm" href="${FORMS.event.url}" target="_blank" rel="noopener">Book now</a><button class="link" data-rc="${esc(h.code)}">Cancel</button></div></div>`).join('')}
+      <p>Book in the app and it's applied for you. On the web form, type it in the <b>Credit code</b> box and pay the reduced price${(() => { const e = events.find(x => x.date === (h.events || {}).date && x.name === (h.events || {}).name); return e && e.price_public > 0 ? `: <b>TT$${(e.price_public - Math.min(e.price_public, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')}</b>${e.price_member > 0 ? ` (members TT$${(e.price_member - Math.min(e.price_member, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')})` : ''} for the ticket` : ''; })()}. ${h.credits} credits are held for it.</p>
+      <div class="row"><button class="btn sm" data-cp="${esc(h.code)}">Copy code</button><button class="btn sm" data-bk="${esc(h.event_id || '')}">Book now</button><button class="link" data-rc="${esc(h.code)}">Cancel</button></div></div>`).join('')}
     ${!tiers.length ? `<div class="wal-note">Your first reward unlocks at 25 credits.</div>` : !events.length ? '<div class="wal-note">No upcoming hikes to use credits on yet.</div>' : `<div class="panel"><label class="f" for="uEv" style="margin-top:0">Hike</label>
       <select id="uEv">${events.map(e => `<option value="${e.id}">${esc(title(e))} · ${e.date}</option>`).join('')}</select>
       <label class="f" for="uT">Reward</label><select id="uT">${tiers.slice().reverse().map(([c, p]) => `<option value="${p}">${p}% off · uses ${c} credits</option>`).join('')}</select>
@@ -471,6 +474,7 @@ async function renderUse(el, bal) {
       <p class="hint">One reward per hike, on the hike ticket only (counted on up to TT$175). Transport isn't included and it doesn't combine with bundles or other discounts. Cancel before the hike day to get your credits back; a no-show uses them up.</p>
       <button class="btn go" id="uGo" style="width:100%">Hold my reward</button><div class="err" id="uErr"></div></div>`}`;
   el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyTxt(b.dataset.cp));
+  el.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { document.querySelector('.full .full-x').click(); setTimeout(() => openBooking(b.dataset.bk), 300); });
   el.querySelectorAll('[data-rc]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('redeem_cancel', { p_code: b.dataset.rc }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Cancelled. Your credits are back.'); await refresh(); document.querySelector('.full .full-x').click(); setTimeout(openWallet, 300); }));
   const money = n => 'TT$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
   const showPrice = () => { const box = $('uPrice'); if (!box) return; const e = events.find(x => x.id === $('uEv').value) || {}, pct = +$('uT').value;
@@ -567,6 +571,116 @@ async function openTrade(tab, focusDesign) {
   const go2 = k => { t = k; o.querySelectorAll('#trSeg [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); (k === 'mine' ? fns.mineT : fns[k])(); };
   o.querySelectorAll('#trSeg [data-t]').forEach(b => b.onclick = () => go2(b.dataset.t));
   go2(t);
+}
+/* ---------- Booking (in the app; the JotForm stays as the backup) ---------- */
+let bankCfg = null;
+async function openBooking(preEvent) {
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Book</h2></div><div id="bk"><p class="muted">Loading…</p></div>`);
+  const el = o.querySelector('#bk'), today = new Date().toISOString().slice(0, 10);
+  const [ev, seas, mineB, held] = await Promise.all([
+    sb.from('events').select('id,name,date,closes_at,price_public,price_member,ride_public,ride_member,pickups,starts,info').gte('date', today).order('date'),
+    sb.from('seasons').select('rules').eq('active', true).maybeSingle(),
+    sb.from('event_bookings').select('event_id,status').in('status', ['submitted', 'paid']),
+    sb.from('redemptions').select('code,pct,event_id,status').eq('status', 'held')]);
+  if (ev.error) { el.innerHTML = `<div class="panel"><p style="margin:0">Booking in the app switches on soon. For now, use the booking form.</p><a class="btn go" style="margin-top:12px" href="${FORMS.event.url}" target="_blank" rel="noopener">Open the booking form</a></div>`; return; }
+  if (!bankCfg) hofCall('appConfig').then(c => { bankCfg = c; draw(); }).catch(() => {});
+  const now = Date.now(), booked = new Set((mineB.data || []).map(b => b.event_id));
+  const events = (ev.data || []).filter(e => e.price_public != null && (!e.closes_at || new Date(e.closes_at).getTime() > now));
+  const pass = ((seas.data || {}).rules || {}).roamPass, member = hof.status === 'ACTIVE', a = profile.dob ? age(profile.dob) : 99;
+  const title = e => (e.name || '').split('·').pop().trim(), day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-TT', { weekday: 'short', day: 'numeric', month: 'short' });
+  const money = n => 'TT$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
+  if (a < 16) { el.innerHTML = '<div class="panel"><p style="margin:0">Escapaid hikes are for ages 16 and over.</p></div>'; return; }
+  let bal = credits;
+  const S = { kind: 'hike', event: (events.find(e => e.id === preEvent && !booked.has(e.id)) || events.find(e => !booked.has(e.id)) || {}).id, option: 'hike', pct: '', mode: 'solo', file: null };
+  const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
+  function price() {
+    const e = events.find(x => x.id === S.event) || {};
+    let t = 0, rd = 0, disc = 0;
+    if (S.kind === 'hike') { t = (member ? e.price_member : e.price_public) || 0; if (S.option === 'ride') rd = (member ? e.ride_member : e.ride_public) || 0;
+      const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; disc = Math.round(Math.min(t, 175) * pct) / 100; }
+    else if (S.kind === 'pass') t = pass ? (member ? pass.member : pass.public) : 0;
+    return { e, t, rd, disc, total: Math.max(t + rd - disc, 0) };
+  }
+  function draw() {
+    const pr = price(), e = pr.e, needPickup = S.kind !== 'hike' || S.option === 'ride', h = (held.data || []).find(x => x.event_id === S.event);
+    const tiers = LADDER.filter(([c]) => bal >= c), b = (bankCfg || {}).bank || {};
+    el.innerHTML = `
+    <section class="bk-sec"><h3><span>1</span>Your event</h3>
+      <div class="bk-kinds">${[['hike', 'Single hike'], ...(pass ? [['pass', 'Roam Pass'], ['guest', 'Roam Pass guest']] : [])].map(([k, l]) => `<button data-k="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${S.kind === 'pass' ? `<p class="hint">4 hikes for you, or 1 hike for you plus ${pass.friends} friends. Rides included. Hikes carry over into the January season.</p>` : S.kind === 'guest' ? '<p class="hint">A friend bought a Roam Pass and added you. No payment needed.</p>' : ''}
+      ${events.length ? `<div class="bk-evs">${events.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''}" ${booked.has(x.id) ? 'disabled' : ''}><b>${esc(title(x))}</b><small>${day(x.date)}${x.starts ? ' · ' + esc(x.starts) : ''}</small>${booked.has(x.id) ? '<em>Booked</em>' : S.kind === 'hike' ? `<em>${money(member ? x.price_member : x.price_public)}</em>` : ''}</button>`).join('')}</div>${S.kind === 'pass' ? '<p class="hint">Using all 4 hikes? Pick the first one you\'re coming to.</p>' : ''}` : '<div class="wal-note">No hikes open for booking right now.</div>'}
+      ${e.info ? `<p class="hint">${esc(e.info)}${e.closes_at ? ` Bookings close ${new Date(e.closes_at).toLocaleString('en-TT', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' })}.` : ''}</p>` : ''}
+      ${S.kind === 'hike' ? `<div class="bk-opts">${[['hike', 'Hike only', member ? e.price_member : e.price_public], ['ride', 'Hike + pickup ride', (member ? e.price_member : e.price_public) + ((member ? e.ride_member : e.ride_public) || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${v != null ? money(v) : ''}</em></button>`).join('')}</div>` : ''}
+      ${S.kind === 'pass' ? `<div class="bk-opts">${[['solo', 'Just me', '4 hikes'], ['friends', 'Me + friends', `1 hike, up to ${pass.friends} friends`]].map(([k, l, v]) => `<button data-m="${k}" class="${S.mode === k ? 'on' : ''}"><b>${l}</b><em>${v}</em></button>`).join('')}</div>
+        ${S.mode === 'friends' ? `<label class="f" for="bFriends">Your friends' names</label><input id="bFriends" value="${esc(P.friends)}" placeholder="Each friend books in the app as a Roam Pass guest">` : ''}` : ''}
+      ${S.kind === 'guest' ? `<label class="f" for="bHolder">Pass holder's full name</label><input id="bHolder" value="${esc(P.pass_holder)}" placeholder="The friend who bought the Roam Pass">` : ''}
+      <p class="bk-mem">${member ? `HOF member price applied${hof.id ? '' : ''}` : 'Standard price. HOF members get member prices once their card is linked in the HOF tab.'}</p>
+    </section>
+    <section class="bk-sec"><h3><span>2</span>About you</h3>
+      <label class="f" for="bName">Full name</label><input id="bName" value="${esc(P.full_name)}" autocomplete="name">
+      <label class="f" for="bWa">WhatsApp number</label><input id="bWa" value="${esc(P.whatsapp)}" inputmode="tel" autocomplete="tel" placeholder="(868) 000-0000">
+      <label class="f" for="bEm">Email</label><input id="bEm" value="${esc(P.email)}" inputmode="email" autocomplete="email">
+      ${a < 18 ? `<label class="f" for="bGu">Parent or guardian's full name</label><input id="bGu" value="${esc(P.guardian)}"><p class="hint">You're 16 or 17, so a parent or guardian completes this booking with you.</p>` : ''}
+      <label class="f" for="bEmg">Emergency contact (name, relationship, number)</label><input id="bEmg" value="${esc(P.emergency)}">
+      <label class="f">Can you swim?</label><div class="bk-chips">${['Yes', 'A little', 'No'].map(v => `<button data-sw="${v}" class="${P.swim === v ? 'on' : ''}">${v}</button>`).join('')}</div>
+      <label class="f" for="bAl">Food allergies or dietary needs</label><input id="bAl" value="${esc(P.allergies)}" placeholder="None, or tell us"><p class="hint">Your trail box is made for you.</p>
+      <label class="f" for="bHe">Health conditions we should know about</label><input id="bHe" value="${esc(P.health)}" placeholder="None, or tell us"><p class="hint">Kept private and used only for your safety.</p>
+      <label class="chk"><input type="checkbox" id="bDecl" ${P.decl ? 'checked' : ''}><span>My details are true, and I'll tell Escapaid if anything changes before the day.</span></label>
+    </section>
+    ${needPickup ? `<section class="bk-sec"><h3><span>3</span>Getting there</h3><label class="f" for="bPu">Pickup point</label><select id="bPu"><option value="">Pick one</option>${(e.pickups || []).map(x => `<option ${P.pickup === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><p class="hint">Pickup times and what to bring are shared in the community chat after booking.</p></section>` : ''}
+    ${S.kind === 'hike' && !isStaff && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the hike ticket only; the ride stays full price.</p>`}</section>` : ''}
+    ${S.kind !== 'guest' ? `<section class="bk-sec"><h3><span>${needPickup ? 4 : 3}</span>Payment</h3>
+      <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(title(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : '<p class="muted">Loading payment details…</p>'}</div>
+      <label class="f" for="bRc">Payment receipt</label><input type="file" id="bRc" accept="image/*,application/pdf">${S.file ? `<p class="hint">Attached: ${esc(S.file.name)}</p>` : ''}</section>` : ''}
+    <section class="bk-sec"><label class="chk"><input type="checkbox" id="bTerms" ${P.terms ? 'checked' : ''}><span>I agree to the <a href="${(bankCfg || {}).terms || '#'}" target="_blank" rel="noopener">Escapaid and HOF Terms and Conditions</a>.</span></label>
+      <label class="chk"><input type="checkbox" id="bCons" ${P.consent ? 'checked' : ''}><span>Photos and videos of me can be used for recaps and socials. (Opt out any time by messaging @official.escapaid.)</span></label>
+      <p class="hint">Places are confirmed in order of payment. Cancel up to 72 hours before the hike for a full refund. If Escapaid moves or cancels a hike, you get a full refund or credit.</p></section>
+    <div class="bk-bar"><div class="bk-sum">${S.kind === 'guest' ? '<b>No payment</b><small>Roam Pass guest</small>' : `${pr.disc ? `<small><s>${money(pr.t + pr.rd)}</s> · reward −${money(pr.disc)}</small>` : `<small>${S.kind === 'pass' ? 'Roam Pass' : S.option === 'ride' ? `Hike ${money(pr.t)} + ride ${money(pr.rd)}` : 'Hike only'}</small>`}<b>${money(pr.total)}</b>`}</div><button class="btn go" id="bGo">Book my place</button></div><div class="err" id="bErr"></div>`;
+    const keep = () => { ['full_name:bName', 'whatsapp:bWa', 'email:bEm', 'guardian:bGu', 'emergency:bEmg', 'allergies:bAl', 'health:bHe', 'pickup:bPu', 'friends:bFriends', 'pass_holder:bHolder'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).value; });
+      ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; };
+    const re = () => { keep(); const y = o.scrollTop; draw(); o.scrollTop = y; };
+    el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { S.kind = x.dataset.k; re(); });
+    el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; re(); });
+    el.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { S.option = x.dataset.o; re(); });
+    el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { S.mode = x.dataset.m; re(); });
+    el.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => { P.swim = x.dataset.sw; re(); });
+    if ($('bPct')) $('bPct').onchange = re; if ($('bName')) $('bName').onchange = re;
+    if ($('bRc')) $('bRc').onchange = ev2 => { S.file = ev2.target.files[0] || null; re(); };
+    if ($('bCopy')) $('bCopy').onclick = () => copyTxt(b.number);
+    $('bGo').onclick = async () => { keep(); const er = m => { $('bErr').textContent = m; $('bErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      if (!S.event && S.kind !== 'pass') return er('Pick a hike.');
+      if (!P.full_name || !P.whatsapp || !P.emergency) return er('Fill in your name, WhatsApp and emergency contact.');
+      if (!P.swim) return er('Tell us if you can swim.');
+      if (!P.decl) return er('Tick the health declaration.');
+      if ((S.kind !== 'hike' || S.option === 'ride') && !P.pickup) return er('Pick your pickup point.');
+      if (S.kind !== 'guest' && !S.file) return er('Upload your payment receipt.');
+      if (!P.terms) return er('Please agree to the terms.');
+      const btn = $('bGo'); btn.disabled = true; btn.textContent = 'Booking…';
+      try {
+        let path = null;
+        if (S.file) { if (S.file.size > 8e6) throw new Error('That receipt is too big. Try a screenshot.'); const ext = (S.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || undefined }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
+        const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { kind: S.kind, event_id: S.event || null, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: S.pct || null, redemption_code: h ? h.code : null, receipt_path: path }) });
+        if (error) throw new Error(error.message.replace(/^.*?:\s/, ''));
+        await refresh();
+        el.innerHTML = `<div class="bk-done"><div class="bk-tick">✓</div><h2>You're booked in</h2><p>Booking <b>${esc(data.ref)}</b>${S.kind !== 'guest' ? ` · ${money(+data.total)}` : ''}</p><p class="muted">${S.kind === 'guest' ? 'The team will match you to the Roam Pass.' : 'The team checks your receipt and confirms your place, in order of payment.'} Pickup times and what to bring go out in the community chat.</p>
+          <a class="btn go" href="${LINKS.wa}" target="_blank" rel="noopener">Join the community chat</a><button class="btn" id="bMine" style="margin-top:8px">My bookings</button></div>`;
+        $('bMine').onclick = () => { document.querySelector('.full .full-x').click(); setTimeout(openMyBookings, 300); };
+      } catch (x) { er(x.message); btn.disabled = false; btn.textContent = 'Book my place'; }
+    };
+  }
+  draw();
+}
+async function openMyBookings() {
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb"><p class="muted">Loading…</p></div>`);
+  const { data, error } = await sb.from('event_bookings').select('ref,kind,option,pass_mode,total,discount,status,pickup,created_at,events(name,date,starts)').order('created_at', { ascending: false });
+  const el = o.querySelector('#mb'); if (error) { el.innerHTML = '<div class="panel"><p style="margin:0">Bookings in the app switch on soon.</p></div>'; return; }
+  const lab = { submitted: 'Checking payment', paid: 'Confirmed', cancelled: 'Cancelled', refunded: 'Refunded' };
+  el.innerHTML = (data || []).length ? data.map(b => `<div class="panel reg-card"><div class="row sp"><b>${b.kind === 'pass' ? 'Roam Pass' : esc(((b.events || {}).name || '').split('·').pop().trim())}</b><span class="chip ${b.status === 'paid' ? 'active' : b.status === 'submitted' ? 'pend' : 'inactive'}">${lab[b.status]}</span></div>
+    <div class="muted">${b.events ? (b.events.date + (b.events.starts ? ' · ' + esc(b.events.starts) : '')) : ''}${b.kind === 'hike' ? ' · ' + (b.option === 'ride' ? 'Hike + ride' : 'Hike only') : b.kind === 'guest' ? ' · Roam Pass guest' : ''}${b.pickup ? ' · ' + esc(b.pickup) : ''}</div>
+    <div class="muted">${esc(b.ref)}${b.kind !== 'guest' ? ' · TT$' + (+b.total) : ''}${+b.discount ? ' (reward −TT$' + (+b.discount) + ')' : ''}</div>
+    ${['submitted', 'paid'].includes(b.status) && b.events ? `<button class="link" data-cb="${esc(b.ref)}" style="margin-top:6px">Cancel booking</button>` : ''}</div>`).join('') : '<div class="panel"><p style="margin:0">No bookings yet.</p></div>';
+  el.querySelectorAll('[data-cb]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_booking', { p_ref: b.dataset.cb }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Booking cancelled. The team will refund you.'); await refresh(); o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); }));
 }
 function renderSocial() {
   const scene = {
@@ -675,7 +789,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -685,6 +799,7 @@ function renderMe() {
   ${installed() ? '' : installBanner()}
   <div id="meVol"></div>
   <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
+  <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
@@ -846,7 +961,7 @@ async function renderRegistry(el, keep) {
   }
   const d = reg.data, founder = d.me.role === 'founder';
   const n = { pending: d.pending.length, dues: d.dues.length, tops: d.tops.length, alerts: d.alerts.length };
-  const secs = [['pending', 'Sign-ups'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members']];
+  const secs = [['pending', 'Sign-ups'], ['bookings', 'Bookings'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members']];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
     <div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${reg.sec === k ? 'on' : ''}">${l}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</div><div id="regBody"></div>`;
   $('regRe').onclick = () => renderRegistry(el);
@@ -870,6 +985,35 @@ async function renderRegistry(el, keep) {
       <div class="muted">${esc(x.role)} · ${esc(x.style)} ${esc(x.size)}${x.due ? ' · TT$' + esc(x.due) : ''}</div>
       <div class="row" style="margin-top:10px">${rcpt(x.proof)}${founder ? `<button class="btn go sm" data-tp="${x.row}">Mark paid</button>` : '<span class="hint">Njanu confirms payment</span>'}</div></div>`).join('') : empty('No unpaid staff tops.');
     B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); toast(r.message); renderRegistry(el); }));
+  } else if (reg.sec === 'bookings') {
+    const evs = (await sb.from('events').select('id,name,date').order('date')).data || [];
+    if (!reg.ev) { const t = new Date().toISOString().slice(0, 10); reg.ev = (evs.find(e => e.date >= t) || evs[evs.length - 1] || {}).id || ''; }
+    B.innerHTML = `<div class="panel"><div class="row"><select id="bkEv" style="flex:2"><option value="">Roam Passes and all</option>${evs.map(e => `<option value="${e.id}" ${reg.ev === e.id ? 'selected' : ''}>${esc((e.name || '').split('·').pop().trim())} · ${e.date}</option>`).join('')}</select><button class="btn sm" id="bkList">Hike list</button></div></div><div id="bkL"><p class="hint">Loading…</p></div>`;
+    const lab = { submitted: 'TO CHECK', paid: 'PAID', cancelled: 'CANCELLED', refunded: 'REFUNDED' };
+    let rows = [];
+    const drawB = async () => { const { data, error } = await sb.rpc('staff_bookings', { p_event: reg.ev || null }); const L = $('bkL'); if (!L) return;
+      if (error) return L.innerHTML = `<div class="panel"><p style="margin:0">${/staff_bookings/.test(error.message) ? 'Run patch-6.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
+      rows = (data || []).filter(b => reg.ev ? true : b.kind === 'pass' || true);
+      const live = rows.filter(b => b.status !== 'cancelled' && b.status !== 'refunded');
+      L.innerHTML = `<div class="reg-stats"><span><b>${live.length}</b>Booked</span><span><b>${live.filter(b => b.status === 'paid').length}</b>Paid</span><span><b>${live.filter(b => b.status === 'submitted').length}</b>To check</span></div>` + (rows.length ? rows.map(b => `<div class="panel reg-card"><div class="row sp"><b>${esc(b.full_name)}</b><span class="chip ${b.status === 'paid' ? 'active' : b.status === 'submitted' ? 'pend' : 'inactive'}">${lab[b.status]}</span></div>
+        <div class="muted">${b.kind === 'pass' ? `Roam Pass (${b.pass_mode === 'friends' ? 'me + friends' : '4 hikes'})` : b.kind === 'guest' ? 'Roam Pass guest of ' + esc(b.pass_holder || '') : b.option === 'ride' ? 'Hike + ride' : 'Hike only'}${b.pickup ? ' · ' + esc(b.pickup) : ''}${b.member ? ' · <b>member price</b> ' + esc(b.member_no || '') : ''}</div>
+        <div class="muted">${b.kind === 'guest' ? 'No payment' : `Expect <b>TT$${+b.total}</b>`}${+b.discount ? ` (reward −TT$${+b.discount}, ${esc(b.redemption_code || '')})` : ''} · ${esc(b.ref)}</div>
+        <div class="reg-kv"><button class="link" data-copy="${esc(b.whatsapp)}">${esc(b.whatsapp)}</button>${b.friends ? `<span>Friends: ${esc(b.friends)}</span>` : ''}</div>
+        <div class="row" style="margin-top:10px">${b.receipt_path ? `<button class="btn sm" data-rcp="${esc(b.receipt_path)}">View receipt</button>` : ''}${b.status === 'submitted' ? `<button class="btn go sm" data-bs="paid" data-r="${esc(b.ref)}">Confirm paid</button>` : ''}${['submitted', 'paid'].includes(b.status) ? `<button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Cancel</button>` : ''}${b.status === 'cancelled' ? `<button class="btn sm" data-bs="refunded" data-r="${esc(b.ref)}">Refund sent</button>` : ''}</div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No bookings yet.</p></div>');
+      L.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+      L.querySelectorAll('[data-rcp]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); const { data: u } = await sb.storage.from('receipts').createSignedUrl(b.dataset.rcp, 600); if (u && u.signedUrl) { if (w) w.location = u.signedUrl; else location.href = u.signedUrl; } else { if (w) w.close(); toast('Couldn\'t open the receipt.'); } });
+      L.querySelectorAll('[data-bs]').forEach(b => twoTap(b, b.dataset.bs === 'paid' ? 'Money received? Tap again' : 'Tap again', async () => { const { error } = await sb.rpc('staff_set_booking', { p_ref: b.dataset.r, p_status: b.dataset.bs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast(b.dataset.r + ' updated'); drawB(); }));
+    };
+    $('bkEv').onchange = () => { reg.ev = $('bkEv').value; drawB(); };
+    $('bkList').onclick = () => { const live = rows.filter(b => b.status === 'paid' || b.status === 'submitted'), by = {};
+      live.forEach(b => { const k = b.pickup || 'Own way'; (by[k] = by[k] || []).push(b); });
+      const txt = Object.keys(by).map(k => `${k} (${by[k].length})\n` + by[k].map(b => `- ${b.full_name}${b.status === 'submitted' ? ' [unpaid]' : ''}`).join('\n')).join('\n\n')
+        + '\n\nSwimming: ' + live.filter(b => b.swim && b.swim !== 'Yes').map(b => `${b.full_name} (${b.swim})`).join(', ')
+        + '\n\nTrail boxes (allergies/diet):\n' + live.filter(b => b.allergies && !/^none/i.test(b.allergies)).map(b => `- ${b.full_name}: ${b.allergies}`).join('\n')
+        + '\n\nHealth (private):\n' + live.filter(b => b.health && !/^none/i.test(b.health)).map(b => `- ${b.full_name}: ${b.health}`).join('\n')
+        + '\n\nEmergency contacts:\n' + live.map(b => `- ${b.full_name}: ${b.emergency}`).join('\n');
+      openSheet(`<h2>Hike list</h2><p class="muted">For the team on the day. Health details stay private: don't post this in group chats.</p><pre class="bk-pre">${esc(txt)}</pre><button class="btn go" id="bkCopy" style="width:100%">Copy</button>`); $('bkCopy').onclick = () => copyTxt(txt); };
+    drawB();
   } else if (reg.sec === 'credits') {
     B.innerHTML = `<div class="panel"><label class="f" for="rcQ" style="margin-top:0">Code from a booking</label><div class="row"><input id="rcQ" placeholder="ESC-XXXX" autocapitalize="characters" style="flex:2"><button class="btn sm" id="rcF">Find</button></div><p class="hint">Check the code on the booking, then confirm once their reduced payment is verified.</p></div><div id="rcL"><p class="hint">Loading…</p></div>`;
     const draw = async () => { const { data, error } = await sb.rpc('staff_redemptions'); const L = $('rcL'); if (!L) return;
