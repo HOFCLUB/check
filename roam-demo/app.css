@@ -576,3 +576,4 @@ html:has(body.hofmode){background:#0B0B0C}
 .bk-cta{margin-bottom:4px}
 .bk-sec input[type=file]{width:100%;font:14px Inter,sans-serif;padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surf);color:var(--ink)}
 .bk-sec .chk{margin-top:12px}
+.st-title{margin:0 0 14px;font:600 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mango)}

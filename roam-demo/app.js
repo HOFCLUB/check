@@ -905,7 +905,7 @@ async function renderStaff() {
   const lead = ['founder', 'admin'].includes(staffRole);
   const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['team', 'Team']] : []), ['forms', 'Forms']];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
-  $('v-staff').innerHTML = `<div class="row sp" style="align-items:baseline"><h2>Staff</h2>${staffTitle ? `<span class="pill">${esc(staffTitle)}</span>` : ''}</div>
+  $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
   <div id="stBody"></div><button class="link" data-go="me">Back to Me</button>`;
   $('stSeg').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stopScan(); staffSub = b.dataset.st; renderStaff(); });
