@@ -263,8 +263,8 @@ function renderCal(animate) {
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
 const LINKS = {
-  escIg: 'https://instagram.com/official.escapaid', escTt: '', wa: 'https://chat.whatsapp.com/ERhyNFDkgXw5uzk5x1cBkQ',
-  hofIg: 'https://instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official', strava: 'https://strava.app.link/b9juytrR67b'
+  escIg: 'https://www.instagram.com/official.escapaid', escTt: 'https://www.tiktok.com/@official.escapaid', wa: 'https://chat.whatsapp.com/ERhyNFDkgXw5uzk5x1cBkQ',
+  hofIg: 'https://www.instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official', strava: 'https://strava.app.link/b9juytrR67b'
 };
 let hof = { loaded: false, id: null, status: '', mode: 'home', email: '', sent: false, noTable: false };
 async function hofCall(action, data) {
@@ -387,7 +387,7 @@ function renderSocial() {
   <div class="soc-links">
     <a class="soc-ig" href="${LINKS.wa}" target="_blank" rel="noopener"><span><small>Community</small><b>Join the WhatsApp community</b></span><i>›</i></a>
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
-    ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>Escapaid on TikTok</b></span><i>›</i></a>` : ''}
+    ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
 }
 function renderAlbum(uniq) {
