@@ -542,3 +542,6 @@ html:has(body.hofmode){background:#0B0B0C}
 .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-bottom:12px}
 .tr-pick{border:2px solid transparent;border-radius:14px;padding:6px;background:none;cursor:pointer;display:flex;justify-content:center}.tr-pick.on{border-color:var(--mango);background:#FF99001a}
 .tr-done{text-align:center}.tr-swap.done .tmini{animation:trnew .8s cubic-bezier(.2,.9,.25,1.3) both}@keyframes trnew{from{opacity:0;transform:rotateY(90deg) scale(.8)}}
+.wal-code{margin:8px 0 12px;padding:16px;border-radius:18px;border:2px dashed var(--mango);background:#FF99001a;text-align:center}
+.wal-code small{display:block;color:var(--mute);font-size:13px}.wal-code>b{display:block;font:400 40px/1.1 Anton,Impact,sans-serif;letter-spacing:.08em;color:var(--ink);margin:6px 0}
+.wal-code p{margin:0 0 10px;color:var(--ink);font-size:14px}.wal-code .row{justify-content:center;flex-wrap:wrap;gap:8px}

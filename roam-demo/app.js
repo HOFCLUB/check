@@ -438,16 +438,42 @@ async function openWallet() {
   const next = LADDER.find(l => bal < l[0]), prev = [...LADDER].reverse().find(l => bal >= l[0]);
   const pct = next ? Math.round(100 * (bal - (prev ? prev[0] : 0)) / (next[0] - (prev ? prev[0] : 0))) : 100;
   const label = r => { const d = r.ref && r.ref.startsWith('inst:') ? dmap[r.ref.slice(5)] : null;
-    return { earn: d ? `${d.rarity} Wild Card · ${d.name}` : 'Earned', redeem: 'Redeemed for a discount', reserve: 'Held for a booking', release: 'Hold released', reverse: 'Corrected' }[r.kind] || r.kind; };
+    return { earn: d ? `${d.rarity} Wild Card · ${d.name}` : 'Earned', redeem: 'Redeemed for a discount', reserve: 'Held for a hike reward', release: 'Credits returned', reverse: 'Corrected' }[r.kind] || r.kind; };
   o.querySelector('#wal').innerHTML = `
     <div class="wal-card"><small>Trail credits</small><b class="wal-bal">${bal}</b>
       <div class="wal-bar"><i style="width:${Math.min(100, Math.max(4, pct))}%"></i></div>
       <p>${next ? `<b>${next[0] - bal}</b> more for <b>${next[1]}% off</b> a hike` : 'You\'ve reached the top reward: <b>30% off</b> a hike'}${prev ? ` · you've unlocked ${prev[1]}% off` : ''}</p></div>
-    <div class="wal-note">${isStaff ? 'You collect credits like everyone, but team members don\'t redeem them. Your team perks already cover your place.' : 'Redeeming opens soon. You\'ll be able to use your credits for money off a Born to Roam hike.'}</div>
+    ${isStaff ? '<div class="wal-note">You collect credits like everyone, but team members don\'t redeem them. Your team perks already cover your place.</div>' : '<div id="walUse"></div>'}
     <h3>Rewards</h3><ol class="wal-lad">${LADDER.map(([c, p]) => `<li class="${bal >= c ? 'on' : ''}"><span>${c}</span><b>${p}% off</b><i>${bal >= c ? 'Unlocked' : (c - bal) + ' to go'}</i></li>`).join('')}</ol>
     <p class="hint">Off the hike price (up to TT$175). Transport isn't included and discounts don't stack.</p>
     <h3>How you earn</h3><p class="muted" style="margin-top:4px">Every Wild Card you pull adds credits: Common 1, Uncommon 2, Rare 3, Legendary 5, Holo 8. Trades don't add credits.</p>
     <h3>History</h3><ul class="wal-hist">${rows.length ? rows.map(r => `<li><span>${esc(label(r))}<small>${new Date(r.created_at).toLocaleDateString('en-TT', { day: 'numeric', month: 'short' })}</small></span><b class="${r.delta < 0 ? 'neg' : ''}">${r.delta > 0 ? '+' : ''}${r.delta}</b></li>`).join('') : '<li class="hint">No credits yet. Check in at a hike to get your first pack.</li>'}</ul>`;
+  if (!isStaff) renderUse(o.querySelector('#walUse'), bal);
+}
+async function renderUse(el, bal) {
+  if (!el) return;
+  const today = new Date().toISOString().slice(0, 10);
+  let ev = await sb.from('events').select('id,name,date,paid').gte('date', today).order('date');
+  if (ev.error) ev = await sb.from('events').select('id,name,date').gte('date', today).order('date');
+  const held = await sb.from('redemptions').select('code,status,pct,credits,events(name,date)').order('created_at', { ascending: false });
+  if (held.error) { el.innerHTML = '<div class="wal-note">Redeeming opens soon. You\'ll be able to use your credits for money off a hike.</div>'; return; }
+  const events = (ev.data || []).filter(e => e.paid !== false), active = (held.data || []).filter(h => h.status === 'held');
+  const tiers = LADDER.filter(([c]) => bal >= c), title = e => (e.name || '').split('·').pop().trim();
+  el.innerHTML = `<h3>Use your credits</h3>
+    ${active.map(h => `<div class="wal-code"><small>${h.pct}% off · ${esc(title(h.events || {}))} · ${(h.events || {}).date || ''}</small><b>${esc(h.code)}</b>
+      <p>Type this code in the <b>Credit code</b> box on the booking form, then pay the reduced price. ${h.credits} credits are held for it.</p>
+      <div class="row"><button class="btn sm" data-cp="${esc(h.code)}">Copy code</button><a class="btn sm" href="${FORMS.event.url}" target="_blank" rel="noopener">Book now</a><button class="link" data-rc="${esc(h.code)}">Cancel</button></div></div>`).join('')}
+    ${!tiers.length ? `<div class="wal-note">Your first reward unlocks at 25 credits.</div>` : !events.length ? '<div class="wal-note">No upcoming hikes to use credits on yet.</div>' : `<div class="panel"><label class="f" for="uEv" style="margin-top:0">Hike</label>
+      <select id="uEv">${events.map(e => `<option value="${e.id}">${esc(title(e))} · ${e.date}</option>`).join('')}</select>
+      <label class="f" for="uT">Reward</label><select id="uT">${tiers.slice().reverse().map(([c, p]) => `<option value="${p}">${p}% off · uses ${c} credits</option>`).join('')}</select>
+      <p class="hint">One reward per hike, on the hike ticket only (counted on up to TT$175). Transport isn't included and it doesn't combine with bundles or other discounts. Cancel before the hike day to get your credits back; a no-show uses them up.</p>
+      <button class="btn go" id="uGo" style="width:100%">Hold my reward</button><div class="err" id="uErr"></div></div>`}`;
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyTxt(b.dataset.cp));
+  el.querySelectorAll('[data-rc]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('redeem_cancel', { p_code: b.dataset.rc }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Cancelled. Your credits are back.'); await refresh(); document.querySelector('.full .full-x').click(); setTimeout(openWallet, 300); }));
+  if ($('uGo')) $('uGo').onclick = async () => { $('uGo').disabled = true; $('uErr').textContent = '';
+    const { error } = await sb.rpc('redeem_hold', { p_event: $('uEv').value, p_pct: +$('uT').value });
+    if (error) { $('uErr').textContent = /redeem_hold/.test(error.message) ? 'Redeeming opens soon.' : error.message.replace(/^.*?:\s/, ''); $('uGo').disabled = false; return; }
+    toast('Reward held. Here is your code.'); await refresh(); document.querySelector('.full .full-x').click(); setTimeout(openWallet, 300); };
 }
 /* ---------- Trading ---------- */
 // 1-for-1, same rarity, spares only (you always keep one), opened cards only, 7-day lock after a trade, 18+.
@@ -810,7 +836,7 @@ async function renderRegistry(el, keep) {
   }
   const d = reg.data, founder = d.me.role === 'founder';
   const n = { pending: d.pending.length, dues: d.dues.length, tops: d.tops.length, alerts: d.alerts.length };
-  const secs = [['pending', 'Sign-ups'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['alerts', 'Alerts'], ['members', 'Members']];
+  const secs = [['pending', 'Sign-ups'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members']];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
     <div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${reg.sec === k ? 'on' : ''}">${l}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</div><div id="regBody"></div>`;
   $('regRe').onclick = () => renderRegistry(el);
@@ -834,6 +860,16 @@ async function renderRegistry(el, keep) {
       <div class="muted">${esc(x.role)} · ${esc(x.style)} ${esc(x.size)}${x.due ? ' · TT$' + esc(x.due) : ''}</div>
       <div class="row" style="margin-top:10px">${rcpt(x.proof)}${founder ? `<button class="btn go sm" data-tp="${x.row}">Mark paid</button>` : '<span class="hint">Njanu confirms payment</span>'}</div></div>`).join('') : empty('No unpaid staff tops.');
     B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); toast(r.message); renderRegistry(el); }));
+  } else if (reg.sec === 'credits') {
+    B.innerHTML = `<div class="panel"><label class="f" for="rcQ" style="margin-top:0">Code from a booking</label><div class="row"><input id="rcQ" placeholder="ESC-XXXX" autocapitalize="characters" style="flex:2"><button class="btn sm" id="rcF">Find</button></div><p class="hint">Check the code on the booking, then confirm once their reduced payment is verified.</p></div><div id="rcL"><p class="hint">Loading…</p></div>`;
+    const draw = async () => { const { data, error } = await sb.rpc('staff_redemptions'); const L = $('rcL'); if (!L) return;
+      if (error) return L.innerHTML = `<div class="panel"><p style="margin:0">${/staff_redemptions/.test(error.message) ? 'Run patch-5.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
+      const q = ($('rcQ').value || '').trim().toUpperCase(), rows = (data || []).filter(x => !q || x.code.includes(q));
+      L.innerHTML = rows.length ? rows.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.code)}</b><span class="chip ${x.status === 'held' ? 'pend' : x.status === 'redeemed' ? 'active' : 'inactive'}">${x.status.toUpperCase()}</span></div>
+        <div class="muted">${esc(x.display_name)} · @${esc(x.handle)}</div><div class="muted">${x.pct}% off · ${esc((x.event_name || '').split('·').pop().trim())} · ${x.event_date} · ${x.credits} credits</div>
+        ${x.status === 'held' ? `<div class="row" style="margin-top:10px"><button class="btn go sm" data-rs="redeem" data-c="${esc(x.code)}">Used</button><button class="btn sm" data-rs="release" data-c="${esc(x.code)}">Give credits back</button><button class="btn sm" data-rs="forfeit" data-c="${esc(x.code)}">No-show</button></div>` : ''}</div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No rewards found.</p></div>';
+      L.querySelectorAll('[data-rs]').forEach(b => twoTap(b, 'Tap again', async () => { const { error } = await sb.rpc('staff_settle_redemption', { p_code: b.dataset.c, p_action: b.dataset.rs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast(b.dataset.c + ' updated'); draw(); })); };
+    $('rcF').onclick = draw; $('rcQ').oninput = () => { clearTimeout(reg.t); reg.t = setTimeout(draw, 300); }; draw();
   } else if (reg.sec === 'alerts') {
     B.innerHTML = d.alerts.length ? d.alerts.map(a => `<div class="panel reg-card"><div class="row sp"><b>${esc(a.title)}</b><span class="muted">${a.when}</span></div>
       ${a.who ? `<div class="muted">For: ${esc(a.who)}</div>` : ''}<p style="white-space:pre-line;margin:8px 0 0">${esc(a.body)}</p>
