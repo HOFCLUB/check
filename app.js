@@ -960,7 +960,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -972,6 +972,7 @@ function renderMe() {
   <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
   <div id="mePush"></div>
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
+  <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
@@ -1075,7 +1076,7 @@ async function renderStaff() {
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
-  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['news', 'Updates'], ['team', 'Team']] : []), ['forms', 'Forms']];
+  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['news', 'News'], ['team', 'Team']] : []), ['forms', 'Forms']];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
@@ -1356,7 +1357,7 @@ async function boot() {
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
-  loadAnn(); checkBookingDots(); checkStaffDots(); $('guideBtn').onclick = () => openTour();
+  loadAnn(); checkBookingDots(); checkStaffDots();
   if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
@@ -1457,13 +1458,13 @@ async function renderNews(el) {
   if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${/announcements/.test(error.message) ? 'Run patch-9.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`; return; }
   const PL = [['', 'Nothing (just the message)'], ['?go=book', 'Book a hike'], ['?go=bookings', 'My bookings'], ['?go=packs', 'Packs'], ['?go=hof', 'HOF'], ['?go=cal', 'Calendar'], ['web', 'A web link…']];
   const live = a => a.active && (!a.ends_at || Date.parse(a.ends_at) > Date.now());
-  el.innerHTML = `<div class="panel"><h3 style="margin-top:0">New update</h3><p class="muted" style="margin:4px 0 0">Shows in the thin strip at the top for everyone. Keep it short: deadlines, changes, reminders.</p>
+  el.innerHTML = `<div class="panel"><h3 style="margin-top:0">Post news</h3><p class="muted" style="margin:4px 0 0">Shows in the thin strip at the top for everyone. Keep it short: deadlines, changes, reminders.</p>
     <label class="f" for="nwB">Message</label><input id="nwB" maxlength="140" placeholder="e.g. Staff tops are due Tue 15 Dec"><div class="hint" id="nwC">0 / 140</div>
     <label class="f" for="nwW">Show in</label><select id="nwW"><option value="esc">Escapaid</option><option value="hof">HOF</option><option value="both">Both</option></select>
     <label class="f" for="nwL">Tapping it opens</label><select id="nwL">${PL.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><input id="nwU" type="url" placeholder="https://" hidden style="margin-top:8px">
     <label class="f" for="nwE">Hide it after (optional)</label><input id="nwE" type="date">
-    <div class="err" id="nwErr"></div><button class="btn go" id="nwGo" style="width:100%;margin-top:10px">Post update</button></div>
-    <h3>Updates</h3>${(data || []).length ? data.map(a => `<div class="panel reg-card"><div class="row sp"><b style="flex:1">${esc(a.body)}</b><span class="chip ${live(a) ? 'active' : 'inactive'}">${live(a) ? 'LIVE' : 'OFF'}</span></div>
+    <div class="err" id="nwErr"></div><button class="btn go" id="nwGo" style="width:100%;margin-top:10px">Post news</button></div>
+    <h3>Posted</h3>${(data || []).length ? data.map(a => `<div class="panel reg-card"><div class="row sp"><b style="flex:1">${esc(a.body)}</b><span class="chip ${live(a) ? 'active' : 'inactive'}">${live(a) ? 'LIVE' : 'OFF'}</span></div>
       <div class="muted">${{ esc: 'Escapaid', hof: 'HOF', both: 'Escapaid and HOF' }[a.brand]}${a.ends_at ? ' · until ' + new Date(a.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}${a.link ? ' · opens ' + esc((PL.find(x => x[0] === a.link) || [0, a.link])[1]) : ''}</div>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-nt="${a.id}" data-on="${a.active ? 0 : 1}">${a.active ? 'Turn off' : 'Turn on'}</button><button class="btn sm" data-nd="${a.id}">Delete</button></div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No updates yet. Booking deadlines show by themselves in the week before they close.</p></div>'}`;
   $('nwB').oninput = () => $('nwC').textContent = $('nwB').value.length + ' / 140';
@@ -1473,7 +1474,7 @@ async function renderNews(el) {
     $('nwGo').disabled = true; const e = $('nwE').value;
     const { error } = await sb.from('announcements').insert({ body, link: link || null, brand: $('nwW').value, ends_at: e ? new Date(e + 'T23:59:00-04:00').toISOString() : null, created_by: user.id });
     if (error) { $('nwErr').textContent = friendly(error); $('nwGo').disabled = false; return; }
-    toast('Update posted'); try { sessionStorage.removeItem('annx'); } catch (x) {} loadAnn(); renderNews(el); };
+    toast('News posted'); try { sessionStorage.removeItem('annx'); } catch (x) {} loadAnn(); renderNews(el); };
   el.querySelectorAll('[data-nt]').forEach(b => b.onclick = async () => { await sb.from('announcements').update({ active: b.dataset.on === '1' }).eq('id', b.dataset.nt); loadAnn(); renderNews(el); });
   el.querySelectorAll('[data-nd]').forEach(b => twoTap(b, 'Tap again to delete', async () => { await sb.from('announcements').delete().eq('id', b.dataset.nd); loadAnn(); renderNews(el); }));
 }
@@ -1485,10 +1486,10 @@ function tourSteps() {
     { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and the map of every trail.' },
     { v: 'cal', t: 'Calendar', d: 'Every hike and event. Tap one for the details, or book your place.' },
     { v: 'social', t: 'Socials', d: 'The community chat, our pages, and the leaderboard.' },
-    { v: 'hof', t: 'HOF', d: 'Heart of Fire, our run club. Join, link your card if you\'re a member, and team members see what\'s left to do.' },
+    { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
     { v: 'me', t: 'Me', d: 'Your Pass for check-in, your wallet, bookings, notifications and profile.' }];
-  if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Check-in, the Registry, events, the team and updates for the strip.' : 'Check people in at events and see the team forms.' });
-  s.push({ sel: '#guideBtn', t: 'Need this again?', d: 'Tap the compass at the top whenever you want this guide. Updates and deadlines show in the strip up there too.' });
+  if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Check-in, the Registry, events, News for the update strip, and the team.' : 'Check people in at events and see the team forms.' });
+  s.push({ v: 'me', t: 'Need this again?', d: 'Open Me, then App guide, whenever you want this tour. News and deadlines show in the strip at the top.' });
   return s;
 }
 function openTour(fromSkip) {
@@ -1502,7 +1503,7 @@ function openTour(fromSkip) {
     ov.innerHTML = `<div class="tour-card ${st.sel ? 'up' : tgt ? '' : 'mid'}" role="dialog" aria-modal="true" aria-label="Navigation guide">
       <div class="tour-top"><span class="tour-n">${skipped ? 'GUIDE' : (i + 1) + ' / ' + steps.length}</span>${last ? '' : '<button class="tour-skip">Skip</button>'}</div>
       <div class="tour-bar"><i style="width:${(i + 1) / steps.length * 100}%"></i></div>
-      <h3>${skipped ? 'No problem' : st.t}</h3><p>${skipped ? 'The guide is under the compass at the top, whenever you need it.' : st.d}</p>
+      <h3>${skipped ? 'No problem' : st.t}</h3><p>${skipped ? 'You can open it any time from Me, then App guide.' : st.d}</p>
       <div class="tour-row">${i && !skipped ? '<button class="btn sm tour-back">Back</button>' : '<span></span>'}<button class="btn go tour-next">${last ? 'Got it' : i ? 'Next' : 'Show me'}</button></div></div>`;
     if (st.sel) { const tp = document.querySelector('.top'); if (tp) ov.querySelector('.tour-card').style.top = (tp.getBoundingClientRect().bottom + 12) + 'px'; }
     ov.querySelector('.tour-next').onclick = () => { if (last) return finish(); i++; draw(); };

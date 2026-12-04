@@ -618,16 +618,18 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 .top{flex-wrap:wrap}.top-r{display:flex;align-items:center;gap:8px}
 .compass{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surf);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--ink)}
 .compass svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.compass svg path{fill:var(--mango);stroke:var(--mango)}
-.top>.ann{flex:0 0 calc(100% + max(16px,env(safe-area-inset-left,0px)) + max(16px,env(safe-area-inset-right,0px)));order:3;display:flex;align-items:center;align-items:center;gap:10px;margin:10px calc(-1 * max(16px,env(safe-area-inset-right,0px))) -10px calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));height:34px;background:var(--plate);color:var(--plateInk);font:600 13px/1.2 Inter,sans-serif;overflow:hidden}
+.top>.ann{flex:0 0 calc(100% + max(16px,env(safe-area-inset-left,0px)) + max(16px,env(safe-area-inset-right,0px)));order:3;display:flex;align-items:center;align-items:center;gap:10px;margin:10px calc(-1 * max(16px,env(safe-area-inset-right,0px))) -10px calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));height:34px;background:#F4FFAE;color:#262C02;border-top:1px solid #e3ee9a;box-shadow:inset 3px 0 0 var(--mango);font:600 13px/1.2 Inter,sans-serif;overflow:hidden}
+:root[data-theme=dark] .top>.ann{background:#262C02;color:#F4FFAE;border-top-color:#3d4520}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top>.ann{background:#262C02;color:#F4FFAE;border-top-color:#3d4520}}
 .top>.ann[hidden]{display:none}
 .ann-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--mango);box-shadow:0 0 0 0 #ff990088;animation:attnp 2.4s ease-out infinite}
 .ann-vp{position:relative;flex:1;min-width:0;height:100%}
 .ann-it{position:absolute;inset:0;display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;opacity:0;transform:translateY(100%);transition:opacity .45s ease,transform .45s ease}
-.ann-it.on{opacity:1;transform:none}.ann-it.out{opacity:0;transform:translateY(-100%)}.ann-it u{text-decoration:none;color:var(--mango);font-weight:800}
+.ann-it.on{opacity:1;transform:none}.ann-it.out{opacity:0;transform:translateY(-100%)}.ann-it u{text-decoration:none;color:#d97f00;font-weight:800}:root[data-theme=dark] .ann-it u{color:var(--mango)}
 .ann-n{flex:none;font-size:11px;opacity:.7}.ann-x{flex:none;width:28px;height:28px;border:0;background:none;color:inherit;font:400 20px/1 Inter;cursor:pointer;opacity:.8}
 body.hofmode .compass{background:#141416;border-color:#2a2b30;color:#C9CED6}body.hofmode .compass svg path{fill:#E10600;stroke:#E10600}
-body.hofmode .ann{background:#121214;color:#C9CED6;border-top:1px solid #26272b;font-family:Montserrat,Inter,sans-serif;letter-spacing:.02em}
-body.hofmode .ann-dot{background:#E10600;animation-name:attnpr}body.hofmode .ann-it u{color:#E10600}
+body.hofmode .top>.ann{background:#121214!important;color:#C9CED6!important;border-top:1px solid #26272b!important;box-shadow:inset 3px 0 0 #E10600;font-family:Montserrat,Inter,sans-serif;letter-spacing:.02em}
+body.hofmode .ann-dot{background:#E10600;animation-name:attnpr}body.hofmode .ann-it u{color:#E10600!important}
 @media (prefers-reduced-motion:reduce){.ann-it{transition:none}.ann-dot,.dot,.pulse-focus{animation:none!important}}
 
 /* ---------- Attention dots and the one-time focus pulse ---------- */
@@ -668,3 +670,6 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .hof-steps li.done::before{content:'✓';background:#F2F2F2;color:#0A0A0A;border-color:#F2F2F2}.hof-steps li.now::before{border-color:#E10600;color:#F2F2F2;box-shadow:0 0 0 3px #e1060033}
 .hof-steps b{display:block;font-size:15px}.hof-steps span{display:block;color:#9a9ea6;font-size:14px;margin-top:2px}
 .hof-steps .hof-pill{display:inline-block;margin-top:10px}
+
+.me-guide em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:2px}
+.me-guide i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.me-guide i svg path{fill:var(--mango);stroke:var(--mango)}
