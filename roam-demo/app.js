@@ -27,6 +27,10 @@ function show(id) {
   setTimeout(() => { b.classList.add('out'); setTimeout(() => b.hidden = true, 460); }, Math.max(0, BOOT_MIN - (performance.now() - BOOT_AT)));
 }
 let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+/* ---------- Loaders: the Escapaid logo for Escapaid screens, the HOF flame for HOF screens ---------- */
+let LOGO_SVG = '';
+function escLoad(t) { if (!LOGO_SVG) { const g = document.querySelector('#boot .blogo'); LOGO_SVG = g ? g.outerHTML : ''; } return `<div class="ld"><div class="ld-logo">${LOGO_SVG}</div>${t ? `<small>${t}</small>` : ''}</div>`; }
+function hofLoad(t) { return `<div class="ld hld"><img src="../assets/flame-white.png" alt=""><small>${t || 'Loading'}</small></div>`; }
 function confirmScreen(email) {
   openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
     <p class="hint">Can't find it? Check spam or promotions. The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
@@ -298,14 +302,14 @@ const hofBtn = (href, label, sub) => `<a class="hof-link" href="${href}" target=
 function fitFrame(f) {
   let ro = null;
   const fit = () => { try { const d = f.contentDocument; if (!d) return; f.style.height = Math.max(420, d.documentElement.scrollHeight) + 'px'; } catch (e) {} };
-  f.addEventListener('load', () => { fit(); try { ro && ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(f.contentDocument.documentElement); ro.observe(f.contentDocument.body); } catch (e) {} });
+  f.addEventListener('load', () => { const l = document.getElementById('hofFl'); if (l) l.remove(); f.classList.add('ready'); fit(); try { ro && ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(f.contentDocument.documentElement); ro.observe(f.contentDocument.body); } catch (e) {} });
 }
 function renderHof() {
   const v = $('v-hof');
-  if (!hof.loaded) { v.innerHTML = '<div class="hofp"><p class="hof-b">One moment…</p></div>'; loadHofLink().then(() => view === 'hof' && renderHof()); return; }
+  if (!hof.loaded) { v.innerHTML = '<div class="hofp">' + hofLoad() + '</div>'; loadHofLink().then(() => view === 'hof' && renderHof()); return; }
   if (hof.mode === 'join') {
     window.HOF_PREFILL = { name: profile.display_name || '', email: user.email || '' };
-    v.innerHTML = `<div class="hof-bar"><button class="hof-back" id="hofBack">‹ HOF</button><span>JOIN HOF</span></div><iframe class="hof-frame" id="hofF" src="../card/join.html" title="Join HOF"></iframe>`;
+    v.innerHTML = `<div class="hof-bar"><button class="hof-back" id="hofBack">‹ HOF</button><span>JOIN HOF</span></div><div class="hof-fl" id="hofFl">${hofLoad()}</div><iframe class="hof-frame" id="hofF" src="../card/join.html" title="Join HOF"></iframe>`;
     fitFrame($('hofF')); $('hofBack').onclick = () => { hof.mode = 'home'; renderHof(); }; return;
   }
   if (hof.id) {
@@ -321,7 +325,7 @@ function renderHof() {
       return;
     }
     hv.innerHTML = `<div class="hof-bar"><span>YOUR HOF CARD</span><button class="hof-back" id="hofRef">Refresh</button></div>
-      <iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
+      <div class="hof-fl" id="hofFl">${hofLoad('Opening your card')}</div><iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
       <div class="hofp hof-mem" id="hofLinks"></div>`;
     fitFrame($('hofF')); $('hofRef').onclick = () => { $('hofF').src = $('hofF').src; };
     renderHofLinks(); return;
@@ -366,7 +370,7 @@ function renderHofLinks() {
   const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
-    ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
+    ${active ? `<div class="hof-links" id="hofML">${hofLoad('Loading your members\' links')}</div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
     ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}<button class="hof-link" id="hofBook" style="width:100%;text-align:left;cursor:pointer;font:inherit"><span><b>Book a hike</b><small>Member prices applied in the app.</small></span><i>›</i></button></div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
@@ -389,7 +393,7 @@ function mountBoard(el, theme, boards, load, opts) {
     const b = boards[i];
     el.innerHTML = `<div class="lb lb-${theme} ${opts.podium ? 'lb-full' : ''}"><div class="lb-hd"><button class="lb-arw" data-d="-1" aria-label="Previous leaderboard">‹</button>
       <div class="lb-t"><small>Leaderboard${boards.length > 1 ? ` · ${i + 1} of ${boards.length}` : ''}</small><b>${esc(b.label)}</b></div>
-      <button class="lb-arw" data-d="1" aria-label="Next leaderboard">›</button></div><ol class="lb-list"><li class="lb-msg">Loading…</li></ol></div>`;
+      <button class="lb-arw" data-d="1" aria-label="Next leaderboard">›</button></div><ol class="lb-list"><li class="lb-msg">${theme === 'hof' ? hofLoad() : escLoad()}</li></ol></div>`;
     el.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { i = (i + +x.dataset.d + boards.length) % boards.length; draw(); });
     let rows; try { rows = await load(b.key); } catch (e) { rows = null; el.querySelector('.lb-list').innerHTML = `<li class="lb-msg">${esc(e.message || 'Couldn\'t load the leaderboard.')}</li>`; return; }
     if (boards[i] !== b) return;
@@ -441,7 +445,7 @@ function openEscBoard() {
 /* ---------- Wallet ---------- */
 const LADDER = [[25, 5], [45, 10], [60, 15], [78, 20], [95, 30]];
 async function openWallet() {
-  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Wallet</h2></div><div id="wal"><p class="muted">Loading…</p></div>`);
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Wallet</h2></div><div id="wal">${escLoad()}</div>`);
   const [led, ins] = await Promise.all([sb.from('credit_ledger').select('delta,kind,ref,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(60),
     sb.from('sticker_instances').select('id,design_id').eq('owner_id', user.id)]);
   const rows = led.data || [], bal = rows.reduce((s, r) => s + r.delta, 0) || credits, dmap = {};
@@ -523,7 +527,7 @@ async function openTrade(tab, focusDesign) {
   const err = e => { const m = e && e.message || ''; return /create_offer|trade_board|my_trades/.test(m) ? 'Trading switches on soon.' : m.replace(/^.*?:\s/, ''); };
 
   async function board() {
-    B.innerHTML = '<p class="muted">Loading offers…</p>';
+    B.innerHTML = escLoad('Loading offers');
     const { data, error } = await sb.rpc('trade_board'); if (error) return B.innerHTML = `<div class="panel"><p style="margin:0">${esc(err(error))}</p></div>`;
     const spares = mySpares();
     B.innerHTML = (data || []).length ? data.map(r => { const g = dOf(r.give_design), w = dOf(r.want_design);
@@ -568,7 +572,7 @@ async function openTrade(tab, focusDesign) {
     if (pre) { const p = B.querySelector(`.tr-pick[data-d="${pre}"]`); if (p) choose(p); }
   }
   async function mineT() {
-    B.innerHTML = '<p class="muted">Loading…</p>';
+    B.innerHTML = escLoad();
     const { data, error } = await sb.rpc('my_trades'); if (error) return B.innerHTML = `<div class="panel"><p style="margin:0">${esc(err(error))}</p></div>`;
     const open = (data || []).filter(x => x.status === 'open'), done = (data || []).filter(x => x.status !== 'open');
     B.innerHTML = `<h3>Open offers</h3>${open.length ? open.map(x => `<div class="panel tr-offer"><div class="tr-swap">${mini(dOf(x.gave), '<em>Giving</em>')}<span class="tr-arrow">⇄</span>${x.want ? mini(dOf(x.want), '<em>Wants</em>') : `<div class="tmini tany"><b>Any ${(dOf(x.gave) || {}).rarity || ''}</b><em>Wants</em></div>`}</div><button class="btn sm" data-cx="${x.id}">Cancel offer</button></div>`).join('') : '<p class="hint">No open offers.</p>'}
@@ -588,7 +592,7 @@ const evTitle = e => (e.name || '').split('·').pop().trim();
 const ttDate = (d, o) => new Date(d).toLocaleString('en-TT', Object.assign({ timeZone: 'America/Port_of_Spain' }, o));
 function logBooking(ref) { sb.auth.getSession().then(({ data: { session } }) => session && hofCall('logBooking', { token: session.access_token, ref }).catch(() => {})); }
 async function openBooking(preEvent) {
-  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Book</h2></div><div id="bk"><p class="muted">Loading…</p></div>`);
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Book</h2></div><div id="bk">${escLoad()}</div>`);
   const el = o.querySelector('#bk'), today = new Date().toISOString().slice(0, 10);
   const [ev, seas, mineB, held, sp] = await Promise.all([
     sb.from('events').select('*').gte('date', today).order('date'),
@@ -665,7 +669,7 @@ async function openBooking(preEvent) {
     ${needPickup ? `<section class="bk-sec"><h3><span>${n++}</span>Getting there</h3><label class="f" for="bPu">Pickup point</label><select id="bPu"><option value="">Pick one</option>${(e.pickups || []).map(x => `<option ${P.pickup === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><p class="hint">Pickup times and what to bring are shared in the community chat after booking.</p></section>` : ''}
     ${S.kind === 'hike' && !wait && !isStaff && pr.t > 0 && e.credit_ok !== false && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the ticket only${has('pickup') ? '; the ride stays full price' : ''}.</p>`}</section>` : ''}
     ${!free && !wait ? `<section class="bk-sec"><h3><span>${n++}</span>Payment</h3>
-      <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(evTitle(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : '<p class="muted">Loading payment details…</p>'}</div>
+      <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(evTitle(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : escLoad('Loading payment details')}</div>
       <label class="f" for="bRc">Payment receipt</label><input type="file" id="bRc" accept="image/*,application/pdf">${S.file ? `<p class="hint">Attached: ${esc(S.file.name)}</p>` : ''}</section>` : ''}
     <section class="bk-sec"><label class="chk"><input type="checkbox" id="bTerms" ${P.terms ? 'checked' : ''}><span>I agree to the <a href="${(bankCfg || {}).terms || '#'}" target="_blank" rel="noopener">Escapaid and HOF Terms and Conditions</a>.</span></label>
       <label class="chk"><input type="checkbox" id="bCons" ${P.consent ? 'checked' : ''}><span>Photos and videos of me can be used for recaps and socials. (Opt out any time by messaging @official.escapaid.)</span></label>
@@ -711,7 +715,7 @@ async function openBooking(preEvent) {
   draw();
 }
 async function openMyBookings() {
-  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb"><p class="muted">Loading…</p></div>`);
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb">${escLoad()}</div>`);
   const { data, error } = await sb.from('event_bookings').select('ref,kind,option,pass_mode,total,discount,status,pickup,created_at,events(name,date,starts)').order('created_at', { ascending: false });
   const el = o.querySelector('#mb'); if (error) { el.innerHTML = '<div class="panel"><p style="margin:0">Bookings in the app switch on soon.</p></div>'; return; }
   const lab = { submitted: 'Checking payment', paid: 'Confirmed', cancelled: 'Cancelled', refunded: 'Refunded', waitlist: 'Waitlist' };
@@ -723,7 +727,7 @@ async function openMyBookings() {
 }
 /* ---------- Staff > Events: add and edit events (founder and execs) ---------- */
 async function renderEvents(el) {
-  el.innerHTML = '<p class="muted">Loading events…</p>';
+  el.innerHTML = escLoad('Loading events');
   const { data, error } = await sb.from('events').select('*').order('date', { ascending: false });
   if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${esc(error.message)}</p></div>`; return; }
   const today = new Date().toISOString().slice(0, 10), up = (data || []).filter(e => e.date >= today).reverse(), past = (data || []).filter(e => e.date < today);
@@ -831,7 +835,7 @@ function renderSocial() {
   $('socLb').onclick = openEscBoard;
 }
 function renderAlbum(uniq) {
-  if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
+  if (!designs.length) { $('v-album').innerHTML = escLoad('Loading the Wild Cards'); return; }
   $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><button class="trade-cta" id="tradeBtn"><span>⇄</span><b>Trade spares</b><small>Swap duplicates with other Roamers</small><i>›</i></button><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p>` +
     REALMS.map(r => { const ds = designs.filter(d => d.realm === r), got = ds.filter(d => mine[d.id]).length;
       return `<div class="realm"><h3>${r}</h3><span>${got} / ${ds.length}</span></div><div class="tiles">${ds.map(d => tileHTML(d)).join('')}</div>`; }).join('');
@@ -1025,7 +1029,7 @@ async function renderStaff() {
     <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
     <label class="f" for="tmT">Title</label><select id="tmT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>
     <div class="row" style="margin-top:10px">${staffRole === 'founder' ? '<select id="tmR" style="flex:1"><option value="scanner">Scanner</option><option value="admin">Admin (exec)</option></select>' : ''}<button class="btn go" id="tmAdd" style="flex:1">Add to staff</button></div>
-    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li class="hint">Loading…</li></ul></div>`;
+    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li>${escLoad()}</li></ul></div>`;
     $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR') ? $('tmR').value : 'scanner', $('tmT').value); loadTeam(); return;
   }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
@@ -1061,7 +1065,7 @@ const twoTap = (b, label, fn) => { let armed = false; b.onclick = async () => { 
 const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) {} };
 async function renderRegistry(el, keep) {
   if (!keep || !reg.data) {
-    el.innerHTML = '<div class="panel"><p class="muted" style="margin:0">Loading the Register…</p></div>';
+    el.innerHTML = escLoad('Loading the Register');
     try { reg.data = await regCall('regOverview'); }
     catch (e) { el.innerHTML = `<div class="panel"><p style="margin:0">${/Unknown request/.test(e.message) ? 'The Registry needs the latest HOF script. Ask Njanu to deploy the new version.' : esc(e.message)}</p></div>`; return; }
   }
@@ -1094,7 +1098,7 @@ async function renderRegistry(el, keep) {
   } else if (reg.sec === 'bookings') {
     const evs = (await sb.from('events').select('id,name,date').order('date')).data || [];
     if (!reg.ev) { const t = new Date().toISOString().slice(0, 10); reg.ev = (evs.find(e => e.date >= t) || evs[evs.length - 1] || {}).id || ''; }
-    B.innerHTML = `<div class="panel"><div class="row"><select id="bkEv" style="flex:2"><option value="">Roam Passes and all</option>${evs.map(e => `<option value="${e.id}" ${reg.ev === e.id ? 'selected' : ''}>${esc((e.name || '').split('·').pop().trim())} · ${e.date}</option>`).join('')}</select><button class="btn sm" id="bkList">Hike list</button></div></div><div id="bkL"><p class="hint">Loading…</p></div>`;
+    B.innerHTML = `<div class="panel"><div class="row"><select id="bkEv" style="flex:2"><option value="">Roam Passes and all</option>${evs.map(e => `<option value="${e.id}" ${reg.ev === e.id ? 'selected' : ''}>${esc((e.name || '').split('·').pop().trim())} · ${e.date}</option>`).join('')}</select><button class="btn sm" id="bkList">Hike list</button></div></div><div id="bkL">${escLoad()}</div>`;
     const lab = { submitted: 'TO CHECK', paid: 'PAID', cancelled: 'CANCELLED', refunded: 'REFUNDED', waitlist: 'WAITLIST' };
     let rows = [];
     const drawB = async () => { const { data, error } = await sb.rpc('staff_bookings', { p_event: reg.ev || null }); const L = $('bkL'); if (!L) return;
@@ -1121,7 +1125,7 @@ async function renderRegistry(el, keep) {
       openSheet(`<h2>Hike list</h2><p class="muted">For the team on the day. Health details stay private: don't post this in group chats.</p><pre class="bk-pre">${esc(txt)}</pre><button class="btn go" id="bkCopy" style="width:100%">Copy</button>`); $('bkCopy').onclick = () => copyTxt(txt); };
     drawB();
   } else if (reg.sec === 'credits') {
-    B.innerHTML = `<div class="panel"><label class="f" for="rcQ" style="margin-top:0">Code from a booking</label><div class="row"><input id="rcQ" placeholder="ESC-XXXX" autocapitalize="characters" style="flex:2"><button class="btn sm" id="rcF">Find</button></div><p class="hint">Check the code on the booking, then confirm once their reduced payment is verified.</p></div><div id="rcL"><p class="hint">Loading…</p></div>`;
+    B.innerHTML = `<div class="panel"><label class="f" for="rcQ" style="margin-top:0">Code from a booking</label><div class="row"><input id="rcQ" placeholder="ESC-XXXX" autocapitalize="characters" style="flex:2"><button class="btn sm" id="rcF">Find</button></div><p class="hint">Check the code on the booking, then confirm once their reduced payment is verified.</p></div><div id="rcL">${escLoad()}</div>`;
     const draw = async () => { const { data, error } = await sb.rpc('staff_redemptions'); const L = $('rcL'); if (!L) return;
       if (error) return L.innerHTML = `<div class="panel"><p style="margin:0">${/staff_redemptions/.test(error.message) ? 'Run patch-5.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
       const q = ($('rcQ').value || '').trim().toUpperCase(), rows = (data || []).filter(x => !q || x.code.includes(q));

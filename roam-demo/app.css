@@ -590,3 +590,14 @@ input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:n
 input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
 .bk-sec .row{align-items:flex-end;gap:10px}
 .bk-bank dd .link{margin:0;padding:0;display:inline;text-align:left;font:inherit;font-weight:700}
+/* Loaders */
+.ld{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:34px 10px;text-align:center;list-style:none}
+.ld small{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ld-logo .blogo{width:120px;height:auto;display:block}
+.ld-logo::after{content:'';display:block;width:44px;height:3px;margin:10px auto 0;border-radius:3px;background:linear-gradient(90deg,transparent,var(--mango),transparent) 0 0/200% 100%;animation:btrail 1.4s linear infinite}
+.hld img{height:46px;animation:hofsoft 2s ease-in-out infinite}
+.hld small{color:#8b8f96}
+@keyframes hofsoft{0%,100%{opacity:.25;transform:scale(.96);filter:drop-shadow(0 0 0 #ffffff00)}50%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 10px #ffffff40)}}
+.hof-frame{opacity:0;transition:opacity .35s}.hof-frame.ready{opacity:1}
+.hof-fl{min-height:200px}
+@media (prefers-reduced-motion:reduce){.hld img{animation:none;opacity:.8}}

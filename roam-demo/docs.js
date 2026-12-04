@@ -1,6 +1,6 @@
 /* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026) */
 window.ESC_DOCS = (() => {
-  const CONTACT = ''; // privacy contact email: fill in before public launch
+  const CONTACT = 'escapaid.tt@gmail.com or @official.escapaid on Instagram';
   const contact = CONTACT ? `Contact: ${CONTACT}.` : 'Contact details will be added here before public launch.';
   const privacy = `
 <h2>Privacy notice</h2>
