@@ -260,22 +260,94 @@ function renderCal(animate) {
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>`); });
 }
+/* ---------- HOF: card linked to the Escapaid account ---------- */
+const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
+const LINKS = {
+  escIg: 'https://instagram.com/official.escapaid', escTt: '', wa: 'https://chat.whatsapp.com/ERhyNFDkgXw5uzk5x1cBkQ',
+  hofIg: 'https://instagram.com/hofclub.official', hofTt: 'https://www.tiktok.com/@hofclub.official', strava: 'https://strava.app.link/b9juytrR67b'
+};
+let hof = { loaded: false, id: null, status: '', mode: 'home', email: '', sent: false, noTable: false };
+async function hofCall(action, data) {
+  const r = await fetch(HOF_API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, data || {})) });
+  const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Something went wrong.'); return d;
+}
+async function loadHofLink() {
+  const { data, error } = await sb.from('hof_links').select('member_id').eq('user_id', user.id).maybeSingle();
+  hof.noTable = !!error; hof.id = data ? data.member_id : null; hof.loaded = true;
+  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); if (view === 'hof') renderHofLinks(); }).catch(() => {});
+}
+async function saveHofLink(id) {
+  const { error } = await sb.from('hof_links').upsert({ user_id: user.id, member_id: id });
+  if (error) throw new Error(/hof_links/.test(error.message) ? 'The app isn\'t set up for HOF cards yet. Ask the HOF team.' : friendly(error));
+  hof.id = id; hof.mode = 'home';
+}
+window.HOF_PREFILL = null;
+window.hofJoined = id => { saveHofLink(id).catch(() => {}); };
+const hofBtn = (href, label, sub) => `<a class="hof-link" href="${href}" target="_blank" rel="noopener"><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><i>›</i></a>`;
+function fitFrame(f) {
+  let ro = null;
+  const fit = () => { try { const d = f.contentDocument; if (!d) return; f.style.height = Math.max(420, d.documentElement.scrollHeight) + 'px'; } catch (e) {} };
+  f.addEventListener('load', () => { fit(); try { ro && ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(f.contentDocument.documentElement); ro.observe(f.contentDocument.body); } catch (e) {} });
+}
 function renderHof() {
-  $('v-hof').innerHTML = `<div class="hofp"><div class="hof-grid"></div>
+  const v = $('v-hof');
+  if (!hof.loaded) { v.innerHTML = '<div class="hofp"><p class="hof-b">One moment…</p></div>'; loadHofLink().then(() => view === 'hof' && renderHof()); return; }
+  if (hof.mode === 'join') {
+    window.HOF_PREFILL = { name: profile.display_name || '', email: user.email || '' };
+    v.innerHTML = `<div class="hof-bar"><button class="hof-back" id="hofBack">‹ HOF</button><span>JOIN HOF</span></div><iframe class="hof-frame" id="hofF" src="../card/join.html" title="Join HOF"></iframe>`;
+    fitFrame($('hofF')); $('hofBack').onclick = () => { hof.mode = 'home'; renderHof(); }; return;
+  }
+  if (hof.id) {
+    v.innerHTML = `<div class="hof-bar"><span>YOUR HOF CARD</span><button class="hof-back" id="hofRef">Refresh</button></div>
+      <iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
+      <div class="hofp hof-mem" id="hofLinks"></div>`;
+    fitFrame($('hofF')); $('hofRef').onclick = () => { $('hofF').src = $('hofF').src; };
+    renderHofLinks(); return;
+  }
+  v.innerHTML = `<div class="hofp"><div class="hof-grid"></div>
     <div class="hof-lock"><img src="../assets/flame-white.png" alt=""><span>BE<br>THE<br>PROOF.</span></div>
     <div class="hof-k">HOF CLUB · PORTAL</div>
     <h2 class="hof-h">Heart of <em>Fire.</em></h2>
     <div class="hof-rule"></div>
     <p class="hof-b"><b class="hof-fit">HOF is the fitness side of Escapaid.</b> It is returning as a membership club. A home for the people who put in the work, session after session.</p>
     <div class="hof-slogan">Believe. Begin. <em>Burn.</em> Become.</div>
-    <div class="hof-data" aria-label="Portal status"><span>PORTAL ·· <b>HOF CLUB</b></span><span>STATUS ·· <b>BUILDING</b> <i class="hof-dot"></i></span><span>ACCESS ·· <b>MEMBERS</b></span></div>
-    <div class="hof-btns"><a class="hof-pill" href="https://hofclub.github.io/check/join/" target="_blank" rel="noopener">JOIN HOF</a><a class="hof-ghost" href="https://hofclub.github.io/check/card/" target="_blank" rel="noopener">MY HOF CARD</a></div>
+    <div class="hof-btns"><button class="hof-pill" id="hofJoin">JOIN HOF</button><button class="hof-ghost" id="hofHave">I'M A MEMBER</button></div>
+    <div id="hofLinkBox"></div>
+    <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
+    <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <div class="hof-lab"><i></i>ADDED SOON<i></i></div>
-    <div class="hof-soon"><div><span>01</span><b>Your member card, here</b><small>Your HOF card and status, right inside the Escapaid app.</small></div>
-      <div><span>02</span><b>Sessions</b><small>The members' calendar, live.</small></div>
-      <div><span>03</span><b>Specs</b><small>Your numbers, tracked. Proof you can see.</small></div>
-      <div><span>04</span><b>Club updates</b><small>Announcements from the club, first.</small></div></div>
+    <div class="hof-soon"><div><span>01</span><b>Sessions</b><small>The members' calendar, live.</small></div>
+      <div><span>02</span><b>Club updates</b><small>Announcements from the club, first.</small></div></div>
     <div class="hof-foot">EVERY SESSION COUNTS · TRINIDAD &amp; TOBAGO</div></div>`;
+  $('hofJoin').onclick = () => { hof.mode = 'join'; renderHof(); window.scrollTo(0, 0); };
+  $('hofHave').onclick = () => { hof.mode = 'link'; renderLinkBox(); };
+  if (hof.mode === 'link') renderLinkBox();
+}
+function renderLinkBox() {
+  const b = $('hofLinkBox'); if (!b) return;
+  if (hof.noTable) { b.innerHTML = '<div class="hof-form"><p>Linking HOF cards isn\'t switched on yet. Check back soon.</p></div>'; return; }
+  b.innerHTML = `<div class="hof-form"><b>Link your HOF card</b><p>Enter the email you joined HOF with. We'll email you a 6-digit code.</p>
+    <input id="hlE" type="email" inputmode="email" autocomplete="email" value="${esc(hof.email || user.email || '')}">
+    <button class="hof-pill" id="hlSend">${hof.sent ? 'SEND A NEW CODE' : 'SEND MY CODE'}</button>
+    ${hof.sent ? `<p>Code sent. It works for 15 minutes.</p><input id="hlC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" class="hof-code"><button class="hof-pill" id="hlGo">LINK MY CARD</button>` : ''}
+    <div class="err" id="hlErr"></div><p class="hof-small">Not a member yet? Tap JOIN HOF above.</p></div>`;
+  const err = m => $('hlErr').textContent = m;
+  $('hlSend').onclick = async () => { hof.email = $('hlE').value.trim(); $('hlSend').disabled = true; err('');
+    try { await hofCall('linkStart', { email: hof.email }); hof.sent = true; renderLinkBox(); $('hlC') && $('hlC').focus(); }
+    catch (e) { err(/Unknown request/.test(e.message) ? 'Linking isn\'t switched on yet. Check back soon.' : e.message); $('hlSend').disabled = false; } };
+  if ($('hlGo')) $('hlGo').onclick = async () => { $('hlGo').disabled = true; err('');
+    try { const d = await hofCall('linkVerify', { email: hof.email, code: $('hlC').value }); await saveHofLink(d.id); hof.status = String(d.status || '').toUpperCase(); hof.sent = false; toast('Your HOF card is linked'); renderHof(); window.scrollTo(0, 0); }
+    catch (e) { err(e.message); $('hlGo').disabled = false; } };
+}
+function renderHofLinks() {
+  const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
+  b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
+    ${active ? `<div class="hof-links">${hofBtn(LINKS.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.')}</div>` : `<p class="hof-small" style="text-align:center">The Strava club opens here once your membership is confirmed.</p>`}
+    <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
+    <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
+    <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
+  let armed = false; $('hofUn').onclick = async () => { if (!armed) { armed = true; $('hofUn').textContent = 'Tap again to unlink'; return; }
+    await sb.from('hof_links').delete().eq('user_id', user.id); hof.id = null; hof.status = ''; toast('Card unlinked'); renderHof(); };
 }
 function renderSocial() {
   const scene = {
@@ -311,7 +383,12 @@ function renderSocial() {
     ${tile('share', 'Share Cards', 'Post your Trail Card, Wild Cards and map straight to your story.')}
   </div>
   <div class="soc-safe"><span class="soc-i"><svg viewBox="0 0 24 24">${ico.safe}</svg></span><div><b>Safe by design</b><p>You choose who sees your posts. Report or block anyone, and under-18s never appear in the public feed.</p></div></div>
-  <a class="soc-ig" href="https://instagram.com/official.escapaid" target="_blank" rel="noopener"><span><small>Until then</small><b>@official.escapaid</b></span><i>Follow on Instagram ›</i></a>`;
+  <h3 class="soc-h">Find us out there</h3>
+  <div class="soc-links">
+    <a class="soc-ig" href="${LINKS.wa}" target="_blank" rel="noopener"><span><small>Community</small><b>Join the WhatsApp community</b></span><i>›</i></a>
+    <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
+    ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>Escapaid on TikTok</b></span><i>›</i></a>` : ''}
+  </div>`;
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
@@ -590,7 +667,7 @@ async function boot() {
   if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
   if (!p) return show('s-onboard');
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
-  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : '';
+  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('id,seq,name,date').order('date').then(r => { calEvents = r.data || []; })]); renderAll(); setView(view);
 }

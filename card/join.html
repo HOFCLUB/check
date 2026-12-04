@@ -100,6 +100,9 @@ const V = $('view');
 const P = new URLSearchParams(location.search);
 let CFG = null, STEP = 0, BUSY = false, deferInst = null;
 const D = loadDraft();      // answers (text only; photo and receipt stay in memory)
+// Inside the Escapaid app: start with the name and email from the Escapaid account
+const INAPP = (function () { try { return window.parent !== window && window.parent.HOF_PREFILL; } catch (e) { return null; } })();
+if (INAPP) { if (!D.fullName && INAPP.name) D.fullName = INAPP.name; if (!D.email && INAPP.email) D.email = INAPP.email; }
 const FILES = { photo: null, receipt: null, resultsFile: null };
 const SAFE = s => esc(s == null ? '' : s);
 function loadDraft() { try { return JSON.parse(store('hofjoin') || '{}') || {}; } catch (e) { return {}; } }
@@ -109,9 +112,9 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferInst = e; const b = $('inst'); if (b) b.hidden = false; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 function busyMsg(t) { V.hidden = true; $('msg').hidden = false; $('msg').innerHTML = '<span class="spin"></span>' + (t ? '<p style="margin-top:14px">' + SAFE(t) + '</p>' : ''); }
-function showV(html) { $('msg').hidden = true; V.hidden = false; V.innerHTML = html; V.className = 'fade'; window.scrollTo(0, 0); }
+function showV(html) { $('msg').hidden = true; V.hidden = false; V.innerHTML = html; V.className = 'fade'; window.scrollTo(0, 0); try { if (window.parent !== window) window.parent.scrollTo(0, 0); } catch (e) {} }
 function installBlock() {
-  if (installed()) return '';
+  if (installed() || INAPP) return '';
   if (isIOS) return `<div class="ios">To add HOF to your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</div>`;
   return `<button class="btn2" id="inst" ${deferInst ? '' : 'hidden'}>Install the HOF app</button>`;
 }
@@ -335,6 +338,7 @@ function submit() {
   };
   hofApi('appSignup', body).then(d => {
     store('hofme', d.id); store('hofpin_' + d.id, D.pin); store('hofjoin', null);
+    try { if (INAPP && window.parent.hofJoined) window.parent.hofJoined(d.id); } catch (e) {}
     BUSY = false; history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(d.id));
     waitScreen(d.id, d);
   }).catch(e => { BUSY = false; btn.disabled = false; btn.textContent = 'Join HOF'; err(e.message); });

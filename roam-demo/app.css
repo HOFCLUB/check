@@ -383,3 +383,26 @@ body.hofmode .credits{display:none}body.hofmode .wordmark{font-family:Montserrat
 .soc-ig b{font-size:17px}.soc-ig i{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}
 @media (max-width:360px){.soc-grid{grid-template-columns:1fr}.soc-ig{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.soc-strip div,.soc-pc{animation:none}}
+/* HOF: in-app card, join and linking */
+.hof-pill,.hof-ghost{cursor:pointer;border:0}.hof-ghost{border:1px solid #C9CED6;background:transparent}
+.hof-pill:disabled{opacity:.6}
+.hof-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font:800 13px Montserrat,Inter;letter-spacing:.2em;color:#F2F2F2}
+.hof-back{background:none;border:1px solid #3a3b40;color:#F2F2F2;font:700 12px Montserrat,Inter;letter-spacing:.12em;border-radius:99px;padding:8px 14px;cursor:pointer;min-height:36px}
+.hof-frame{display:block;width:100%;height:640px;border:0;border-radius:16px;background:#0A0A0A;margin-bottom:14px}
+.hof-form{position:relative;display:flex;flex-direction:column;gap:10px;margin-top:16px;padding:16px;border:1px solid #2a2b30;border-radius:14px;background:#0d0d0f}
+.hof-form b{color:#fff;font-size:16px}.hof-form p{margin:0;color:#BDBDBD;font-size:14px;line-height:1.5}
+.hof-form input{background:#000;border:1px solid #3a3b40;border-radius:12px;color:#fff;font:500 16px Inter,sans-serif;padding:13px 14px;width:100%;box-sizing:border-box}
+.hof-form input:focus{outline:2px solid #E10600;outline-offset:1px}
+.hof-code{text-align:center;letter-spacing:.5em;font-weight:800!important;font-size:22px!important}
+.hof-form .err{color:#ff6b6b;font-size:13px;min-height:16px}
+.hof-small{color:#8b8f96!important;font-size:13px!important}
+.hof-links{position:relative;display:flex;flex-direction:column;gap:8px}
+.hof-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:1px solid #2a2b30;border-radius:14px;background:#111114;color:#F2F2F2;text-decoration:none}
+.hof-link b{display:block;font:700 15px Montserrat,Inter}.hof-link small{display:block;color:#9a9ea6;font-size:13px;margin-top:2px}.hof-link i{font-style:normal;color:#E10600;font-size:22px}
+.hof-mem{padding-top:18px}
+.hof-unlink{display:block;margin:22px auto 0;background:none;border:0;color:#8b8f96;text-decoration:underline;font:500 13px Inter;cursor:pointer;position:relative}
+.soc-h{margin:22px 0 10px;font:400 22px Anton,Impact,sans-serif;text-transform:uppercase;color:var(--ink)}
+.soc-links{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.soc-links .soc-ig{margin:0}
+.soc-l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:18px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line)}
+.soc-l small{display:block;font:700 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}.soc-l b{font-size:16px}.soc-l i,.soc-ig i{font-style:normal;font-weight:700;font-size:20px}
+.hof-btns{margin-top:18px}
