@@ -277,9 +277,40 @@ function renderHof() {
     <div class="hof-foot">EVERY SESSION COUNTS · TRINIDAD &amp; TOBAGO</div></div>`;
 }
 function renderSocial() {
-  $('v-social').innerHTML = `<h2>Escapaid Socials</h2><p class="muted" style="margin-top:0">A safe space for people who get out and get active. Share the places you explore, the trips you take and the moments outside, and connect with others who live the same way. Coming soon.</p>
-  <div class="panel soonlist"><div><b>Roamer feed</b><span>Photos and stories from hikes, trips, beaches, workouts and new places, posted by Roamers like you.</span></div><div><b>High Fives</b><span>Show some love on a post. It's how Roamers cheer each other on.</span></div><div><b>Follow Roamers</b><span>Keep up with the people you meet out there and see where they've been.</span></div><div><b>Share cards</b><span>Show off your Trail Card, Wild Cards and map on your story.</span></div></div>
-  <div class="panel"><h3>Until then</h3><p class="muted" style="margin:4px 0 0">Follow Escapaid on Instagram: <a href="https://instagram.com/official.escapaid" target="_blank" rel="noopener">@official.escapaid</a></p></div>`;
+  const scene = {
+    peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
+    coast: '<rect width="100" height="80" fill="#9ED3DA"/><circle cx="26" cy="22" r="10" fill="#FFF3C9"/><path d="M0 48q12-5 25 0t25 0 25 0 25 0v32H0z" fill="#2B6880"/><path d="M0 60q12-4 25 0t25 0 25 0 25 0v20H0z" fill="#E8D7A8"/><path d="M78 60c0-14 2-22 6-28" stroke="#3E4A12" stroke-width="3" fill="none"/><path d="M84 32c-9-3-15 1-17 5 6-3 11-3 17-5zm0 0c8-4 14-1 16 3-6-2-10-2-16-3zm0 0c-2-8-8-10-12-9 5 2 8 5 12 9z" fill="#4F6A1C"/>',
+    road: '<rect width="100" height="80" fill="#F7A65A"/><circle cx="50" cy="40" r="14" fill="#FFE2A8"/><path d="M0 48h100v32H0z" fill="#5E6B22"/><path d="M38 80 48 48h4l10 32z" fill="#2a2a24"/><path d="M50 52v5m0 6v6m0 6v4" stroke="#F4FFAE" stroke-width="1.6"/>'
+  };
+  const pc = (k, label, r) => `<figure class="soc-pc" style="--r:${r}deg"><svg viewBox="0 0 100 80" aria-hidden="true">${scene[k]}</svg><figcaption>${label}</figcaption></figure>`;
+  const ico = {
+    feed: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m3 18 6-5 4 3 3-2 5 4"/>',
+    five: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>',
+    crew: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 8 0"/>',
+    share: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 14V8m-3 3 3-3 3 3"/>',
+    safe: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
+  };
+  const tile = (k, t, d) => `<div class="soc-t"><span class="soc-i"><svg viewBox="0 0 24 24">${ico[k]}</svg></span><b>${t}</b><p>${d}</p></div>`;
+  const tags = ['Hikes', 'Beaches', 'Rivers', 'Road trips', 'Travel', 'Islands', 'Waterfalls', 'Festivals', 'Workouts', 'Runs', 'New places', 'Sunrises'];
+  const strip = tags.map(t => `<span>${t}</span>`).join('');
+  $('v-social').innerHTML = `
+  <section class="soc-hero">
+    <svg class="soc-topo" viewBox="0 0 200 200" aria-hidden="true"><path d="M-10 60c40-30 80 10 120-20s70-20 100 0M-10 85c40-25 85 15 125-15s65-15 95 5M-10 110c45-20 85 20 130-10s60-10 90 10"/></svg>
+    <div class="soc-top"><small class="soc-eye">Escapaid Socials</small><span class="soc-soon">Coming soon</span></div>
+    <h2>Out there,<br><em>together.</em></h2>
+    <p>A safe space for people who get out and get active. Post the trails, coastlines, road trips and new places you discover, and connect with others who live the same way.</p>
+    <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
+  </section>
+  <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
+  <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
+  <div class="soc-grid">
+    ${tile('feed', 'The Roamer Feed', 'Photos and stories from people getting outside, wherever they roam.')}
+    ${tile('five', 'High Fives', 'Cheer someone on when they share a trip, finish a trail or hit a goal.')}
+    ${tile('crew', 'Your Crew', 'Follow the people you meet out there and see where they go next.')}
+    ${tile('share', 'Share Cards', 'Post your Trail Card, Wild Cards and map straight to your story.')}
+  </div>
+  <div class="soc-safe"><span class="soc-i"><svg viewBox="0 0 24 24">${ico.safe}</svg></span><div><b>Safe by design</b><p>You choose who sees your posts. Report or block anyone, and under-18s never appear in the public feed.</p></div></div>
+  <a class="soc-ig" href="https://instagram.com/official.escapaid" target="_blank" rel="noopener"><span><small>Until then</small><b>@official.escapaid</b></span><i>Follow on Instagram ›</i></a>`;
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
