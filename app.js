@@ -1357,7 +1357,7 @@ async function boot() {
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
   loadAnn(); checkBookingDots(); checkStaffDots(); $('guideBtn').onclick = () => openTour();
-  if (!ls.get('tour1_' + user.id, 0)) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
+  if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
@@ -1495,10 +1495,10 @@ function openTour(fromSkip) {
     if (st.sel) { const tp = document.querySelector('.top'); if (tp) ov.querySelector('.tour-card').style.top = (tp.getBoundingClientRect().bottom + 12) + 'px'; }
     ov.querySelector('.tour-next').onclick = () => { if (last) return finish(); i++; draw(); };
     if (ov.querySelector('.tour-back')) ov.querySelector('.tour-back').onclick = () => { i--; draw(); };
-    if (ov.querySelector('.tour-skip')) ov.querySelector('.tour-skip').onclick = () => { fromSkip = true; i = steps.length - 1; draw(); };
+    if (ov.querySelector('.tour-skip')) ov.querySelector('.tour-skip').onclick = () => { ls.set('tour1_' + user.id, 1); if (!(user.user_metadata || {}).tour1) sb.auth.updateUser({ data: { tour1: true } }).catch(() => {}); fromSkip = true; i = steps.length - 1; draw(); };
     ov.querySelector('.tour-next').focus();
   };
-  const finish = () => { ls.set('tour1_' + user.id, 1); closeTour(); };
+  const finish = () => { ls.set('tour1_' + user.id, 1); if (!(user.user_metadata || {}).tour1) sb.auth.updateUser({ data: { tour1: true } }).catch(() => {}); closeTour(); };
   draw();
 }
 function closeTour() { const t = $('tour'); if (t) t.remove(); document.querySelectorAll('.tour-hl').forEach(x => x.classList.remove('tour-hl')); }
