@@ -108,7 +108,7 @@ const SAFE = s => esc(s == null ? '' : s);
 function loadDraft() { try { return JSON.parse(store('hofjoin') || '{}') || {}; } catch (e) { return {}; } }
 function saveDraft() { const c = Object.assign({}, D); delete c.pin; delete c.pin2; delete c.teamCode; store('hofjoin', JSON.stringify(c)); }
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferInst = e; const b = $('inst'); if (b) b.hidden = false; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 function busyMsg(t) { V.hidden = true; $('msg').hidden = false; $('msg').innerHTML = '<span class="spin"></span>' + (t ? '<p style="margin-top:14px">' + SAFE(t) + '</p>' : ''); }
@@ -297,7 +297,7 @@ function s5() {
     ${chipQ('consent', '', [['YES', 'Yes, I\'m happy to be featured'], ['NO', 'Please leave me out']])}</div>
    <label class="chk"><input type="checkbox" id="terms" ${D.terms ? 'checked' : ''}><span>I've read and agree to the ${CFG.terms ? `<a href="${SAFE(CFG.terms)}" target="_blank" rel="noopener">HOF Terms and Conditions</a>` : 'HOF Terms and Conditions'}.</span></label>
    <div class="shead" style="margin-top:6px"><div class="n">Your PIN</div></div>
-   <p class="sub" style="margin-top:-6px">Your Specs (ranks, times and badges) are private. Pick a PIN to open them on your phone.</p>
+   <p class="sub" style="margin-top:-6px">Your Specs (ranks, times and badges) are private. Pick a PIN to open them on your device.</p>
    <div class="f"><label for="i_pin">PIN <small>(4 to 6 numbers)</small></label><input class="fld" id="i_pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" value="${SAFE(D.pin)}"></div>
    <div class="f"><label for="i_pin2">Type it again</label><input class="fld" id="i_pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" value="${SAFE(D.pin2)}"></div>
    ${navBtns('Review')}`);

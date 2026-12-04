@@ -115,7 +115,7 @@ function tileHTML(d, opts = {}) {
     ${d.wonder && !locked ? `<span class="wd" title="Wonder">${ico('<circle cx="9" cy="9" r="3.6"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3M3.3 3.3l2.1 2.1M12.6 12.6l2.1 2.1M3.3 14.7l2.1-2.1M12.6 5.4l2.1-2.1"/>')}</span>` : ''}</button>`;
 }
 
-/* ---------- holo foil: slow idle shimmer, faster and tilt-shifted when the phone moves ---------- */
+/* ---------- holo foil: slow idle shimmer, faster and tilt-shifted when the device moves ---------- */
 const holo = { phase: 0, speed: 0, tilt: 0, last: null, t: performance.now(), asked: false };
 function onTilt(e) {
   if (e.beta == null) return; const g = e.gamma || 0, b = e.beta || 0;
@@ -357,7 +357,7 @@ function hofWelcome() {
   const team = ['EXEC', 'VOLUNTEER'].includes(hof.type);
   const o = openFull(`<div class="hwel"><img src="../assets/flame-white.png" alt=""><small>HOF CLUB</small><h2>${team ? 'You\'re on the team.' : 'You\'re in.'}</h2>
     <p>${team ? 'Your place on the HOF team is official. Your card is right here in the HOF tab.' : 'Your membership is confirmed. Welcome to HOF Run Club.'}</p>
-    <ul><li><b>Your card</b><span>In the HOF tab, any phone you sign in on. Show the QR at every session.</span></li>
+    <ul><li><b>Your card</b><span>In the HOF tab, any device you sign in on. Show the QR at every session.</span></li>
     <li><b>Members' chat</b><span>We're adding you to HOF • Run Club Members on WhatsApp.</span></li>
     <li><b>Strava club</b><span>The link is in your members area. Tap Join and we'll let you in.</span></li>
     ${new Date() < new Date('2027-01-17T00:00:00-04:00') ? '<li><b>First session</b><span>Sunday 17 January 2027, Aranguez Savannah.</span></li>' : ''}</ul>
@@ -813,10 +813,10 @@ const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 
 function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 async function mySub() { try { const r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); } catch (e) { return null; } }
 async function enablePush() {
-  if (isIOS && !standalone()) throw new Error('On iPhone, first add Escapaid to your Home Screen (Share → Add to Home Screen), open it from there, then turn notifications on.');
-  if (!pushOK()) throw new Error('This browser can\'t show notifications. Try Chrome on Android or the Home Screen app on iPhone.');
+  if (isIOS && !standalone()) throw new Error('On iPhone and iPad, first add Escapaid to your Home Screen (Share → Add to Home Screen), open it from there, then turn notifications on.');
+  if (!pushOK()) throw new Error('This browser can\'t show notifications. Try Chrome, Edge or Firefox, or the Home Screen app on iPhone and iPad.');
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Escapaid in your phone\'s settings, then try again.');
+  if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Escapaid in ' + (isIOS ? 'Settings → Notifications → Escapaid' : 'your browser\'s site settings') + ', then try again.');
   const r = await fetch(PUSH_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'key' }) });
   const { key } = await r.json(); if (!key) throw new Error('Notifications switch on soon.');
   const reg = await navigator.serviceWorker.ready;
@@ -832,10 +832,10 @@ async function renderPushPanel(el) {
   const sub = await mySub(), on = !!sub && Notification.permission === 'granted';
   let row = null; if (on) { const r = await sb.from('push_subs').select('esc,hof').eq('endpoint', sub.endpoint).maybeSingle(); row = r.data; }
   el.innerHTML = `<div class="panel push-p"><div class="row sp"><b>Notifications</b>${on && row ? '<span class="chip active">ON</span>' : ''}</div>
-    ${on && row ? `<p class="muted" style="margin:6px 0 10px">On this phone. Choose what you get:</p>
+    ${on && row ? `<p class="muted" style="margin:6px 0 10px">On this device. Choose what you get:</p>
       <label class="chk"><input type="checkbox" id="pEsc" ${row.esc ? 'checked' : ''}><span>Escapaid: bookings, check-ins, packs, trades, hike reminders</span></label>
       <label class="chk"><input type="checkbox" id="pHof" ${row.hof ? 'checked' : ''}><span>HOF: membership, dues and club updates</span></label>`
-    : `<p class="muted" style="margin:6px 0 12px">Get a heads-up when you're confirmed, when packs land, when a trade goes through and before every hike.${isIOS && !standalone() ? ' On iPhone, add Escapaid to your Home Screen first.' : ''}</p><button class="btn go" id="pOn" style="width:100%">Turn on notifications</button>`}<div class="err" id="pErr"></div></div>`;
+    : `<p class="muted" style="margin:6px 0 12px">Get a heads-up when you're confirmed, when packs land, when a trade goes through and before every hike.${isIOS && !standalone() ? ' On iPhone and iPad, add Escapaid to your Home Screen first.' : ''}</p><button class="btn go" id="pOn" style="width:100%">Turn on notifications</button>`}<div class="err" id="pErr"></div></div>`;
   if ($('pOn')) $('pOn').onclick = async () => { $('pOn').disabled = true; try { await enablePush(); toast('Notifications are on'); renderPushPanel(el); } catch (e) { $('pErr').textContent = e.message; $('pOn').disabled = false; } };
   const upd = async () => { await sb.from('push_subs').update({ esc: $('pEsc').checked, hof: $('pHof').checked }).eq('endpoint', sub.endpoint); toast('Saved'); };
   if ($('pEsc')) { $('pEsc').onchange = upd; $('pHof').onchange = upd; }
@@ -986,7 +986,7 @@ function renderMe() {
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
     <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
     <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>
-  <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
+  <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
   <div class="panel"><ul class="list">
     ${isStaff ? '<li><button data-go="staff">Staff check-in <span>›</span></button></li>' : ''}
     ${installed() ? '' : '<li><button data-install>Download the app <span>›</span></button></li>'}
@@ -1060,7 +1060,7 @@ async function sendReset(email, out) {
   if (!/^\S+@\S+\.\S+$/.test(email || '')) { out.textContent = 'Enter your email above first.'; return; }
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
   out.className = error ? 'err' : 'res ok';
-  out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this phone.';
+  out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this device.';
 }
 function shrink(file, max) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo')), 'image/jpeg', .85); }; im.onerror = () => rej(new Error('Could not read that photo')); im.src = URL.createObjectURL(file); }); }
 
@@ -1331,15 +1331,18 @@ let deferredInstall = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installed() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (profile) renderAll(); });
-window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Escapaid is on your home screen'); if (profile) renderAll(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Escapaid is installed'); if (profile) renderAll(); });
 async function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null; if (r.outcome === 'accepted') closeSheet(); else installSheet(); return; }
   installSheet();
 }
 function installSheet(afterSignup) {
+  const ua = navigator.userAgent, mobile = /android|mobi/i.test(ua), macSafari = !isIOS && /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|crios|edg|firefox/i.test(ua);
   const steps = isIOS
     ? '<ol class="facts"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with the arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>'
-    : '<ol class="facts"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>';
+    : macSafari ? '<ol class="facts"><li>Open this page in <b>Safari</b>.</li><li>In the menu bar, choose <b>File</b>, then <b>Add to Dock</b>.</li><li>Click <b>Add</b>.</li></ol>'
+    : mobile ? '<ol class="facts"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>'
+    : '<ol class="facts"><li>Open this page in <b>Chrome</b> or <b>Edge</b>.</li><li>Click the <b>install</b> icon at the right end of the address bar (or the <b>⋮</b> menu, then <b>Install</b>).</li><li>Click <b>Install</b>.</li></ol>';
   openSheet(`<div style="text-align:center"><svg viewBox="23 17 1957 707" style="width:120px;color:var(--ink)" aria-hidden="true"><use href="#escMark"/></svg></div>
     <h2>${afterSignup ? 'You’re in. Get the app.' : 'Get the Escapaid app'}</h2>
     <p class="muted">Keep your Pass, Trail Card and Wild Cards one tap away. It opens full screen, loads faster and works with a weak signal on the trail.</p>
@@ -1350,7 +1353,7 @@ function installSheet(afterSignup) {
 }
 function installBanner() {
   if (installed()) return '';
-  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass on your home screen, ready at check-in.</span></div><button class="btn go" data-install>Download</button></div>`;
+  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass one tap away, ready at check-in.</span></div><button class="btn go" data-install>Download</button></div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-install]')) installApp(); });
 boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });

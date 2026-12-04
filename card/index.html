@@ -113,9 +113,9 @@
     <div class="panel"><h3>History</h3><div id="chart"></div></div>
     <details class="panel coll" id="heatP"><summary><h3>Heat</h3><span class="sm" id="heatSm"></span></summary><div id="heatBody"></div></details>
     <details class="panel coll" id="rankHow"><summary><h3>How ranks work</h3><span class="sm">Your time standards</span></summary><div id="rankBody"></div></details>
-    <details class="panel coll"><summary><h3>All badges</h3><span class="sm" id="badgeCount"></span></summary><div id="badges"></div><p class="hint">Badges come only from real logged data: sign-ins, benchmarks and official results. Body badges come from the weights you log on this phone, stay private, and only show on a share image when Weight is on.</p></details>
-    <div class="panel priv"><div class="k">Background <small>Add your own photo behind your Specs and share image. It stays on this phone.</small></div><button class="ghostbtn" id="bgBtn">Add photo</button><input type="file" id="bgFile" accept="image/*" hidden></div>
-    <div class="panel priv"><div class="k">Weight <span class="mont" id="wtNow" style="font-weight:800;color:#fff;margin-left:6px"></span><small>Private and kept only on this phone. It only shows on a share image if you turn it on.</small>
+    <details class="panel coll"><summary><h3>All badges</h3><span class="sm" id="badgeCount"></span></summary><div id="badges"></div><p class="hint">Badges come only from real logged data: sign-ins, benchmarks and official results. Body badges come from the weights you log on this device, stay private, and only show on a share image when Weight is on.</p></details>
+    <div class="panel priv"><div class="k">Background <small>Add your own photo behind your Specs and share image. It stays on this device.</small></div><button class="ghostbtn" id="bgBtn">Add photo</button><input type="file" id="bgFile" accept="image/*" hidden></div>
+    <div class="panel priv"><div class="k">Weight <span class="mont" id="wtNow" style="font-weight:800;color:#fff;margin-left:6px"></span><small>Private and kept only on this device. It only shows on a share image if you turn it on.</small>
       <div class="wtrow"><input class="fld" id="wtIn" inputmode="decimal" placeholder="kg" aria-label="Weight"><div class="togs" id="wtU" style="margin:0"><button class="tog on" data-u="kg">kg</button><button class="tog" data-u="lbs">lbs</button></div><button class="ghostbtn" id="wtSave">Save</button></div></div></div>
     <div><button class="btn" id="shareBtn">Share my specs</button>
       <div class="share" id="share">
@@ -129,7 +129,7 @@
         <p class="note" id="shNote" style="margin-top:10px">Weight is off unless you turn it on.</p>
       </div></div>
     <div class="panel" id="teamP" hidden></div>
-    <div style="text-align:center"><button class="ghostbtn" id="lockBtn">Lock Specs on this phone</button></div>
+    <div style="text-align:center"><button class="ghostbtn" id="lockBtn">Lock Specs on this device</button></div>
     <div style="text-align:center"><button class="ghostbtn" id="instBtn" hidden>Install the HOF app</button></div>
     <div class="foot2">Specs update on the 3rd of each month<br>Heart of Fire · Powered by Escapaid</div>
   </section>
@@ -137,7 +137,7 @@
 <script src="../assets/hof.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
-// Installed app opens without ?id: reopen this phone's own card
+// Installed app opens without ?id: reopen this device's own card
 (function () { try { if (!new URLSearchParams(location.search).get('id')) { var me = localStorage.getItem('hofme'); if (me) location.replace(location.pathname + '?id=' + encodeURIComponent(me) + location.hash); } } catch (e) {} })();
 const ID = new URLSearchParams(location.search).get('id') || '';
 let CARD = null, SP = null, LAD_SEL = null, TAB = 'card';
@@ -312,7 +312,7 @@ function texBands(lk) {
   out.push(`<div class="sx-band" style="top:${F}%;height:${100 - F}%"><div class="sx-pat" style="top:${-F / (100 - F) * 100}%;height:${100 / (100 - F) * 100}%"></div></div>`);
   return out.join('');
 }
-// Weight badges. Worked out on this phone from the weights the member logs here, so they stay private like the weight itself.
+// Weight badges. Worked out on this device from the weights the member logs here, so they stay private like the weight itself.
 const WTB = ['wt_track', 'wt_2', 'wt_5', 'wt_10'];
 Object.assign(ICON, {
   wt_track: `<rect x="4" y="5" width="26" height="25" rx="6" fill="none" stroke="#C9CED6" stroke-width="3"/><path d="M11 14a6 6 0 0 1 12 0" fill="none" stroke="#C9CED6" stroke-width="2.5"/><path d="M17 14l3-4" stroke="#E8382A" stroke-width="2.5" stroke-linecap="round"/><path d="M10 23h14" stroke="#C9CED6" stroke-width="2.5" stroke-linecap="round"/>`,
@@ -331,7 +331,7 @@ function wtEarned() {
   w.slice(1).forEach(([d, kg]) => { const pc = (st - kg) / st * 100; [[2, 'wt_2'], [5, 'wt_5'], [10, 'wt_10']].forEach(([t, k]) => { if (pc >= t && !out[k]) out[k] = d; }); });
   return out;
 }
-// The photo keeps its own colours. Members can move and zoom it; the position is kept on this phone.
+// The photo keeps its own colours. Members can move and zoom it; the position is kept on this device.
 let ADJ = false, DRAG = null, POS = { x: .5, y: .22, z: 1 }; try { POS = Object.assign(POS, JSON.parse(store(posKey) || '{}')); } catch (e) {}
 function placePhoto() {
   const box = $('sxBg'), im = box && box.querySelector('img'); if (!im || !im.naturalWidth) return;
@@ -413,7 +413,7 @@ function findCard() {
   g.innerHTML = `<h2>Find your card</h2><p>Already a HOF member? Enter the email you joined with and we'll send your card link to it.</p>
   <input id="fEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="font:500 16px Barlow,Arial,sans-serif;background:#000;border:1px solid #3a3a3a;border-radius:12px;color:#fff;padding:14px;width:100%;box-sizing:border-box">
   <div class="err" id="ferr2"></div><button class="btn" id="fSend">Email my card link</button>
-  <p style="font-size:12px;color:var(--mute)">Open the link on this phone and your card will stay here.</p>
+  <p style="font-size:12px;color:var(--mute)">Open the link on this device and your card will stay here.</p>
   <p style="margin-top:10px">New to HOF?</p><a class="btn" href="join.html" style="background:none;color:#fff;border:1px solid #fff;box-shadow:none;text-decoration:none;box-sizing:border-box">Join HOF</a>`;
   $('fSend').onclick = () => {
     const em = $('fEmail').value.trim();

@@ -604,8 +604,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 /* HOF welcome */
 .full-hof{background:radial-gradient(ellipse 120% 60% at 50% 0%,#6E080B55,transparent 60%),#0A0A0A;color:#F2F2F2}
 .full-hof .full-x{background:#141416;border-color:#2a2b30;color:#F2F2F2}
-.hwel{text-align:center;padding:20px 4px;font-family:Montserrat,Inter,sans-serif}
-.hwel img{height:64px;animation:hofsoft 2.4s ease-in-out infinite}
+.hwel{clear:both;text-align:center;padding:4px 4px 20px;font-family:Montserrat,Inter,sans-serif}
+.hwel img{display:block;margin:0 auto;height:64px;animation:hofsoft 2.4s ease-in-out infinite}
 .hwel small{display:block;margin-top:14px;font:600 12px Saira,Inter;letter-spacing:.3em;color:#E10600}
 .hwel h2{font:900 42px/1.05 Montserrat,Inter;margin:8px 0 10px;color:#fff}
 .hwel>p{color:#BDBDBD;margin:0 auto 18px;max-width:34ch}
