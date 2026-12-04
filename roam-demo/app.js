@@ -328,7 +328,7 @@ function renderHof() {
       <div class="hof-fl" id="hofFl">${hofLoad('Opening your card')}</div><iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
       <div class="hofp hof-mem" id="hofLinks"></div>`;
     fitFrame($('hofF')); $('hofRef').onclick = () => { $('hofF').src = $('hofF').src; };
-    renderHofLinks(); return;
+    renderHofLinks(); hofWelcome(); return;
   }
   v.innerHTML = `<div class="hofp"><div class="hof-grid"></div>
     <div class="hof-lock"><img src="../assets/flame-white.png" alt=""><span>BE<br>THE<br>PROOF.</span></div>
@@ -349,6 +349,20 @@ function renderHof() {
   if (INTAKE1_CLOSED()) $('hofJoin').textContent = 'JOIN THE NEXT INTAKE';
   $('hofHave').onclick = () => { hof.mode = 'link'; renderLinkBox(); };
   if (hof.mode === 'link') renderLinkBox();
+}
+function hofWelcome() {
+  const k = 'hofwel_' + hof.id; let seen = false; try { seen = localStorage.getItem(k); } catch (e) {}
+  if (seen || hof.status !== 'ACTIVE') { if (!hof.status) setTimeout(() => view === 'hof' && hof.status === 'ACTIVE' && hofWelcome(), 2000); return; }
+  try { localStorage.setItem(k, '1'); } catch (e) {}
+  const team = ['EXEC', 'VOLUNTEER'].includes(hof.type);
+  const o = openFull(`<div class="hwel"><img src="../assets/flame-white.png" alt=""><small>HOF CLUB</small><h2>${team ? 'You\'re on the team.' : 'You\'re in.'}</h2>
+    <p>${team ? 'Your place on the HOF team is official. Your card is right here in the HOF tab.' : 'Your membership is confirmed. Welcome to HOF Run Club.'}</p>
+    <ul><li><b>Your card</b><span>In the HOF tab, any phone you sign in on. Show the QR at every session.</span></li>
+    <li><b>Members' chat</b><span>We're adding you to HOF • Run Club Members on WhatsApp.</span></li>
+    <li><b>Strava club</b><span>The link is in your members area. Tap Join and we'll let you in.</span></li>
+    ${new Date() < new Date('2027-01-17T00:00:00-04:00') ? '<li><b>First session</b><span>Sunday 17 January 2027, Aranguez Savannah.</span></li>' : ''}</ul>
+    <div class="hwel-s">Believe. Begin. <em>Burn.</em> Become.</div><button class="hof-pill" id="hwGo">OPEN MY CARD</button></div>`, 'hof');
+  o.querySelector('#hwGo').onclick = () => o.querySelector('.full-x').click();
 }
 function renderLinkBox() {
   const b = $('hofLinkBox'); if (!b) return;
@@ -1084,7 +1098,7 @@ async function renderRegistry(el, keep) {
       <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
       ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
       <div class="row" style="margin-top:10px">${rcpt(m.proof)}${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
-    B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next); }));
+    B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next, r.welcome); }));
   } else if (reg.sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
       <div class="muted">${esc(x.paidFor)}${x.expected ? ' · expected TT$' + esc(x.expected) : ''}${x.submitted ? ' · ' + x.submitted : ''}</div>
@@ -1094,7 +1108,7 @@ async function renderRegistry(el, keep) {
     B.innerHTML = d.tops.length ? d.tops.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.num)}</span></div>
       <div class="muted">${esc(x.role)} · ${esc(x.style)} ${esc(x.size)}${x.due ? ' · TT$' + esc(x.due) : ''}</div>
       <div class="row" style="margin-top:10px">${rcpt(x.proof)}${founder ? `<button class="btn go sm" data-tp="${x.row}">Mark paid</button>` : '<span class="hint">Njanu confirms payment</span>'}</div></div>`).join('') : empty('No unpaid staff tops.');
-    B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); toast(r.message); renderRegistry(el); }));
+    B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); await renderRegistry(el); alertNext(r.message, r.welcome); }));
   } else if (reg.sec === 'bookings') {
     const evs = (await sb.from('events').select('id,name,date').order('date')).data || [];
     if (!reg.ev) { const t = new Date().toISOString().slice(0, 10); reg.ev = (evs.find(e => e.date >= t) || evs[evs.length - 1] || {}).id || ''; }
@@ -1154,7 +1168,11 @@ async function renderRegistry(el, keep) {
   }
   B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
 }
-function alertNext(t) { if (!t) return; const p = document.createElement('div'); p.className = 'panel reg-next'; p.innerHTML = `<b>Next step</b><p>${esc(t)}</p><button class="link">Got it</button>`; p.querySelector('button').onclick = () => p.remove(); const b = $('stBody'); if (b) b.prepend(p); }
+function alertNext(t, wel) { if (!t && !wel) return; const p = document.createElement('div'); p.className = 'panel reg-next';
+  const wa = wel && wel.wa ? `https://wa.me/${wel.wa}?text=${encodeURIComponent(wel.text)}` : '';
+  p.innerHTML = `<b>Next step</b><p>${esc(t || '')}</p>${wel ? `<div class="row" style="flex-wrap:wrap;gap:8px">${wa ? `<a class="btn go sm" href="${wa}" target="_blank" rel="noopener">Send ${esc(wel.first || '')} the welcome on WhatsApp</a>` : ''}<button class="btn sm" id="welCopy">Copy welcome</button></div>${wel.emailed ? '<p class="hint">The welcome email has already gone out.</p>' : '<p class="hint">No email on file, so only WhatsApp this time.</p>'}` : ''}<button class="link">Done</button>`;
+  p.querySelector('button.link').onclick = () => p.remove(); const b = $('stBody'); if (b) b.prepend(p);
+  if (wel && p.querySelector('#welCopy')) p.querySelector('#welCopy').onclick = () => copyTxt(wel.text); }
 const ROLE = { founder: 'Founder', admin: 'Admin access', scanner: 'Scanner access' };
 async function loadTeam() {
   const { data, error } = await sb.rpc('staff_team'); const ul = $('tmList'); if (!ul) return;

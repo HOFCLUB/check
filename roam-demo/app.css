@@ -601,3 +601,15 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 .hof-frame{opacity:0;transition:opacity .35s}.hof-frame.ready{opacity:1}
 .hof-fl{min-height:200px}
 @media (prefers-reduced-motion:reduce){.hld img{animation:none;opacity:.8}}
+/* HOF welcome */
+.full-hof{background:radial-gradient(ellipse 120% 60% at 50% 0%,#6E080B55,transparent 60%),#0A0A0A;color:#F2F2F2}
+.full-hof .full-x{background:#141416;border-color:#2a2b30;color:#F2F2F2}
+.hwel{text-align:center;padding:20px 4px;font-family:Montserrat,Inter,sans-serif}
+.hwel img{height:64px;animation:hofsoft 2.4s ease-in-out infinite}
+.hwel small{display:block;margin-top:14px;font:600 12px Saira,Inter;letter-spacing:.3em;color:#E10600}
+.hwel h2{font:900 42px/1.05 Montserrat,Inter;margin:8px 0 10px;color:#fff}
+.hwel>p{color:#BDBDBD;margin:0 auto 18px;max-width:34ch}
+.hwel ul{list-style:none;margin:0 0 20px;padding:0;text-align:left;border:1px solid #2a2b30;border-radius:16px;overflow:hidden}
+.hwel li{padding:14px 16px;border-top:1px solid #1f2024}.hwel li:first-child{border-top:0}.hwel li b{display:block;color:#fff;font-size:15px}.hwel li span{color:#9a9ea6;font-size:14px}
+.hwel-s{font-weight:800;font-size:18px;margin-bottom:18px;color:#fff}.hwel-s em{color:#E10600;font-style:italic}
+.hwel .hof-pill{width:100%;padding:15px}
