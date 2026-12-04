@@ -15,7 +15,8 @@ const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'
 const TARGET = 30;
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 
-let staffRole = '';
+let staffRole = '', staffTitle = '', staffSub = 'checkin';
+const TITLES = ['Volunteer', 'Founder & Director', 'Operations Lead', 'Volunteer & Race Day Lead', 'Community & Membership Lead', 'Community & Membership Assistant', 'Admin & Systems Lead', 'Content Lead', 'Brand & Apparel Lead', 'Tech Lead', 'Stride Guide', 'Hike Guide', 'First Aider'];
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
 /* ---------- small helpers ---------- */
@@ -252,7 +253,7 @@ function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
-  box.innerHTML = EscCal.html(calY, calM, calEvents, info);
+  box.innerHTML = EscCal.html(calY, calM, calEvents, info) + `<div class="soc-links" style="margin-top:14px">${formBtn('event')}</div>`;
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
@@ -274,7 +275,7 @@ async function hofCall(action, data) {
 async function loadHofLink() {
   const { data, error } = await sb.from('hof_links').select('member_id').eq('user_id', user.id).maybeSingle();
   hof.noTable = !!error; hof.id = data ? data.member_id : null; hof.loaded = true;
-  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); if (view === 'hof') renderHofLinks(); }).catch(() => {});
+  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); }).catch(() => {});
 }
 async function saveHofLink(id) {
   const { error } = await sb.from('hof_links').upsert({ user_id: user.id, member_id: id });
@@ -319,7 +320,8 @@ function renderHof() {
     <div class="hof-soon"><div><span>01</span><b>Sessions</b><small>The members' calendar, live.</small></div>
       <div><span>02</span><b>Club updates</b><small>Announcements from the club, first.</small></div></div>
     <div class="hof-foot">EVERY SESSION COUNTS · TRINIDAD &amp; TOBAGO</div></div>`;
-  $('hofJoin').onclick = () => { hof.mode = 'join'; renderHof(); window.scrollTo(0, 0); };
+  $('hofJoin').onclick = () => { if (INTAKE1_CLOSED()) return window.open(FORMS.intake.url, '_blank', 'noopener'); hof.mode = 'join'; renderHof(); window.scrollTo(0, 0); };
+  if (INTAKE1_CLOSED()) $('hofJoin').textContent = 'JOIN THE NEXT INTAKE';
   $('hofHave').onclick = () => { hof.mode = 'link'; renderLinkBox(); };
   if (hof.mode === 'link') renderLinkBox();
 }
@@ -344,6 +346,7 @@ function renderHofLinks() {
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
+    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : ''}${formBtn('event', 1)}</div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
@@ -556,32 +559,120 @@ async function renderStaff() {
   if (!isStaff) return setView('roam');
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
-  $('v-staff').innerHTML = `<h2>Staff check-in</h2>
-  <div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
-    <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
-    <div id="stArea"></div><div id="stWho"></div></div>
-  ${['founder', 'admin'].includes(staffRole) ? `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
-    <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins can also add and remove staff.</p>
+  const lead = ['founder', 'admin'].includes(staffRole);
+  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['team', 'Team']] : []), ['forms', 'Forms']];
+  if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
+  $('v-staff').innerHTML = `<div class="row sp" style="align-items:baseline"><h2>Staff</h2>${staffTitle ? `<span class="pill">${esc(staffTitle)}</span>` : ''}</div>
+  <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
+  <div id="stBody"></div><button class="link" data-go="me">Back to Me</button>`;
+  $('stSeg').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stopScan(); staffSub = b.dataset.st; renderStaff(); });
+  $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
+  const body = $('stBody');
+  if (staffSub === 'registry') return renderRegistry(body);
+  if (staffSub === 'forms') return renderStaffForms(body);
+  if (staffSub === 'team') {
+    body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
+    <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins (execs) can also use the Registry and add scanners.</p>
     <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
-    <div class="row" style="margin-top:10px">${staffRole === 'founder' ? '<select id="tmR" style="flex:1"><option value="scanner">Scanner</option><option value="admin">Admin</option></select>' : ''}<button class="btn go" id="tmAdd" style="flex:1">Add to staff</button></div>
-    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li class="hint">Loading…</li></ul></div>` : ''}
-  <button class="link" data-go="me">Back to Me</button>`;
-  if ($('stTeam')) { $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR') ? $('tmR').value : 'scanner'); loadTeam(); }
+    <label class="f" for="tmT">Title</label><select id="tmT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>
+    <div class="row" style="margin-top:10px">${staffRole === 'founder' ? '<select id="tmR" style="flex:1"><option value="scanner">Scanner</option><option value="admin">Admin (exec)</option></select>' : ''}<button class="btn go" id="tmAdd" style="flex:1">Add to staff</button></div>
+    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li class="hint">Loading…</li></ul></div>`;
+    $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR') ? $('tmR').value : 'scanner', $('tmT').value); loadTeam(); return;
+  }
+  body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
+    <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
+    <div id="stArea"></div><div id="stWho"></div></div>`;
   $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
   $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
-  $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
   showWho();
 }
-const ROLE = { founder: 'Founder', admin: 'Admin', scanner: 'Scanner' };
+/* ---------- Forms (JotForm for now; built in later) ---------- */
+const FORMS = {
+  event: { url: 'https://form.jotform.com/263167213458055', t: 'Escapaid event booking', d: 'Book a place on a hike, outing or event.' },
+  member: { url: 'https://form.jotform.com/hofclubofficial/runclubmembership', t: 'HOF Run Club membership', d: 'The full membership form.' },
+  dues: { url: 'https://form.jotform.com/262917889783885', t: 'HOF Run Club dues', d: 'Pay monthly or annual dues with your receipt.' },
+  tops: { url: 'https://form.jotform.com/262867041644057', t: 'Staff top order', d: 'Volunteers and execs: order your staff top.' },
+  intake: { url: 'https://form.jotform.com/262917938640872', t: 'HOF next intake', d: 'Join the list for the next HOF intake.' }
+};
+const formBtn = (k, dark) => `<a class="${dark ? 'hof-link' : 'soc-l fm'}" href="${FORMS[k].url}" target="_blank" rel="noopener"><span><b>${FORMS[k].t}</b><small>${FORMS[k].d}</small></span><i>›</i></a>`;
+const INTAKE1_CLOSED = () => new Date() >= new Date('2027-01-04T00:00:00-04:00');
+function renderStaffForms(el) {
+  el.innerHTML = `<p class="muted" style="margin-top:0">Every form in one place. They open in JotForm for now and fill the Register as before.</p>
+  <div class="soc-links">${['event', 'member', 'dues', 'tops', 'intake'].map(k => formBtn(k)).join('')}</div>
+  <p class="hint">Volunteer interest form: coming soon.</p>`;
+}
+
+/* ---------- Registry (the HOF Register, run from the app) ---------- */
+let reg = { sec: 'pending', data: null, q: '', st: '' };
+async function regCall(action, data) {
+  const { data: { session } } = await sb.auth.getSession();
+  return hofCall(action, Object.assign({ token: session && session.access_token }, data || {}));
+}
+const twoTap = (b, label, fn) => { let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); return; } b.disabled = true; try { await fn(); } catch (e) { toast(e.message); b.disabled = false; } }; };
+const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) {} };
+async function renderRegistry(el, keep) {
+  if (!keep || !reg.data) {
+    el.innerHTML = '<div class="panel"><p class="muted" style="margin:0">Loading the Register…</p></div>';
+    try { reg.data = await regCall('regOverview'); }
+    catch (e) { el.innerHTML = `<div class="panel"><p style="margin:0">${/Unknown request/.test(e.message) ? 'The Registry needs the latest HOF script. Ask Njanu to deploy the new version.' : esc(e.message)}</p></div>`; return; }
+  }
+  const d = reg.data, founder = d.me.role === 'founder';
+  const n = { pending: d.pending.length, dues: d.dues.length, tops: d.tops.length, alerts: d.alerts.length };
+  const secs = [['pending', 'Sign-ups'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['alerts', 'Alerts'], ['members', 'Members']];
+  el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
+    <div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${reg.sec === k ? 'on' : ''}">${l}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</div><div id="regBody"></div>`;
+  $('regRe').onclick = () => renderRegistry(el);
+  el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.sec = b.dataset.s; renderRegistry(el, true); });
+  const B = $('regBody'), empty = t => `<div class="panel"><p class="muted" style="margin:0">${t}</p></div>`;
+  const rcpt = u => u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">View receipt</a>` : '<span class="hint">No receipt attached</span>';
+  if (reg.sec === 'pending') {
+    B.innerHTML = d.pending.length ? d.pending.map(m => `<div class="panel reg-card"><div class="row sp"><b>${esc(m.name)}</b><span class="chip pend">PENDING</span></div>
+      <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
+      <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
+      ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
+      <div class="row" style="margin-top:10px">${rcpt(m.proof)}${founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
+    B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next); }));
+  } else if (reg.sec === 'dues') {
+    B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
+      <div class="muted">${esc(x.paidFor)}${x.expected ? ' · expected TT$' + esc(x.expected) : ''}${x.submitted ? ' · ' + x.submitted : ''}</div>
+      <div class="row" style="margin-top:10px">${rcpt(x.proof)}<button class="btn go sm" data-dv="${x.row}">Verify</button></div></div>`).join('') : empty('No dues payments waiting.');
+    B.querySelectorAll('[data-dv]').forEach(b => twoTap(b, 'Receipt matches? Tap again', async () => { const r = await regCall('regDuesVerify', { row: b.dataset.dv }); toast(r.message); renderRegistry(el); }));
+  } else if (reg.sec === 'tops') {
+    B.innerHTML = d.tops.length ? d.tops.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.num)}</span></div>
+      <div class="muted">${esc(x.role)} · ${esc(x.style)} ${esc(x.size)}${x.due ? ' · TT$' + esc(x.due) : ''}</div>
+      <div class="row" style="margin-top:10px">${rcpt(x.proof)}${founder ? `<button class="btn go sm" data-tp="${x.row}">Mark paid</button>` : '<span class="hint">Njanu confirms payment</span>'}</div></div>`).join('') : empty('No unpaid staff tops.');
+    B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); toast(r.message); renderRegistry(el); }));
+  } else if (reg.sec === 'alerts') {
+    B.innerHTML = d.alerts.length ? d.alerts.map(a => `<div class="panel reg-card"><div class="row sp"><b>${esc(a.title)}</b><span class="muted">${a.when}</span></div>
+      ${a.who ? `<div class="muted">For: ${esc(a.who)}</div>` : ''}<p style="white-space:pre-line;margin:8px 0 0">${esc(a.body)}</p>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-ad="${a.row}">Mark done</button></div></div>`).join('') : empty('No open alerts.');
+    B.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; try { await regCall('regAlertDone', { row: b.dataset.ad }); renderRegistry(el); } catch (e) { toast(e.message); b.disabled = false; } });
+  } else {
+    B.innerHTML = `<div class="panel"><div class="row"><input type="search" id="rmQ" placeholder="Name, number, WhatsApp or email" value="${esc(reg.q)}" style="flex:2">
+      <select id="rmS" style="flex:1"><option value="">All</option><option>ACTIVE</option><option>PENDING</option><option>INACTIVE</option></select></div><div id="rmL"><p class="hint">Search or pick a status.</p></div></div>`;
+    $('rmS').value = reg.st;
+    let tq; const run = async () => { reg.q = $('rmQ').value; reg.st = $('rmS').value; $('rmL').innerHTML = '<p class="hint">Searching…</p>';
+      try { const r = await regCall('regMembers', { q: reg.q, status: reg.st }); $('rmL').innerHTML = r.members.length ? r.members.map(m => `<details class="reg-m"><summary><span><b>${esc(m.name)}</b><small>${esc(m.num)} · ${esc(m.role || m.type)}${m.founding ? ' · Founding ' + esc(m.founding) : ''}</small></span><span class="chip ${m.status.toLowerCase()}">${m.status}</span></summary>
+        <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}${m.paidThrough ? `<span>Paid through ${esc(m.paidThrough)}</span>` : ''}${m.top ? `<span>${esc(m.top)} ${esc(m.size)}</span>` : ''}</div>
+        ${founder ? `<div class="row" style="margin-top:8px">${m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div>` : ''}</details>`).join('') : '<p class="hint">No one found.</p>';
+        $('rmL').querySelectorAll('[data-ra]').forEach(b => twoTap(b, b.dataset.ra === 'deactivate' ? 'Tap again to set INACTIVE' : 'Tap again to reactivate', async () => { const r = await regCall('regAct', { act: b.dataset.ra, id: b.dataset.id }); toast(r.member.name + ' is ' + r.member.status); alertNext(r.next); run(); }));
+        $('rmL').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+      } catch (e) { $('rmL').innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
+    $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run; if (reg.q || reg.st) run();
+  }
+  B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+}
+function alertNext(t) { if (!t) return; const p = document.createElement('div'); p.className = 'panel reg-next'; p.innerHTML = `<b>Next step</b><p>${esc(t)}</p><button class="link">Got it</button>`; p.querySelector('button').onclick = () => p.remove(); const b = $('stBody'); if (b) b.prepend(p); }
+const ROLE = { founder: 'Founder', admin: 'Admin access', scanner: 'Scanner access' };
 async function loadTeam() {
   const { data, error } = await sb.rpc('staff_team'); const ul = $('tmList'); if (!ul) return;
   if (error) { ul.innerHTML = `<li class="hint">${/staff_team/.test(error.message) ? 'Run patch-2.sql in Supabase to turn this on.' : esc(friendly(error))}</li>`; return; }
-  ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<button class="link" data-rm="${esc(t.handle)}">Remove</button>`}</li>`).join('');
+  ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${esc(t.title || '')}${t.title ? ' · ' : ''}${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<button class="link" data-rm="${esc(t.handle)}">Remove</button>`}</li>`).join('');
   ul.querySelectorAll('[data-rm]').forEach(b => { let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Tap again to remove'; return; } setRole(b.dataset.rm, 'none'); }; });
 }
-async function setRole(h, r) {
+async function setRole(h, r, title) {
   $('tmErr').textContent = ''; h = String(h || '').trim().replace(/^@/, ''); if (!h) return $('tmErr').textContent = 'Type their username first.';
-  const { data, error } = await sb.rpc('staff_set', { p_handle: h, p_role: r });
+  const { data, error } = await sb.rpc('staff_set', r === 'none' ? { p_handle: h, p_role: r } : { p_handle: h, p_role: r, p_title: title || '' });
   if (error) return $('tmErr').textContent = error.message.replace(/^.*?: /, '');
   toast(data === 'removed' ? `@${h} removed from staff` : `@${h} is now ${ROLE[data] || data}`); $('tmU').value = ''; loadTeam();
 }
@@ -671,7 +762,7 @@ async function boot() {
   if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
   if (!p) return show('s-onboard');
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
-  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; loadHofLink().catch(() => {});
+  let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('id,seq,name,date').order('date').then(r => { calEvents = r.data || []; })]); renderAll(); setView(view);
 }
