@@ -501,13 +501,15 @@ const PLACES = [
   { seq: 0, name: 'Mount Tabor', area: 'Northern Range, Trinidad', date: '', lon: -61.36, lat: 10.70, la: 'middle', lx: 0, ly: 26, mission: 'Coming later.' },
   { seq: 0, name: 'Toco Coast Trek', area: 'Rio Seco · La Foret · Saline', date: '', lon: -60.97, lat: 10.81, la: 'end', lx: -6, ly: 26, mission: 'Coming later.' }];
 const pst = p => p.seq && stamps.some(s => s.events.seq === p.seq) ? 'done' : (p.seq && p.seq === Math.min(...PLACES.filter(q => q.seq && !stamps.some(s => s.events.seq === q.seq)).map(q => q.seq)) ? 'next' : 'lock');
+let mapLive = false;
+function setMapLive(on) { mapLive = on; $('map').classList.toggle('live', on); }
 let mapReady = false, msvg, gW, gP, zoom, cur = d3.zoomIdentity, homeK = 200, sel = 0, drawPins = null;
 const proj = d3.geoMercator().scale(160).translate([0, 0]), path = d3.geoPath(proj);
 const TRI = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-61.97, 10.0], [-61.97, 10.9], [-60.88, 10.9], [-60.88, 10.0], [-61.97, 10.0]]] } };
 function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box.clientHeight, [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad; if (f === TRI) homeK = k; msvg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k)); }
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(p.mission)}</p>`; }
 async function initMap() {
-  if (mapReady) { setTimeout(() => fitTo(TRI, .92, 0), 0); placeCard(); return; } mapReady = true;
+  if (mapReady) { setMapLive(false); setTimeout(() => fitTo(TRI, .92, 0), 0); placeCard(); return; } mapReady = true;
   const box = $('map'); msvg = d3.select(box).insert('svg', ':first-child'); gW = msvg.append('g'); gP = msvg.append('g');
   try {
     const [w, t] = await Promise.all([fetch('world.json').then(r => r.json()), fetch('tt.json').then(r => r.json())]);
@@ -519,8 +521,12 @@ async function initMap() {
     gP.html(PLACES.map((p, i) => { const [x, y] = cur.apply(proj([p.lon, p.lat])), st = pst(p), c = st === 'done' ? '#ff9900' : st === 'next' ? '#fff' : '#8f8b74', r = show ? (i === sel ? 11 : 9) : 6;
       return `<g data-i="${i}" style="cursor:pointer">${st === 'next' && !RM ? `<circle class="pulse" cx="${x}" cy="${y}" r="8" fill="none" stroke="#fff" stroke-width="2"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${st === 'next' ? '#ff9900' : '#14170A'}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="22" fill="transparent"/>${show ? `<text x="${x + p.lx}" y="${y + p.ly}" text-anchor="${p.la}" font-family="Inter" font-weight="700" font-size="14" fill="#fbf4e2" style="paint-order:stroke;stroke:#14170A;stroke-width:4px">${esc(p.name)}</text>` : ''}</g>`; }).join(''));
     gP.selectAll('g[data-i]').on('click', function () { sel = +this.dataset.i; placeCard(); drawPins(); }); };
-  zoom = d3.zoom().scaleExtent([.5, 2200]).on('zoom', e => { cur = e.transform; gW.attr('transform', cur); drawPins(); });
+  zoom = d3.zoom().scaleExtent([.5, 2200]).filter(e => mapLive && !e.button).on('zoom', e => { cur = e.transform; gW.attr('transform', cur); drawPins(); });
   msvg.call(zoom); fitTo(TRI, .92, 0); placeCard();
+  box.insertAdjacentHTML('beforeend', '<button class="maptap" id="mTap">Tap to explore the map</button>');
+  $('mTap').onclick = () => setMapLive(true); msvg.on('click.live', () => { if (!mapLive) setMapLive(true); });
+  $('mDone').onclick = () => setMapLive(false);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(x => { if (x.intersectionRatio < .35 && mapLive) setMapLive(false); }), { threshold: [.35] }).observe(box);
   $('mHome').onclick = () => fitTo(TRI, .92, 800); $('mWorld').onclick = () => fitTo({ type: 'Sphere' }, .95, 1000);
 }
 
