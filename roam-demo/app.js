@@ -682,7 +682,9 @@ async function loadTeam() {
   ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${esc(t.title || '')}${t.title ? ' · ' : ''}${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<button class="link" data-rm="${esc(t.handle)}">Remove</button>`}</li>`).join('');
   ul.querySelectorAll('[data-rm]').forEach(b => { let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Tap again to remove'; return; } setRole(b.dataset.rm, 'none'); }; });
 }
+const VOL_TITLES = ['Volunteer', 'Stride Guide', 'Hike Guide', 'First Aider'];
 async function setRole(h, r, title) {
+  if (r === 'admin' && VOL_TITLES.includes(title)) return $('tmErr').textContent = 'Volunteers get Scanner access only. Admin is for execs.';
   $('tmErr').textContent = ''; h = String(h || '').trim().replace(/^@/, ''); if (!h) return $('tmErr').textContent = 'Type their username first.';
   const { data, error } = await sb.rpc('staff_set', r === 'none' ? { p_handle: h, p_role: r } : { p_handle: h, p_role: r, p_title: title || '' });
   if (error) return $('tmErr').textContent = error.message.replace(/^.*?: /, '');
