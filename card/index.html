@@ -408,7 +408,24 @@ $('instBtn').onclick = async () => { if (!deferInst) return; deferInst.prompt();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 // ---------- start ----------
-if (!ID) location.replace('join.html');
+function findCard() {
+  $('msg').hidden = true; const g = $('gate'); g.hidden = false;
+  g.innerHTML = `<h2>Find your card</h2><p>Already a HOF member? Enter the email you joined with and we'll send your card link to it.</p>
+  <input id="fEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="font:500 16px Barlow,Arial,sans-serif;background:#000;border:1px solid #3a3a3a;border-radius:12px;color:#fff;padding:14px;width:100%;box-sizing:border-box">
+  <div class="err" id="ferr2"></div><button class="btn" id="fSend">Email my card link</button>
+  <p style="font-size:12px;color:var(--mute)">Open the link on this phone and your card will stay here.</p>
+  <p style="margin-top:10px">New to HOF?</p><a class="btn" href="join.html" style="background:none;color:#fff;border:1px solid #fff;box-shadow:none;text-decoration:none;box-sizing:border-box">Join HOF</a>`;
+  $('fSend').onclick = () => {
+    const em = $('fEmail').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('ferr2').textContent = 'Please enter a valid email.'; return; }
+    $('fSend').disabled = true;
+    hofApi('findCard', { email: em }).then(d => {
+      g.innerHTML = `<h2>Check your email</h2><p>${esc(d.message || '')}</p><p style="font-size:12px;color:var(--mute)">Didn't get it? Check spam. You can ask again in 10 minutes.</p><button class="link" id="fBack">Back</button>`;
+      $('fBack').onclick = findCard;
+    }).catch(e => { $('ferr2').textContent = e.message; $('fSend').disabled = false; });
+  };
+}
+if (!ID) findCard();
 else hofApi('card', { id: ID }).then(d => {
   // Not verified yet: the card stays locked until the team confirms payment
   if (String(d.status).toUpperCase() === 'PENDING' && !new URLSearchParams(location.search).get('card')) { store('hofme', ID); location.replace('join.html?id=' + encodeURIComponent(ID)); return; }

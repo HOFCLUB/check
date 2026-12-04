@@ -15,6 +15,7 @@ const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'
 const TARGET = 30;
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 
+let staffRole = '';
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
 /* ---------- small helpers ---------- */
@@ -478,11 +479,30 @@ async function renderStaff() {
   <div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
     <div id="stArea"></div><div id="stWho"></div></div>
+  ${['founder', 'admin'].includes(staffRole) ? `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
+    <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins can also add and remove staff.</p>
+    <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
+    <div class="row" style="margin-top:10px">${staffRole === 'founder' ? '<select id="tmR" style="flex:1"><option value="scanner">Scanner</option><option value="admin">Admin</option></select>' : ''}<button class="btn go" id="tmAdd" style="flex:1">Add to staff</button></div>
+    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li class="hint">Loading…</li></ul></div>` : ''}
   <button class="link" data-go="me">Back to Me</button>`;
+  if ($('stTeam')) { $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR') ? $('tmR').value : 'scanner'); loadTeam(); }
   $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
   $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
   $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
   showWho();
+}
+const ROLE = { founder: 'Founder', admin: 'Admin', scanner: 'Scanner' };
+async function loadTeam() {
+  const { data, error } = await sb.rpc('staff_team'); const ul = $('tmList'); if (!ul) return;
+  if (error) { ul.innerHTML = `<li class="hint">${/staff_team/.test(error.message) ? 'Run patch-2.sql in Supabase to turn this on.' : esc(friendly(error))}</li>`; return; }
+  ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<button class="link" data-rm="${esc(t.handle)}">Remove</button>`}</li>`).join('');
+  ul.querySelectorAll('[data-rm]').forEach(b => { let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Tap again to remove'; return; } setRole(b.dataset.rm, 'none'); }; });
+}
+async function setRole(h, r) {
+  $('tmErr').textContent = ''; h = String(h || '').trim().replace(/^@/, ''); if (!h) return $('tmErr').textContent = 'Type their username first.';
+  const { data, error } = await sb.rpc('staff_set', { p_handle: h, p_role: r });
+  if (error) return $('tmErr').textContent = error.message.replace(/^.*?: /, '');
+  toast(data === 'removed' ? `@${h} removed from staff` : `@${h} is now ${ROLE[data] || data}`); $('tmU').value = ''; loadTeam();
 }
 let sq = 0;
 async function searchPeople() {
@@ -570,7 +590,7 @@ async function boot() {
   if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
   if (!p) return show('s-onboard');
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
-  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data;
+  const st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : '';
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('id,seq,name,date').order('date').then(r => { calEvents = r.data || []; })]); renderAll(); setView(view);
 }
