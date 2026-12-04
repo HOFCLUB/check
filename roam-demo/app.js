@@ -260,7 +260,7 @@ function renderCal(animate) {
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book this hike</button>' : ''}`);
+      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
@@ -574,99 +574,130 @@ async function openTrade(tab, focusDesign) {
 }
 /* ---------- Booking (in the app; the JotForm stays as the backup) ---------- */
 let bankCfg = null;
+const KINDS = { hike: 'Hike', outing: 'Outing', race: 'Race day', challenge: 'Challenge day', run: 'Group run', social: 'Social', other: 'Event' };
+const QS = { emergency: 'Emergency contact', swim: 'Can you swim?', food: 'Food allergies or dietary needs', health: 'Health conditions', pickup: 'Pickup ride and points', shirt: 'Shirt size' };
+const evTitle = e => (e.name || '').split('·').pop().trim();
+const ttDate = (d, o) => new Date(d).toLocaleString('en-TT', Object.assign({ timeZone: 'America/Port_of_Spain' }, o));
+function logBooking(ref) { sb.auth.getSession().then(({ data: { session } }) => session && hofCall('logBooking', { token: session.access_token, ref }).catch(() => {})); }
 async function openBooking(preEvent) {
   const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Book</h2></div><div id="bk"><p class="muted">Loading…</p></div>`);
   const el = o.querySelector('#bk'), today = new Date().toISOString().slice(0, 10);
-  const [ev, seas, mineB, held] = await Promise.all([
-    sb.from('events').select('id,name,date,closes_at,price_public,price_member,ride_public,ride_member,pickups,starts,info').gte('date', today).order('date'),
+  const [ev, seas, mineB, held, sp] = await Promise.all([
+    sb.from('events').select('*').gte('date', today).order('date'),
     sb.from('seasons').select('rules').eq('active', true).maybeSingle(),
-    sb.from('event_bookings').select('event_id,status').in('status', ['submitted', 'paid']),
-    sb.from('redemptions').select('code,pct,event_id,status').eq('status', 'held')]);
-  if (ev.error) { el.innerHTML = `<div class="panel"><p style="margin:0">Booking in the app switches on soon. For now, use the booking form.</p><a class="btn go" style="margin-top:12px" href="${FORMS.event.url}" target="_blank" rel="noopener">Open the booking form</a></div>`; return; }
+    sb.from('event_bookings').select('event_id,status').in('status', ['submitted', 'paid', 'waitlist']),
+    sb.from('redemptions').select('code,pct,event_id,status').eq('status', 'held'),
+    sb.rpc('event_spots')]);
+  if (ev.error || mineB.error) { el.innerHTML = `<div class="panel"><p style="margin:0">Booking in the app switches on soon. For now, use the booking form.</p><a class="btn go" style="margin-top:12px" href="${FORMS.event.url}" target="_blank" rel="noopener">Open the booking form</a></div>`; return; }
   if (!bankCfg) hofCall('appConfig').then(c => { bankCfg = c; draw(); }).catch(() => {});
-  const now = Date.now(), booked = new Set((mineB.data || []).map(b => b.event_id));
-  const events = (ev.data || []).filter(e => e.price_public != null && (!e.closes_at || new Date(e.closes_at).getTime() > now));
+  const now = Date.now(), booked = new Set((mineB.data || []).map(b => b.event_id)), taken = {};
+  (Array.isArray(sp.data) ? sp.data : []).forEach(x => taken[x.event_id] = x.taken);
+  const all = (ev.data || []).filter(e => e.published !== false && (e.paid === false || e.price_public != null));
+  const closed = e => (e.closes_at && new Date(e.closes_at).getTime() <= now);
+  const full = e => e.capacity != null && (taken[e.id] || 0) >= e.capacity;
+  const left = e => e.capacity != null ? Math.max(e.capacity - (taken[e.id] || 0), 0) : null;
   const pass = ((seas.data || {}).rules || {}).roamPass, member = hof.status === 'ACTIVE', a = profile.dob ? age(profile.dob) : 99;
-  const title = e => (e.name || '').split('·').pop().trim(), day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-TT', { weekday: 'short', day: 'numeric', month: 'short' });
+  const day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-TT', { weekday: 'short', day: 'numeric', month: 'short' });
   const money = n => 'TT$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
-  if (a < 16) { el.innerHTML = '<div class="panel"><p style="margin:0">Escapaid hikes are for ages 16 and over.</p></div>'; return; }
-  let bal = credits;
-  const S = { kind: 'hike', event: (events.find(e => e.id === preEvent && !booked.has(e.id)) || events.find(e => !booked.has(e.id)) || {}).id, option: 'hike', pct: '', mode: 'solo', file: null };
-  const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
+  if (a < 16) { el.innerHTML = '<div class="panel"><p style="margin:0">Escapaid events are for ages 16 and over.</p></div>'; return; }
+  if (!all.length) { el.innerHTML = '<div class="panel"><p style="margin:0">Nothing open for booking right now. New events land in the Calendar first.</p></div>'; return; }
+  const open = e => !closed(e) && !booked.has(e.id);
+  const bal = credits;
+  const S = { kind: 'hike', event: (all.find(e => e.id === preEvent) || all.find(open) || all[0]).id, option: 'hike', pct: '', mode: 'solo', file: null };
+  const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', shirt: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
+  const E = () => all.find(x => x.id === S.event) || {};
   function price() {
-    const e = events.find(x => x.id === S.event) || {};
+    const e = E(), paid = e.paid !== false;
     let t = 0, rd = 0, disc = 0;
-    if (S.kind === 'hike') { t = (member ? e.price_member : e.price_public) || 0; if (S.option === 'ride') rd = (member ? e.ride_member : e.ride_public) || 0;
-      const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; disc = Math.round(Math.min(t, 175) * pct) / 100; }
+    if (S.kind === 'hike') { if (paid) t = (member ? (e.price_member ?? e.price_public) : e.price_public) || 0; if (S.option === 'ride') rd = (member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0;
+      const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; if (e.credit_ok !== false) disc = Math.round(Math.min(t, 175) * pct) / 100; }
     else if (S.kind === 'pass') t = pass ? (member ? pass.member : pass.public) : 0;
     return { e, t, rd, disc, total: Math.max(t + rd - disc, 0) };
   }
   function draw() {
-    const pr = price(), e = pr.e, needPickup = S.kind !== 'hike' || S.option === 'ride', h = (held.data || []).find(x => x.event_id === S.event);
-    const tiers = LADDER.filter(([c]) => bal >= c), b = (bankCfg || {}).bank || {};
-    el.innerHTML = `
-    <section class="bk-sec"><h3><span>1</span>Your event</h3>
-      <div class="bk-kinds">${[['hike', 'Single hike'], ...(pass ? [['pass', 'Roam Pass'], ['guest', 'Roam Pass guest']] : [])].map(([k, l]) => `<button data-k="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      ${S.kind === 'pass' ? `<p class="hint">4 hikes for you, or 1 hike for you plus ${pass.friends} friends. Rides included. Hikes carry over into the January season.</p>` : S.kind === 'guest' ? '<p class="hint">A friend bought a Roam Pass and added you. No payment needed.</p>' : ''}
-      ${events.length ? `<div class="bk-evs">${events.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''}" ${booked.has(x.id) ? 'disabled' : ''}><b>${esc(title(x))}</b><small>${day(x.date)}${x.starts ? ' · ' + esc(x.starts) : ''}</small>${booked.has(x.id) ? '<em>Booked</em>' : S.kind === 'hike' ? `<em>${money(member ? x.price_member : x.price_public)}</em>` : ''}</button>`).join('')}</div>${S.kind === 'pass' ? '<p class="hint">Using all 4 hikes? Pick the first one you\'re coming to.</p>' : ''}` : '<div class="wal-note">No hikes open for booking right now.</div>'}
-      ${e.info ? `<p class="hint">${esc(e.info)}${e.closes_at ? ` Bookings close ${new Date(e.closes_at).toLocaleString('en-TT', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' })}.` : ''}</p>` : ''}
-      ${S.kind === 'hike' ? `<div class="bk-opts">${[['hike', 'Hike only', member ? e.price_member : e.price_public], ['ride', 'Hike + pickup ride', (member ? e.price_member : e.price_public) + ((member ? e.ride_member : e.ride_public) || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${v != null ? money(v) : ''}</em></button>`).join('')}</div>` : ''}
+    const pr = price(), e = pr.e, q = e.questions || ['emergency', 'swim', 'food', 'health', 'pickup'], has = x => q.includes(x);
+    if (S.kind !== 'hike' && !e.pass_ok) S.kind = 'hike';
+    if (!has('pickup')) S.option = 'hike';
+    const needPickup = has('pickup') && (S.kind !== 'hike' || S.option === 'ride'), h = (held.data || []).find(x => x.event_id === S.event);
+    const tiers = LADDER.filter(([c]) => bal >= c), b = (bankCfg || {}).bank || {}, free = S.kind === 'guest' || pr.t + pr.rd === 0;
+    const isClosed = closed(e), isBooked = booked.has(e.id), isFull = full(e), wait = isFull && e.waitlist !== false;
+    let n = 1;
+    const head = `<section class="bk-sec"><h3><span>${n++}</span>Your event</h3>
+      <div class="bk-evs">${all.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''} ${closed(x) ? 'shut' : ''}"><small class="bk-k">${KINDS[x.kind] || 'Event'}</small><b>${esc(evTitle(x))}</b><small>${day(x.date)}${x.starts ? ' · ' + esc(x.starts) : ''}</small>${booked.has(x.id) ? '<em>Booked</em>' : closed(x) ? '<em class="cl">Closed</em>' : full(x) ? `<em class="cl">${x.waitlist !== false ? 'Waitlist' : 'Full'}</em>` : `<em>${x.paid === false ? 'Free' : money(member ? (x.price_member ?? x.price_public) : x.price_public)}</em>`}${left(x) !== null && !closed(x) && !full(x) && left(x) <= 10 ? `<small class="bk-left">${left(x)} place${left(x) === 1 ? '' : 's'} left</small>` : ''}</button>`).join('')}</div>
+      ${e.place || e.info ? `<p class="hint">${e.place ? '<b>' + esc(e.place) + '.</b> ' : ''}${esc(e.info || '')}</p>` : ''}`;
+    if (isClosed || isBooked) {
+      el.innerHTML = head + `<div class="bk-closed"><b>${isBooked ? 'You\'re booked on this one' : 'Bookings for ' + esc(evTitle(e)) + ' have closed'}</b><p>${isBooked ? 'See it in Me → My bookings.' : esc(e.closed_note || 'Thanks for the interest. Keep an eye on the Calendar and the community chat: the next one is never far away.')}</p>${isBooked ? '<button class="btn" id="bkMine">My bookings</button>' : `<a class="btn" href="${LINKS.wa}" target="_blank" rel="noopener">Community chat</a>`}</div></section>`;
+      el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; draw(); });
+      if ($('bkMine')) $('bkMine').onclick = () => { o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); };
+      return;
+    }
+    el.innerHTML = head + `
+      ${e.closes_at ? `<p class="hint">Bookings close ${ttDate(e.closes_at, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.capacity != null ? ', or sooner if places fill' : ''}.</p>` : ''}
+      ${wait ? '<div class="bk-closed"><b>This one is full</b><p>Join the waitlist and we\'ll message you if a place opens. No payment until then.</p></div>' : ''}
+      ${e.pass_ok && pass && !wait ? `<div class="bk-kinds">${[['hike', 'Single ticket'], ['pass', 'Roam Pass'], ['guest', 'Roam Pass guest']].map(([k, l]) => `<button data-k="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        ${S.kind === 'pass' ? `<p class="hint">4 hikes for you, or 1 hike for you plus ${pass.friends} friends. Rides included. Using all 4? Pick the first one you're coming to.</p>` : S.kind === 'guest' ? '<p class="hint">A friend bought a Roam Pass and added you. No payment needed.</p>' : ''}` : ''}
+      ${S.kind === 'hike' && has('pickup') && !wait ? `<div class="bk-opts">${[['hike', e.kind === 'hike' ? 'Hike only' : 'Ticket only', pr.t || 0], ['ride', 'With pickup ride', (pr.t || 0) + ((member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${e.paid === false && !v ? 'Free' : money(v)}</em></button>`).join('')}</div>` : ''}
       ${S.kind === 'pass' ? `<div class="bk-opts">${[['solo', 'Just me', '4 hikes'], ['friends', 'Me + friends', `1 hike, up to ${pass.friends} friends`]].map(([k, l, v]) => `<button data-m="${k}" class="${S.mode === k ? 'on' : ''}"><b>${l}</b><em>${v}</em></button>`).join('')}</div>
         ${S.mode === 'friends' ? `<label class="f" for="bFriends">Your friends' names</label><input id="bFriends" value="${esc(P.friends)}" placeholder="Each friend books in the app as a Roam Pass guest">` : ''}` : ''}
       ${S.kind === 'guest' ? `<label class="f" for="bHolder">Pass holder's full name</label><input id="bHolder" value="${esc(P.pass_holder)}" placeholder="The friend who bought the Roam Pass">` : ''}
-      <p class="bk-mem">${member ? `HOF member price applied${hof.id ? '' : ''}` : 'Standard price. HOF members get member prices once their card is linked in the HOF tab.'}</p>
+      ${e.paid !== false ? `<p class="bk-mem">${member ? 'HOF member price applied' : 'Standard price. HOF members get member prices once their card is linked in the HOF tab.'}</p>` : ''}
     </section>
-    <section class="bk-sec"><h3><span>2</span>About you</h3>
+    <section class="bk-sec"><h3><span>${n++}</span>About you</h3>
       <label class="f" for="bName">Full name</label><input id="bName" value="${esc(P.full_name)}" autocomplete="name">
       <label class="f" for="bWa">WhatsApp number</label><input id="bWa" value="${esc(P.whatsapp)}" inputmode="tel" autocomplete="tel" placeholder="(868) 000-0000">
       <label class="f" for="bEm">Email</label><input id="bEm" value="${esc(P.email)}" inputmode="email" autocomplete="email">
       ${a < 18 ? `<label class="f" for="bGu">Parent or guardian's full name</label><input id="bGu" value="${esc(P.guardian)}"><p class="hint">You're 16 or 17, so a parent or guardian completes this booking with you.</p>` : ''}
-      <label class="f" for="bEmg">Emergency contact (name, relationship, number)</label><input id="bEmg" value="${esc(P.emergency)}">
-      <label class="f">Can you swim?</label><div class="bk-chips">${['Yes', 'A little', 'No'].map(v => `<button data-sw="${v}" class="${P.swim === v ? 'on' : ''}">${v}</button>`).join('')}</div>
-      <label class="f" for="bAl">Food allergies or dietary needs</label><input id="bAl" value="${esc(P.allergies)}" placeholder="None, or tell us"><p class="hint">Your trail box is made for you.</p>
-      <label class="f" for="bHe">Health conditions we should know about</label><input id="bHe" value="${esc(P.health)}" placeholder="None, or tell us"><p class="hint">Kept private and used only for your safety.</p>
+      ${has('emergency') ? `<label class="f" for="bEmg">Emergency contact (name, relationship, number)</label><input id="bEmg" value="${esc(P.emergency)}">` : ''}
+      ${has('swim') ? `<label class="f">Can you swim?</label><div class="bk-chips">${['Yes', 'A little', 'No'].map(v => `<button data-sw="${v}" class="${P.swim === v ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
+      ${has('shirt') ? `<label class="f">Shirt size</label><div class="bk-chips">${['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map(v => `<button data-sh="${v}" class="${P.shirt === v ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
+      ${has('food') ? `<label class="f" for="bAl">Food allergies or dietary needs</label><input id="bAl" value="${esc(P.allergies)}" placeholder="None, or tell us">` : ''}
+      ${has('health') ? `<label class="f" for="bHe">Health conditions we should know about</label><input id="bHe" value="${esc(P.health)}" placeholder="None, or tell us"><p class="hint">Kept private and used only for your safety.</p>` : ''}
       <label class="chk"><input type="checkbox" id="bDecl" ${P.decl ? 'checked' : ''}><span>My details are true, and I'll tell Escapaid if anything changes before the day.</span></label>
     </section>
-    ${needPickup ? `<section class="bk-sec"><h3><span>3</span>Getting there</h3><label class="f" for="bPu">Pickup point</label><select id="bPu"><option value="">Pick one</option>${(e.pickups || []).map(x => `<option ${P.pickup === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><p class="hint">Pickup times and what to bring are shared in the community chat after booking.</p></section>` : ''}
-    ${S.kind === 'hike' && !isStaff && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the hike ticket only; the ride stays full price.</p>`}</section>` : ''}
-    ${S.kind !== 'guest' ? `<section class="bk-sec"><h3><span>${needPickup ? 4 : 3}</span>Payment</h3>
-      <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(title(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : '<p class="muted">Loading payment details…</p>'}</div>
+    ${needPickup ? `<section class="bk-sec"><h3><span>${n++}</span>Getting there</h3><label class="f" for="bPu">Pickup point</label><select id="bPu"><option value="">Pick one</option>${(e.pickups || []).map(x => `<option ${P.pickup === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><p class="hint">Pickup times and what to bring are shared in the community chat after booking.</p></section>` : ''}
+    ${S.kind === 'hike' && !wait && !isStaff && pr.t > 0 && e.credit_ok !== false && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the ticket only${has('pickup') ? '; the ride stays full price' : ''}.</p>`}</section>` : ''}
+    ${!free && !wait ? `<section class="bk-sec"><h3><span>${n++}</span>Payment</h3>
+      <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(evTitle(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : '<p class="muted">Loading payment details…</p>'}</div>
       <label class="f" for="bRc">Payment receipt</label><input type="file" id="bRc" accept="image/*,application/pdf">${S.file ? `<p class="hint">Attached: ${esc(S.file.name)}</p>` : ''}</section>` : ''}
     <section class="bk-sec"><label class="chk"><input type="checkbox" id="bTerms" ${P.terms ? 'checked' : ''}><span>I agree to the <a href="${(bankCfg || {}).terms || '#'}" target="_blank" rel="noopener">Escapaid and HOF Terms and Conditions</a>.</span></label>
       <label class="chk"><input type="checkbox" id="bCons" ${P.consent ? 'checked' : ''}><span>Photos and videos of me can be used for recaps and socials. (Opt out any time by messaging @official.escapaid.)</span></label>
-      <p class="hint">Places are confirmed in order of payment. Cancel up to 72 hours before the hike for a full refund. If Escapaid moves or cancels a hike, you get a full refund or credit.</p></section>
-    <div class="bk-bar"><div class="bk-sum">${S.kind === 'guest' ? '<b>No payment</b><small>Roam Pass guest</small>' : `${pr.disc ? `<small><s>${money(pr.t + pr.rd)}</s> · reward −${money(pr.disc)}</small>` : `<small>${S.kind === 'pass' ? 'Roam Pass' : S.option === 'ride' ? `Hike ${money(pr.t)} + ride ${money(pr.rd)}` : 'Hike only'}</small>`}<b>${money(pr.total)}</b>`}</div><button class="btn go" id="bGo">Book my place</button></div><div class="err" id="bErr"></div>`;
+      ${!free ? '<p class="hint">Places are confirmed in order of payment. Cancel up to 72 hours before for a full refund. If Escapaid moves or cancels an event, you get a full refund or credit.</p>' : ''}</section>
+    <div class="bk-bar"><div class="bk-sum">${wait ? '<b>Waitlist</b><small>No payment until a place opens</small>' : free ? `<b>Free</b><small>${S.kind === 'guest' ? 'Roam Pass guest' : 'No payment needed'}</small>` : `${pr.disc ? `<small><s>${money(pr.t + pr.rd)}</s> · reward −${money(pr.disc)}</small>` : `<small>${S.kind === 'pass' ? 'Roam Pass' : S.option === 'ride' ? `Ticket ${money(pr.t)} + ride ${money(pr.rd)}` : 'Ticket'}</small>`}<b>${money(pr.total)}</b>`}</div><button class="btn go" id="bGo">${wait ? 'Join the waitlist' : 'Book my place'}</button></div><div class="err" id="bErr"></div>`;
     const keep = () => { ['full_name:bName', 'whatsapp:bWa', 'email:bEm', 'guardian:bGu', 'emergency:bEmg', 'allergies:bAl', 'health:bHe', 'pickup:bPu', 'friends:bFriends', 'pass_holder:bHolder'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).value; });
       ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; };
     const re = () => { keep(); const y = o.scrollTop; draw(); o.scrollTop = y; };
     el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { S.kind = x.dataset.k; re(); });
-    el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; re(); });
+    el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; S.pct = ''; re(); });
     el.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { S.option = x.dataset.o; re(); });
     el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { S.mode = x.dataset.m; re(); });
     el.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => { P.swim = x.dataset.sw; re(); });
+    el.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { P.shirt = x.dataset.sh; re(); });
     if ($('bPct')) $('bPct').onchange = re; if ($('bName')) $('bName').onchange = re;
     if ($('bRc')) $('bRc').onchange = ev2 => { S.file = ev2.target.files[0] || null; re(); };
     if ($('bCopy')) $('bCopy').onclick = () => copyTxt(b.number);
     $('bGo').onclick = async () => { keep(); const er = m => { $('bErr').textContent = m; $('bErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-      if (!S.event && S.kind !== 'pass') return er('Pick a hike.');
-      if (!P.full_name || !P.whatsapp || !P.emergency) return er('Fill in your name, WhatsApp and emergency contact.');
-      if (!P.swim) return er('Tell us if you can swim.');
-      if (!P.decl) return er('Tick the health declaration.');
-      if ((S.kind !== 'hike' || S.option === 'ride') && !P.pickup) return er('Pick your pickup point.');
-      if (S.kind !== 'guest' && !S.file) return er('Upload your payment receipt.');
+      if (!P.full_name || !P.whatsapp) return er('Fill in your name and WhatsApp.');
+      if (has('emergency') && !P.emergency) return er('Add an emergency contact.');
+      if (has('swim') && !P.swim) return er('Tell us if you can swim.');
+      if (has('shirt') && !P.shirt) return er('Pick your shirt size.');
+      if (!P.decl) return er('Tick the declaration.');
+      if (needPickup && !P.pickup) return er('Pick your pickup point.');
+      if (!free && !wait && !S.file) return er('Upload your payment receipt.');
       if (!P.terms) return er('Please agree to the terms.');
-      const btn = $('bGo'); btn.disabled = true; btn.textContent = 'Booking…';
+      const btn = $('bGo'); btn.disabled = true; btn.textContent = wait ? 'Joining…' : 'Booking…';
       try {
         let path = null;
-        if (S.file) { if (S.file.size > 8e6) throw new Error('That receipt is too big. Try a screenshot.'); const ext = (S.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (S.file && !wait) { if (S.file.size > 8e6) throw new Error('That receipt is too big. Try a screenshot.'); const ext = (S.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
           path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || undefined }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
-        const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { kind: S.kind, event_id: S.event || null, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: S.pct || null, redemption_code: h ? h.code : null, receipt_path: path }) });
+        const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { kind: S.kind, event_id: S.event, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: wait ? null : S.pct || null, redemption_code: h && !wait ? h.code : null, receipt_path: path, waitlist: wait }) });
         if (error) throw new Error(error.message.replace(/^.*?:\s/, ''));
-        await refresh();
-        el.innerHTML = `<div class="bk-done"><div class="bk-tick">✓</div><h2>You're booked in</h2><p>Booking <b>${esc(data.ref)}</b>${S.kind !== 'guest' ? ` · ${money(+data.total)}` : ''}</p><p class="muted">${S.kind === 'guest' ? 'The team will match you to the Roam Pass.' : 'The team checks your receipt and confirms your place, in order of payment.'} Pickup times and what to bring go out in the community chat.</p>
+        logBooking(data.ref); await refresh();
+        const thanks = data.status === 'waitlist' ? 'You\'re on the waitlist. If a place opens, the team will message you on WhatsApp with what to pay.'
+          : e.thanks || (free ? 'Your place is saved. See you out there.' : 'Your booking is in. The team checks your receipt and confirms your place, in order of payment.');
+        el.innerHTML = `<div class="bk-done"><div class="bk-tick">✓</div><h2>${data.status === 'waitlist' ? 'You\'re on the list' : 'You\'re booked in'}</h2><p><b>${esc(evTitle(e))}</b> · ${day(e.date)}${e.starts ? ' · ' + esc(e.starts) : ''}</p><p>Booking <b>${esc(data.ref)}</b>${!free && data.status !== 'waitlist' ? ` · ${money(+data.total)}` : ''}</p><p class="muted">${esc(thanks)}${needPickup ? ' Pickup times and what to bring go out in the community chat.' : ''}</p>
           <a class="btn go" href="${LINKS.wa}" target="_blank" rel="noopener">Join the community chat</a><button class="btn" id="bMine" style="margin-top:8px">My bookings</button></div>`;
-        $('bMine').onclick = () => { document.querySelector('.full .full-x').click(); setTimeout(openMyBookings, 300); };
-      } catch (x) { er(x.message); btn.disabled = false; btn.textContent = 'Book my place'; }
+        $('bMine').onclick = () => { o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); };
+      } catch (x) { er(x.message); btn.disabled = false; btn.textContent = wait ? 'Join the waitlist' : 'Book my place'; }
     };
   }
   draw();
@@ -675,12 +706,78 @@ async function openMyBookings() {
   const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb"><p class="muted">Loading…</p></div>`);
   const { data, error } = await sb.from('event_bookings').select('ref,kind,option,pass_mode,total,discount,status,pickup,created_at,events(name,date,starts)').order('created_at', { ascending: false });
   const el = o.querySelector('#mb'); if (error) { el.innerHTML = '<div class="panel"><p style="margin:0">Bookings in the app switch on soon.</p></div>'; return; }
-  const lab = { submitted: 'Checking payment', paid: 'Confirmed', cancelled: 'Cancelled', refunded: 'Refunded' };
+  const lab = { submitted: 'Checking payment', paid: 'Confirmed', cancelled: 'Cancelled', refunded: 'Refunded', waitlist: 'Waitlist' };
   el.innerHTML = (data || []).length ? data.map(b => `<div class="panel reg-card"><div class="row sp"><b>${b.kind === 'pass' ? 'Roam Pass' : esc(((b.events || {}).name || '').split('·').pop().trim())}</b><span class="chip ${b.status === 'paid' ? 'active' : b.status === 'submitted' ? 'pend' : 'inactive'}">${lab[b.status]}</span></div>
     <div class="muted">${b.events ? (b.events.date + (b.events.starts ? ' · ' + esc(b.events.starts) : '')) : ''}${b.kind === 'hike' ? ' · ' + (b.option === 'ride' ? 'Hike + ride' : 'Hike only') : b.kind === 'guest' ? ' · Roam Pass guest' : ''}${b.pickup ? ' · ' + esc(b.pickup) : ''}</div>
     <div class="muted">${esc(b.ref)}${b.kind !== 'guest' ? ' · TT$' + (+b.total) : ''}${+b.discount ? ' (reward −TT$' + (+b.discount) + ')' : ''}</div>
-    ${['submitted', 'paid'].includes(b.status) && b.events ? `<button class="link" data-cb="${esc(b.ref)}" style="margin-top:6px">Cancel booking</button>` : ''}</div>`).join('') : '<div class="panel"><p style="margin:0">No bookings yet.</p></div>';
+    ${['submitted', 'paid', 'waitlist'].includes(b.status) && b.events ? `<button class="link" data-cb="${esc(b.ref)}" style="margin-top:6px">Cancel booking</button>` : ''}</div>`).join('') : '<div class="panel"><p style="margin:0">No bookings yet.</p></div>';
   el.querySelectorAll('[data-cb]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_booking', { p_ref: b.dataset.cb }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Booking cancelled. The team will refund you.'); await refresh(); o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); }));
+}
+/* ---------- Staff > Events: add and edit events (founder and execs) ---------- */
+async function renderEvents(el) {
+  el.innerHTML = '<p class="muted">Loading events…</p>';
+  const { data, error } = await sb.from('events').select('*').order('date', { ascending: false });
+  if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${esc(error.message)}</p></div>`; return; }
+  const today = new Date().toISOString().slice(0, 10), up = (data || []).filter(e => e.date >= today).reverse(), past = (data || []).filter(e => e.date < today);
+  const card = e => `<button class="ev-row" data-ed="${e.id}"><span class="ev-d"><b>${new Date(e.date + 'T12:00:00').getDate()}</b><small>${new Date(e.date + 'T12:00:00').toLocaleDateString('en-TT', { month: 'short' })}</small></span><span class="ev-m"><b>${esc(evTitle(e))}</b><small>${KINDS[e.kind] || 'Event'}${e.season_id ? ' · Born to Roam' : ''} · ${e.paid === false ? 'Free' : e.price_public != null ? 'TT$' + e.price_public : 'no price yet'}${e.published === false ? ' · hidden' : ''}</small></span><i>Edit ›</i></button>`;
+  el.innerHTML = `<button class="btn go" id="evNew" style="width:100%;margin-bottom:12px">+ New event</button>
+    <h3>Upcoming</h3>${up.length ? up.map(card).join('') : '<p class="hint">Nothing upcoming.</p>'}
+    ${past.length ? `<details style="margin-top:12px"><summary class="muted">Past events (${past.length})</summary>${past.map(card).join('')}</details>` : ''}`;
+  $('evNew').onclick = () => openEventEditor(null, () => renderEvents(el));
+  el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEventEditor((data || []).find(e => e.id === b.dataset.ed), () => renderEvents(el)));
+}
+function openEventEditor(e, done) {
+  e = e || { kind: 'hike', paid: true, waitlist: true, credit_ok: true, pass_ok: false, published: true, questions: ['emergency', 'swim', 'food', 'health', 'pickup'], pickups: [] };
+  const q = e.questions || [], local = iso => { if (!iso) return ''; const d = new Date(iso); const t = new Date(d.getTime() - 4 * 3600e3); return t.toISOString().slice(0, 16); };
+  const o = openFull(`<div class="full-hd"><small>Staff</small><h2>${e.id ? 'Edit event' : 'New event'}</h2></div>
+    <div class="bk-sec"><h3><span>1</span>The event</h3>
+      <label class="f" for="eName">Name</label><input id="eName" value="${esc(e.name || '')}" placeholder="e.g. Born to Roam Pt. 3 · Rio Seco">
+      <label class="f" for="eKind">Type</label><select id="eKind">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${e.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="row"><div style="flex:1"><label class="f" for="eDate">Date</label><input id="eDate" type="date" value="${e.date || ''}"></div><div style="flex:1"><label class="f" for="eStart">Start time</label><input id="eStart" value="${esc(e.starts || '')}" placeholder="7:00 AM"></div></div>
+      <label class="f" for="ePlace">Where</label><input id="ePlace" value="${esc(e.place || '')}" placeholder="e.g. Blanchisseuse">
+      <label class="f" for="eInfo">What's included / short note</label><textarea id="eInfo" rows="3">${esc(e.info || '')}</textarea>
+      <label class="chk"><input type="checkbox" id="eBtr" ${e.season_id ? 'checked' : ''}><span>Born to Roam Season 1 hike (Trail Card stamp and Wild Card packs at check-in)</span></label>
+      <label class="chk"><input type="checkbox" id="ePub" ${e.published !== false ? 'checked' : ''}><span>Show in the Calendar and Book</span></label></div>
+    <div class="bk-sec"><h3><span>2</span>Price</h3>
+      <label class="chk"><input type="checkbox" id="ePaid" ${e.paid !== false ? 'checked' : ''}><span>Paid event</span></label>
+      <div class="row" id="ePrices"><div style="flex:1"><label class="f" for="eP1">Standard (TT$)</label><input id="eP1" inputmode="decimal" value="${e.price_public ?? ''}"></div><div style="flex:1"><label class="f" for="eP2">HOF members (TT$)</label><input id="eP2" inputmode="decimal" value="${e.price_member ?? ''}"></div></div>
+      <label class="chk"><input type="checkbox" id="eCred" ${e.credit_ok !== false ? 'checked' : ''}><span>Credit rewards can be used</span></label>
+      <label class="chk"><input type="checkbox" id="ePass" ${e.pass_ok ? 'checked' : ''}><span>Roam Pass can be used</span></label></div>
+    <div class="bk-sec"><h3><span>3</span>Getting there</h3>
+      <label class="chk"><input type="checkbox" id="eRide" ${q.includes('pickup') ? 'checked' : ''}><span>Offer a pickup ride</span></label>
+      <div id="eRideBox"><div class="row"><div style="flex:1"><label class="f" for="eR1">Ride, standard (TT$)</label><input id="eR1" inputmode="decimal" value="${e.ride_public ?? ''}"></div><div style="flex:1"><label class="f" for="eR2">Ride, members (TT$)</label><input id="eR2" inputmode="decimal" value="${e.ride_member ?? ''}"></div></div>
+      <label class="f" for="ePick">Pickup points (one per line)</label><textarea id="ePick" rows="4">${esc((e.pickups || []).join('\n'))}</textarea></div></div>
+    <div class="bk-sec"><h3><span>4</span>Places and closing</h3>
+      <label class="f" for="eClose">Bookings close</label><input id="eClose" type="datetime-local" value="${local(e.closes_at)}">
+      <div class="row"><div style="flex:1"><label class="f" for="eCap">Places (blank = no limit)</label><input id="eCap" inputmode="numeric" value="${e.capacity ?? ''}"></div></div>
+      <label class="chk"><input type="checkbox" id="eWait" ${e.waitlist !== false ? 'checked' : ''}><span>Waitlist when full</span></label></div>
+    <div class="bk-sec"><h3><span>5</span>Questions to ask</h3>${['emergency', 'swim', 'food', 'health', 'shirt'].map(k => `<label class="chk"><input type="checkbox" data-q="${k}" ${q.includes(k) ? 'checked' : ''}><span>${QS[k]}</span></label>`).join('')}
+      <p class="hint">Name, WhatsApp, email, the declaration, terms and photo consent are always asked.</p></div>
+    <div class="bk-sec"><h3><span>6</span>Messages</h3>
+      <label class="f" for="eThx">Thank-you message after booking (blank = standard)</label><textarea id="eThx" rows="3">${esc(e.thanks || '')}</textarea>
+      <label class="f" for="eShut">Message once bookings close (blank = standard)</label><textarea id="eShut" rows="3">${esc(e.closed_note || '')}</textarea></div>
+    <button class="btn go" id="eSave" style="width:100%">Save event</button><div class="err" id="eErr"></div>`);
+  const sync = () => { $('ePrices').style.display = $('ePaid').checked ? '' : 'none'; $('eRideBox').style.display = $('eRide').checked ? '' : 'none'; };
+  $('ePaid').onchange = sync; $('eRide').onchange = sync; sync();
+  $('eSave').onclick = async () => {
+    const qs = [...o.querySelectorAll('[data-q]')].filter(x => x.checked).map(x => x.dataset.q); if ($('eRide').checked) qs.push('pickup');
+    const cl = $('eClose').value;
+    const p = { id: e.id || '', name: $('eName').value.trim(), kind: $('eKind').value, date: $('eDate').value, starts: $('eStart').value.trim(), place: $('ePlace').value.trim(), info: $('eInfo').value.trim(),
+      season_id: $('eBtr').checked ? (e.season_id || 1) : '', published: $('ePub').checked, paid: $('ePaid').checked,
+      price_public: $('ePaid').checked ? $('eP1').value.trim() : '', price_member: $('ePaid').checked ? $('eP2').value.trim() : '',
+      ride_public: $('eRide').checked ? $('eR1').value.trim() : '', ride_member: $('eRide').checked ? $('eR2').value.trim() : '',
+      pickups: $('eRide').checked ? $('ePick').value.split('\n').map(x => x.trim()).filter(Boolean) : [],
+      closes_at: cl ? cl + ':00-04:00' : '', capacity: $('eCap').value.trim(), waitlist: $('eWait').checked, questions: qs,
+      credit_ok: $('eCred').checked, pass_ok: $('ePass').checked, thanks: $('eThx').value.trim(), closed_note: $('eShut').value.trim() };
+    if (!p.name || !p.date) return $('eErr').textContent = 'Add a name and a date.';
+    if (p.paid && !p.price_public) return $('eErr').textContent = 'Add the standard price, or untick Paid event.';
+    $('eSave').disabled = true;
+    const { error } = await sb.rpc('staff_save_event', { p });
+    if (error) { $('eErr').textContent = /staff_save_event/.test(error.message) ? 'Run patch-7.sql in Supabase to turn this on.' : error.message.replace(/^.*?:\s/, ''); $('eSave').disabled = false; return; }
+    toast('Event saved'); o.querySelector('.full-x').click();
+    sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(x => x.published !== false); });
+    done && done();
+  };
 }
 function renderSocial() {
   const scene = {
@@ -903,7 +1000,7 @@ async function renderStaff() {
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
-  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['team', 'Team']] : []), ['forms', 'Forms']];
+  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['team', 'Team']] : []), ['forms', 'Forms']];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
@@ -913,6 +1010,7 @@ async function renderStaff() {
   const body = $('stBody');
   if (staffSub === 'registry') return renderRegistry(body);
   if (staffSub === 'forms') return renderStaffForms(body);
+  if (staffSub === 'events') return renderEvents(body);
   if (staffSub === 'team') {
     body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
     <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins (execs) can also use the Registry and add scanners.</p>
@@ -989,20 +1087,20 @@ async function renderRegistry(el, keep) {
     const evs = (await sb.from('events').select('id,name,date').order('date')).data || [];
     if (!reg.ev) { const t = new Date().toISOString().slice(0, 10); reg.ev = (evs.find(e => e.date >= t) || evs[evs.length - 1] || {}).id || ''; }
     B.innerHTML = `<div class="panel"><div class="row"><select id="bkEv" style="flex:2"><option value="">Roam Passes and all</option>${evs.map(e => `<option value="${e.id}" ${reg.ev === e.id ? 'selected' : ''}>${esc((e.name || '').split('·').pop().trim())} · ${e.date}</option>`).join('')}</select><button class="btn sm" id="bkList">Hike list</button></div></div><div id="bkL"><p class="hint">Loading…</p></div>`;
-    const lab = { submitted: 'TO CHECK', paid: 'PAID', cancelled: 'CANCELLED', refunded: 'REFUNDED' };
+    const lab = { submitted: 'TO CHECK', paid: 'PAID', cancelled: 'CANCELLED', refunded: 'REFUNDED', waitlist: 'WAITLIST' };
     let rows = [];
     const drawB = async () => { const { data, error } = await sb.rpc('staff_bookings', { p_event: reg.ev || null }); const L = $('bkL'); if (!L) return;
       if (error) return L.innerHTML = `<div class="panel"><p style="margin:0">${/staff_bookings/.test(error.message) ? 'Run patch-6.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
       rows = (data || []).filter(b => reg.ev ? true : b.kind === 'pass' || true);
-      const live = rows.filter(b => b.status !== 'cancelled' && b.status !== 'refunded');
-      L.innerHTML = `<div class="reg-stats"><span><b>${live.length}</b>Booked</span><span><b>${live.filter(b => b.status === 'paid').length}</b>Paid</span><span><b>${live.filter(b => b.status === 'submitted').length}</b>To check</span></div>` + (rows.length ? rows.map(b => `<div class="panel reg-card"><div class="row sp"><b>${esc(b.full_name)}</b><span class="chip ${b.status === 'paid' ? 'active' : b.status === 'submitted' ? 'pend' : 'inactive'}">${lab[b.status]}</span></div>
+      const live = rows.filter(b => b.status === 'submitted' || b.status === 'paid');
+      L.innerHTML = `<div class="reg-stats"><span><b>${live.length}</b>Booked</span><span><b>${live.filter(b => b.status === 'paid').length}</b>Paid</span><span><b>${live.filter(b => b.status === 'submitted').length}</b>To check</span><span><b>${rows.filter(b => b.status === 'waitlist').length}</b>Waitlist</span></div>` + (rows.length ? rows.map(b => `<div class="panel reg-card"><div class="row sp"><b>${esc(b.full_name)}</b><span class="chip ${b.status === 'paid' ? 'active' : b.status === 'submitted' ? 'pend' : 'inactive'}">${lab[b.status]}</span></div>
         <div class="muted">${b.kind === 'pass' ? `Roam Pass (${b.pass_mode === 'friends' ? 'me + friends' : '4 hikes'})` : b.kind === 'guest' ? 'Roam Pass guest of ' + esc(b.pass_holder || '') : b.option === 'ride' ? 'Hike + ride' : 'Hike only'}${b.pickup ? ' · ' + esc(b.pickup) : ''}${b.member ? ' · <b>member price</b> ' + esc(b.member_no || '') : ''}</div>
         <div class="muted">${b.kind === 'guest' ? 'No payment' : `Expect <b>TT$${+b.total}</b>`}${+b.discount ? ` (reward −TT$${+b.discount}, ${esc(b.redemption_code || '')})` : ''} · ${esc(b.ref)}</div>
         <div class="reg-kv"><button class="link" data-copy="${esc(b.whatsapp)}">${esc(b.whatsapp)}</button>${b.friends ? `<span>Friends: ${esc(b.friends)}</span>` : ''}</div>
-        <div class="row" style="margin-top:10px">${b.receipt_path ? `<button class="btn sm" data-rcp="${esc(b.receipt_path)}">View receipt</button>` : ''}${b.status === 'submitted' ? `<button class="btn go sm" data-bs="paid" data-r="${esc(b.ref)}">Confirm paid</button>` : ''}${['submitted', 'paid'].includes(b.status) ? `<button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Cancel</button>` : ''}${b.status === 'cancelled' ? `<button class="btn sm" data-bs="refunded" data-r="${esc(b.ref)}">Refund sent</button>` : ''}</div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No bookings yet.</p></div>');
+        <div class="row" style="margin-top:10px">${b.receipt_path ? `<button class="btn sm" data-rcp="${esc(b.receipt_path)}">View receipt</button>` : ''}${b.status === 'submitted' ? `<button class="btn go sm" data-bs="paid" data-r="${esc(b.ref)}">Confirm paid</button>` : ''}${['submitted', 'paid'].includes(b.status) ? `<button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Cancel</button>` : ''}${b.status === 'cancelled' ? `<button class="btn sm" data-bs="refunded" data-r="${esc(b.ref)}">Refund sent</button>` : ''}${b.status === 'waitlist' ? `<button class="btn go sm" data-bs="submitted" data-r="${esc(b.ref)}">Offer place</button><button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Remove</button>` : ''}</div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No bookings yet.</p></div>');
       L.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
       L.querySelectorAll('[data-rcp]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); const { data: u } = await sb.storage.from('receipts').createSignedUrl(b.dataset.rcp, 600); if (u && u.signedUrl) { if (w) w.location = u.signedUrl; else location.href = u.signedUrl; } else { if (w) w.close(); toast('Couldn\'t open the receipt.'); } });
-      L.querySelectorAll('[data-bs]').forEach(b => twoTap(b, b.dataset.bs === 'paid' ? 'Money received? Tap again' : 'Tap again', async () => { const { error } = await sb.rpc('staff_set_booking', { p_ref: b.dataset.r, p_status: b.dataset.bs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast(b.dataset.r + ' updated'); drawB(); }));
+      L.querySelectorAll('[data-bs]').forEach(b => twoTap(b, b.dataset.bs === 'paid' ? 'Money received? Tap again' : 'Tap again', async () => { const { error } = await sb.rpc('staff_set_booking', { p_ref: b.dataset.r, p_status: b.dataset.bs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); logBooking(b.dataset.r); toast(b.dataset.r + ' updated'); drawB(); }));
     };
     $('bkEv').onchange = () => { reg.ev = $('bkEv').value; drawB(); };
     $('bkList').onclick = () => { const live = rows.filter(b => b.status === 'paid' || b.status === 'submitted'), by = {};
@@ -1148,7 +1246,7 @@ async function boot() {
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
-  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('id,seq,name,date').order('date').then(r => { calEvents = r.data || []; })]); renderAll(); setView(view);
+  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
