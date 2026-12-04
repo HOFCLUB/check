@@ -277,8 +277,8 @@ function renderHof() {
     <div class="hof-foot">EVERY SESSION COUNTS · TRINIDAD &amp; TOBAGO</div></div>`;
 }
 function renderSocial() {
-  $('v-social').innerHTML = `<h2>Escapaid Socials</h2><p class="muted" style="margin-top:0">The Escapaid community, in the app. Coming soon.</p>
-  <div class="panel soonlist"><div><b>Roamer feed</b><span>Trail photos and stories from the people you hike with.</span></div><div><b>High Fives</b><span>Cheer on a Roamer's post, finish or new pull.</span></div><div><b>Follow Roamers</b><span>Keep up with your trail crew and see where they've been.</span></div><div><b>Share cards</b><span>Show off your Trail Card, Wild Cards and map on your story.</span></div></div>
+  $('v-social').innerHTML = `<h2>Escapaid Socials</h2><p class="muted" style="margin-top:0">A safe space for people who get out and get active. Share the places you explore, the trips you take and the moments outside, and connect with others who live the same way. Coming soon.</p>
+  <div class="panel soonlist"><div><b>Roamer feed</b><span>Photos and stories from hikes, trips, beaches, workouts and new places, posted by Roamers like you.</span></div><div><b>High Fives</b><span>Show some love on a post. It's how Roamers cheer each other on.</span></div><div><b>Follow Roamers</b><span>Keep up with the people you meet out there and see where they've been.</span></div><div><b>Share cards</b><span>Show off your Trail Card, Wild Cards and map on your story.</span></div></div>
   <div class="panel"><h3>Until then</h3><p class="muted" style="margin:4px 0 0">Follow Escapaid on Instagram: <a href="https://instagram.com/official.escapaid" target="_blank" rel="noopener">@official.escapaid</a></p></div>`;
 }
 function renderAlbum(uniq) {
