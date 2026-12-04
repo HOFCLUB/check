@@ -27,6 +27,13 @@ function show(id) {
   setTimeout(() => { b.classList.add('out'); setTimeout(() => b.hidden = true, 460); }, Math.max(0, BOOT_MIN - (performance.now() - BOOT_AT)));
 }
 let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+function confirmScreen(email) {
+  openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
+    <p class="hint">Can't find it? Check spam or promotions. The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
+  setMode('in'); if ($('aEmail')) $('aEmail').value = email;
+  $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('cfErr').textContent = error ? friendly(error) : 'Sent. Give it a minute.'; setTimeout(() => { if ($('cfRe')) $('cfRe').disabled = false; }, 60000); };
+}
 function friendly(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e || '');
   if (/Invalid login/i.test(m)) return 'That email and password don\'t match.';
@@ -34,6 +41,7 @@ function friendly(e) {
   if (/Password should be/i.test(m)) return 'Use a longer password (at least 8 characters).';
   if (/row-level security/i.test(m)) return 'Not allowed yet. The photo storage rules may be missing in Supabase.';
   if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+  if (/not confirmed/i.test(m)) return 'Confirm your email first: tap the link we sent you.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No connection. Check your internet and try again.';
   if (/not authorised/i.test(m)) return 'Only Escapaid staff can do that.';
   if (/not checked in/i.test(m)) return 'Check this Roamer in first.';
@@ -143,9 +151,9 @@ $('authForm').addEventListener('submit', async e => {
   if (password.length < 8) return $('authErr').textContent = 'Use at least 8 characters for your password.';
   $('authGo').disabled = true; $('authErr').textContent = '';
   try {
-    const r = mode === 'up' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
-    if (r.error) throw r.error;
-    if (!r.data.session) { $('authErr').textContent = 'Check your email to confirm your account, then sign in.'; setMode('in'); return; }
+    const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password });
+    if (r.error) { if (/not confirmed/i.test(r.error.message)) return confirmScreen(email); throw r.error; }
+    if (!r.data.session) return confirmScreen(email);
     await boot();
   } catch (err) { $('authErr').textContent = friendly(err); } finally { $('authGo').disabled = false; }
 });
