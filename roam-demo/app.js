@@ -721,7 +721,8 @@ async function openBooking(preEvent) {
         const thanks = data.status === 'waitlist' ? 'You\'re on the waitlist. If a place opens, the team will message you on WhatsApp with what to pay.'
           : e.thanks || (free ? 'Your place is saved. See you out there.' : 'Your booking is in. The team checks your receipt and confirms your place, in order of payment.');
         el.innerHTML = `<div class="bk-done"><div class="bk-tick">✓</div><h2>${data.status === 'waitlist' ? 'You\'re on the list' : 'You\'re booked in'}</h2><p><b>${esc(evTitle(e))}</b> · ${day(e.date)}${e.starts ? ' · ' + esc(e.starts) : ''}</p><p>Booking <b>${esc(data.ref)}</b>${!free && data.status !== 'waitlist' ? ` · ${money(+data.total)}` : ''}</p><p class="muted">${esc(thanks)}${needPickup ? ' Pickup times and what to bring go out in the community chat.' : ''}</p>
-          <a class="btn go" href="${LINKS.wa}" target="_blank" rel="noopener">Join the community chat</a><button class="btn" id="bMine" style="margin-top:8px">My bookings</button></div>`;
+          <a class="btn go" href="${LINKS.wa}" target="_blank" rel="noopener">Join the community chat</a><button class="btn" id="bMine" style="margin-top:8px">My bookings</button><div id="bPush" style="margin-top:12px;text-align:left"></div></div>`;
+        mySub().then(sb2 => { if (!sb2) renderPushPanel($('bPush')); });
         $('bMine').onclick = () => { o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); };
       } catch (x) { er(x.message); btn.disabled = false; btn.textContent = wait ? 'Join the waitlist' : 'Book my place'; }
     };
@@ -804,6 +805,49 @@ function openEventEditor(e, done) {
     sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(x => x.published !== false); });
     done && done();
   };
+}
+/* ---------- Push notifications ---------- */
+const PUSH_FN = 'https://spzynrujiehnarhvolzf.supabase.co/functions/v1/push';
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function mySub() { try { const r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); } catch (e) { return null; } }
+async function enablePush() {
+  if (isIOS && !standalone()) throw new Error('On iPhone, first add Escapaid to your Home Screen (Share → Add to Home Screen), open it from there, then turn notifications on.');
+  if (!pushOK()) throw new Error('This browser can\'t show notifications. Try Chrome on Android or the Home Screen app on iPhone.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Escapaid in your phone\'s settings, then try again.');
+  const r = await fetch(PUSH_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'key' }) });
+  const { key } = await r.json(); if (!key) throw new Error('Notifications switch on soon.');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON();
+  const { error } = await sb.from('push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+  if (error) throw new Error(/push_subs/.test(error.message) ? 'Notifications switch on soon.' : friendly(error));
+  return true;
+}
+async function renderPushPanel(el) {
+  if (!el) return;
+  const sub = await mySub(), on = !!sub && Notification.permission === 'granted';
+  let row = null; if (on) { const r = await sb.from('push_subs').select('esc,hof').eq('endpoint', sub.endpoint).maybeSingle(); row = r.data; }
+  el.innerHTML = `<div class="panel push-p"><div class="row sp"><b>Notifications</b>${on && row ? '<span class="chip active">ON</span>' : ''}</div>
+    ${on && row ? `<p class="muted" style="margin:6px 0 10px">On this phone. Choose what you get:</p>
+      <label class="chk"><input type="checkbox" id="pEsc" ${row.esc ? 'checked' : ''}><span>Escapaid: bookings, check-ins, packs, trades, hike reminders</span></label>
+      <label class="chk"><input type="checkbox" id="pHof" ${row.hof ? 'checked' : ''}><span>HOF: membership, dues and club updates</span></label>`
+    : `<p class="muted" style="margin:6px 0 12px">Get a heads-up when you're confirmed, when packs land, when a trade goes through and before every hike.${isIOS && !standalone() ? ' On iPhone, add Escapaid to your Home Screen first.' : ''}</p><button class="btn go" id="pOn" style="width:100%">Turn on notifications</button>`}<div class="err" id="pErr"></div></div>`;
+  if ($('pOn')) $('pOn').onclick = async () => { $('pOn').disabled = true; try { await enablePush(); toast('Notifications are on'); renderPushPanel(el); } catch (e) { $('pErr').textContent = e.message; $('pOn').disabled = false; } };
+  const upd = async () => { await sb.from('push_subs').update({ esc: $('pEsc').checked, hof: $('pHof').checked }).eq('endpoint', sub.endpoint); toast('Saved'); };
+  if ($('pEsc')) { $('pEsc').onchange = upd; $('pHof').onchange = upd; }
+}
+function handleGo(q) {
+  const p = new URLSearchParams(q || ''), go = p.get('go'); if (!go) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (go === 'registry' && isStaff) { staffSub = 'registry'; if (p.get('sec')) reg.sec = p.get('sec'); setView('staff'); }
+  else if (go === 'bookings') openMyBookings();
+  else if (go === 'book') openBooking(p.get('ev') || undefined);
+  else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
+  else if (go === 'wallet') openWallet();
 }
 function renderSocial() {
   const scene = {
@@ -912,7 +956,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; renderPushPanel($('mePush')); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -922,6 +966,7 @@ function renderMe() {
   ${installed() ? '' : installBanner()}
   <div id="meVol"></div>
   <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
+  <div id="mePush"></div>
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
@@ -1276,11 +1321,11 @@ async function boot() {
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
-  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view);
+  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
 /* ---------- download the app (install to home screen) ---------- */
 let deferredInstall = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

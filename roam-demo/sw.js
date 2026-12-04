@@ -1,5 +1,5 @@
 // Escapaid app service worker: app files network-first (so updates land), heavy static files cache-first, Supabase never cached
-const C = 'escapaid-app-v6';
+const C = 'escapaid-app-v7';
 const CORE = ['./', 'index.html', 'app.css', 'app.js', 'docs.js', 'trailcard.js', 'calendar.js', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'art/art.js', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/d3.min.js', 'vendor/topojson.min.js', 'icons/icon-192.png', 'icons/icon-180.png'];
 const HEAVY = /(world\.json|tt\.json|vendor\/|icons\/|fonts\/)/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); self.skipWaiting(); });
@@ -10,4 +10,20 @@ self.addEventListener('fetch', e => {
   const put = res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return res; };
   if (HEAVY.test(u.pathname)) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(put)));
   else e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(put).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+});
+
+// Push notifications: Escapaid (logo) or HOF (flame); small white E mark in the status bar
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Escapaid', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Escapaid', {
+    body: d.body || '', icon: d.icon || 'icons/icon-192.png', badge: d.badge || 'icons/badge-96.png',
+    tag: d.tag || undefined, data: { url: d.url || './' }, renotify: !!d.tag }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) { if (c.url.indexOf('/roam-demo/') > -1 && 'focus' in c) { c.postMessage({ go: url }); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
