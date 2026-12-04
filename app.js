@@ -30,7 +30,7 @@ let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidde
 /* ---------- Loaders: the Escapaid logo for Escapaid screens, the HOF flame for HOF screens ---------- */
 let LOGO_SVG = '';
 function escLoad(t) { if (!LOGO_SVG) { const g = document.querySelector('#boot .blogo'); LOGO_SVG = g ? g.outerHTML : ''; } return `<div class="ld"><div class="ld-logo">${LOGO_SVG}</div>${t ? `<small>${t}</small>` : ''}</div>`; }
-function hofLoad(t) { return `<div class="ld hld"><img src="../assets/flame-white.png" alt=""><small>${t || 'Loading'}</small></div>`; }
+function hofLoad(t) { return `<div class="ld hld"><img src="assets/flame-white.png" alt=""><small>${t || 'Loading'}</small></div>`; }
 function confirmScreen(email) {
   openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
     <p class="hint">Can't find it? Check spam or promotions. The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
@@ -309,7 +309,7 @@ function renderHof() {
   if (!hof.loaded) { v.innerHTML = '<div class="hofp">' + hofLoad() + '</div>'; loadHofLink().then(() => view === 'hof' && renderHof()); return; }
   if (hof.mode === 'join') {
     window.HOF_PREFILL = { name: profile.display_name || '', email: user.email || '' };
-    v.innerHTML = `<div class="hof-bar"><button class="hof-back" id="hofBack">‹ HOF</button><span>JOIN HOF</span></div><div class="hof-fl" id="hofFl">${hofLoad()}</div><iframe class="hof-frame" id="hofF" src="../card/join.html" title="Join HOF"></iframe>`;
+    v.innerHTML = `<div class="hof-bar"><button class="hof-back" id="hofBack">‹ HOF</button><span>JOIN HOF</span></div><div class="hof-fl" id="hofFl">${hofLoad()}</div><iframe class="hof-frame" id="hofF" src="card/join.html" title="Join HOF"></iframe>`;
     fitFrame($('hofF')); $('hofBack').onclick = () => { hof.mode = 'home'; renderHof(); }; return;
   }
   if (hof.id) {
@@ -325,13 +325,13 @@ function renderHof() {
       return;
     }
     hv.innerHTML = `<div class="hof-bar"><span>YOUR HOF CARD</span><button class="hof-back" id="hofRef">Refresh</button></div>
-      <div class="hof-fl" id="hofFl">${hofLoad('Opening your card')}</div><iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
+      <div class="hof-fl" id="hofFl">${hofLoad('Opening your card')}</div><iframe class="hof-frame" id="hofF" src="card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
       <div class="hofp hof-mem" id="hofLinks"></div>`;
     fitFrame($('hofF')); $('hofRef').onclick = () => { $('hofF').src = $('hofF').src; };
     renderHofLinks(); hofWelcome(); return;
   }
   v.innerHTML = `<div class="hofp"><div class="hof-grid"></div>
-    <div class="hof-lock"><img src="../assets/flame-white.png" alt=""><span>BE<br>THE<br>PROOF.</span></div>
+    <div class="hof-lock"><img src="assets/flame-white.png" alt=""><span>BE<br>THE<br>PROOF.</span></div>
     <div class="hof-k">HOF CLUB · PORTAL</div>
     <h2 class="hof-h">Heart of <em>Fire.</em></h2>
     <div class="hof-rule"></div>
@@ -355,7 +355,7 @@ function hofWelcome() {
   if (seen || hof.status !== 'ACTIVE') { if (!hof.status) setTimeout(() => view === 'hof' && hof.status === 'ACTIVE' && hofWelcome(), 2000); return; }
   try { localStorage.setItem(k, '1'); } catch (e) {}
   const team = ['EXEC', 'VOLUNTEER'].includes(hof.type);
-  const o = openFull(`<div class="hwel"><img src="../assets/flame-white.png" alt=""><small>HOF CLUB</small><h2>${team ? 'You\'re on the team.' : 'You\'re in.'}</h2>
+  const o = openFull(`<div class="hwel"><img src="assets/flame-white.png" alt=""><small>HOF CLUB</small><h2>${team ? 'You\'re on the team.' : 'You\'re in.'}</h2>
     <p>${team ? 'Your place on the HOF team is official. Your card is right here in the HOF tab.' : 'Your membership is confirmed. Welcome to HOF Run Club.'}</p>
     <ul><li><b>Your card</b><span>In the HOF tab, any device you sign in on. Show the QR at every session.</span></li>
     <li><b>Members' chat</b><span>We're adding you to HOF • Run Club Members on WhatsApp.</span></li>

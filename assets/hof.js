@@ -1,6 +1,6 @@
 // HOF shared script (v5.5): API calls, badges, ranks and the card designs. Used by the card, team, PIN and print pages.
 var API_URL = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
-var CHECK_PAGE = 'https://hofclub.github.io/check/';
+var CHECK_PAGE = 'https://escapaid.app/';
 var BASE = (function () { var s = document.currentScript && document.currentScript.src || ''; return s.replace(/assets\/hof\.js.*$/, ''); })();
 var FLAME = BASE + 'assets/flame-white.png', WM = BASE + 'assets/wordmark-chrome.png';
 // POST keeps PINs and passwords out of links. Plain text avoids a CORS preflight.
