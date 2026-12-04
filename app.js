@@ -219,7 +219,7 @@ function setView(v) {
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
   if (v === 'roam') setSub(sub);
   if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
-  document.body.classList.toggle('hofmode', v === 'hof');
+  document.body.classList.toggle('hofmode', v === 'hof'); if (typeof renderAnn === 'function' && annAll.length) renderAnn();
   document.querySelector('.wordmark').textContent = v === 'hof' ? 'HOF CLUB' : 'ESCAPAID';
 }
 function setSub(s) {
@@ -289,7 +289,7 @@ async function hofCall(action, data) {
 async function loadHofLink() {
   const { data, error } = await sb.from('hof_links').select('member_id').eq('user_id', user.id).maybeSingle();
   hof.noTable = !!error; hof.id = data ? data.member_id : null; hof.loaded = true;
-  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); }).catch(() => {});
+  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); loadTeam2(); }).catch(() => {});
 }
 async function saveHofLink(id) {
   const { error } = await sb.from('hof_links').upsert({ user_id: user.id, member_id: id });
@@ -301,8 +301,8 @@ window.hofJoined = id => { saveHofLink(id).catch(() => {}); };
 const hofBtn = (href, label, sub) => `<a class="hof-link" href="${href}" target="_blank" rel="noopener"><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><i>›</i></a>`;
 function fitFrame(f) {
   let ro = null;
-  const fit = () => { try { const d = f.contentDocument; if (!d) return; f.style.height = Math.max(420, d.documentElement.scrollHeight) + 'px'; } catch (e) {} };
-  f.addEventListener('load', () => { const l = document.getElementById('hofFl'); if (l) l.remove(); f.classList.add('ready'); fit(); try { ro && ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(f.contentDocument.documentElement); ro.observe(f.contentDocument.body); } catch (e) {} });
+  const fit = () => { try { const d = f.contentDocument; if (!d || !d.body) return; const cs = f.contentWindow.getComputedStyle(d.body); f.style.height = Math.max(320, Math.ceil(d.body.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom))) + 'px'; } catch (e) {} };
+  f.addEventListener('load', () => { const l = document.getElementById('hofFl'); if (l) l.remove(); f.classList.add('ready'); fit(); try { ro && ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(f.contentDocument.body); new MutationObserver(fit).observe(f.contentDocument.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] }); } catch (e) {} });
 }
 function renderHof() {
   const v = $('v-hof');
@@ -338,6 +338,7 @@ function renderHof() {
     <p class="hof-b"><b class="hof-fit">HOF is the fitness side of Escapaid.</b> It is returning as a membership club. A home for the people who put in the work, session after session.</p>
     <div class="hof-slogan">Believe. Begin. <em>Burn.</em> Become.</div>
     <div class="hof-btns"><button class="hof-pill" id="hofJoin">JOIN HOF</button><button class="hof-ghost" id="hofHave">I'M A MEMBER</button></div>
+    <p class="hof-small hof-teamhint">Joined the HOF team and still finishing up? Tap <b>I'M A MEMBER</b> to link your sign-up. Your next step shows right here.</p>
     <div id="hofLinkBox"></div>
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
@@ -383,12 +384,13 @@ function renderLinkBox() {
 function renderHofLinks() {
   const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
-  b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
+  b.innerHTML = `${hof.status === 'PENDING' ? '<div id="hofTeam"></div>' : ''}<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML">${hofLoad('Loading your members\' links')}</div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
     ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}<button class="hof-link" id="hofBook" style="width:100%;text-align:left;cursor:pointer;font:inherit"><span><b>Book a hike</b><small>Member prices applied in the app.</small></span><i>›</i></button></div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
+  if (hof.status === 'PENDING') loadTeam2().then(drawTeam);
   if (volOK === null && hof.status && hof.status !== 'PENDING') checkVolunteer().then(ok => ok && renderHofLinks());
   if ($('hofBook')) $('hofBook').onclick = () => openBooking();
   if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
@@ -730,6 +732,7 @@ async function openBooking(preEvent) {
   draw();
 }
 async function openMyBookings() {
+  markBookingsSeen();
   const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb">${escLoad()}</div>`);
   const { data, error } = await sb.from('event_bookings').select('ref,kind,option,pass_mode,total,discount,status,pickup,created_at,events(name,date,starts)').order('created_at', { ascending: false });
   const el = o.querySelector('#mb'); if (error) { el.innerHTML = '<div class="panel"><p style="margin:0">Bookings in the app switch on soon.</p></div>'; return; }
@@ -836,6 +839,7 @@ async function renderPushPanel(el) {
       <label class="chk"><input type="checkbox" id="pEsc" ${row.esc ? 'checked' : ''}><span>Escapaid: bookings, check-ins, packs, trades, hike reminders</span></label>
       <label class="chk"><input type="checkbox" id="pHof" ${row.hof ? 'checked' : ''}><span>HOF: membership, dues and club updates</span></label>`
     : `<p class="muted" style="margin:6px 0 12px">Get a heads-up when you're confirmed, when packs land, when a trade goes through and before every hike.${isIOS && !standalone() ? ' On iPhone and iPad, add Escapaid to your Home Screen first.' : ''}</p><button class="btn go" id="pOn" style="width:100%">Turn on notifications</button>`}<div class="err" id="pErr"></div></div>`;
+  if ($('pOn')) focusOnce($('pOn'), 'push');
   if ($('pOn')) $('pOn').onclick = async () => { $('pOn').disabled = true; try { await enablePush(); toast('Notifications are on'); renderPushPanel(el); } catch (e) { $('pErr').textContent = e.message; $('pOn').disabled = false; } };
   const upd = async () => { await sb.from('push_subs').update({ esc: $('pEsc').checked, hof: $('pHof').checked }).eq('endpoint', sub.endpoint); toast('Saved'); };
   if ($('pEsc')) { $('pEsc').onchange = upd; $('pHof').onchange = upd; }
@@ -1071,7 +1075,7 @@ async function renderStaff() {
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
-  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['team', 'Team']] : []), ['forms', 'Forms']];
+  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['news', 'Updates'], ['team', 'Team']] : []), ['forms', 'Forms']];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
@@ -1081,7 +1085,9 @@ async function renderStaff() {
   const body = $('stBody');
   if (staffSub === 'registry') return renderRegistry(body);
   if (staffSub === 'forms') return renderStaffForms(body);
+  if ($('stDot_registry')) $('stDot_registry').hidden = !attn.staff;
   if (staffSub === 'events') return renderEvents(body);
+  if (staffSub === 'news') return renderNews(body);
   if (staffSub === 'team') {
     body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
     <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins (execs) can also use the Registry and add scanners.</p>
@@ -1123,6 +1129,7 @@ async function regCall(action, data) {
 const twoTap = (b, label, fn) => { let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); return; } b.disabled = true; try { await fn(); } catch (e) { toast(e.message); b.disabled = false; } }; };
 const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) {} };
 async function renderRegistry(el, keep) {
+  if (reg.fresh && reg.data) { keep = true; reg.fresh = false; }
   if (!keep || !reg.data) {
     el.innerHTML = escLoad('Loading the Register');
     try { reg.data = await regCall('regOverview'); }
@@ -1142,7 +1149,8 @@ async function renderRegistry(el, keep) {
       <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
       <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
       ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
-      <div class="row" style="margin-top:10px">${rcpt(m.proof)}${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
+      <div class="row" style="margin-top:10px">${rcpt(m.proof)}<button class="btn sm" data-ed="${esc(m.id)}">Edit details</button>${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
+    B.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editMember(d.pending.find(m => m.id === b.dataset.ed), () => renderRegistry(el)));
     B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next, r.welcome); }));
   } else if (reg.sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
@@ -1168,8 +1176,9 @@ async function renderRegistry(el, keep) {
         <div class="muted">${b.kind === 'pass' ? `Roam Pass (${b.pass_mode === 'friends' ? 'me + friends' : '4 hikes'})` : b.kind === 'guest' ? 'Roam Pass guest of ' + esc(b.pass_holder || '') : b.option === 'ride' ? 'Hike + ride' : 'Hike only'}${b.pickup ? ' · ' + esc(b.pickup) : ''}${b.member ? ' · <b>member price</b> ' + esc(b.member_no || '') : ''}</div>
         <div class="muted">${b.kind === 'guest' ? 'No payment' : `Expect <b>TT$${+b.total}</b>`}${+b.discount ? ` (reward −TT$${+b.discount}, ${esc(b.redemption_code || '')})` : ''} · ${esc(b.ref)}</div>
         <div class="reg-kv"><button class="link" data-copy="${esc(b.whatsapp)}">${esc(b.whatsapp)}</button>${b.friends ? `<span>Friends: ${esc(b.friends)}</span>` : ''}</div>
-        <div class="row" style="margin-top:10px">${b.receipt_path ? `<button class="btn sm" data-rcp="${esc(b.receipt_path)}">View receipt</button>` : ''}${b.status === 'submitted' ? `<button class="btn go sm" data-bs="paid" data-r="${esc(b.ref)}">Confirm paid</button>` : ''}${['submitted', 'paid'].includes(b.status) ? `<button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Cancel</button>` : ''}${b.status === 'cancelled' ? `<button class="btn sm" data-bs="refunded" data-r="${esc(b.ref)}">Refund sent</button>` : ''}${b.status === 'waitlist' ? `<button class="btn go sm" data-bs="submitted" data-r="${esc(b.ref)}">Offer place</button><button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Remove</button>` : ''}</div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No bookings yet.</p></div>');
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-be="${esc(b.ref)}">Edit details</button>${b.receipt_path ? `<button class="btn sm" data-rcp="${esc(b.receipt_path)}">View receipt</button>` : ''}${b.status === 'submitted' ? `<button class="btn go sm" data-bs="paid" data-r="${esc(b.ref)}">Confirm paid</button>` : ''}${['submitted', 'paid'].includes(b.status) ? `<button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Cancel</button>` : ''}${b.status === 'cancelled' ? `<button class="btn sm" data-bs="refunded" data-r="${esc(b.ref)}">Refund sent</button>` : ''}${b.status === 'waitlist' ? `<button class="btn go sm" data-bs="submitted" data-r="${esc(b.ref)}">Offer place</button><button class="btn sm" data-bs="cancelled" data-r="${esc(b.ref)}">Remove</button>` : ''}</div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No bookings yet.</p></div>');
       L.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+      L.querySelectorAll('[data-be]').forEach(b => b.onclick = () => editBooking(rows.find(x => x.ref === b.dataset.be), rows, drawB));
       L.querySelectorAll('[data-rcp]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); const { data: u } = await sb.storage.from('receipts').createSignedUrl(b.dataset.rcp, 600); if (u && u.signedUrl) { if (w) w.location = u.signedUrl; else location.href = u.signedUrl; } else { if (w) w.close(); toast('Couldn\'t open the receipt.'); } });
       L.querySelectorAll('[data-bs]').forEach(b => twoTap(b, b.dataset.bs === 'paid' ? 'Money received? Tap again' : 'Tap again', async () => { const { error } = await sb.rpc('staff_set_booking', { p_ref: b.dataset.r, p_status: b.dataset.bs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); logBooking(b.dataset.r); toast(b.dataset.r + ' updated'); drawB(); }));
     };
@@ -1205,13 +1214,38 @@ async function renderRegistry(el, keep) {
     let tq; const run = async () => { reg.q = $('rmQ').value; reg.st = $('rmS').value; $('rmL').innerHTML = '<p class="hint">Searching…</p>';
       try { const r = await regCall('regMembers', { q: reg.q, status: reg.st }); $('rmL').innerHTML = r.members.length ? r.members.map(m => `<details class="reg-m"><summary><span><b>${esc(m.name)}</b><small>${esc(m.num)} · ${esc(m.role || m.type)}${m.founding ? ' · Founding ' + esc(m.founding) : ''}</small></span><span class="chip ${m.status.toLowerCase()}">${m.status}</span></summary>
         <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}${m.paidThrough ? `<span>Paid through ${esc(m.paidThrough)}</span>` : ''}${m.top ? `<span>${esc(m.top)} ${esc(m.size)}</span>` : ''}</div>
-        ${founder ? `<div class="row" style="margin-top:8px">${m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div>` : ''}</details>`).join('') : '<p class="hint">No one found.</p>';
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-me="${esc(m.id)}">Edit details</button>${!founder ? '' : m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div></details>`).join('') : '<p class="hint">No one found.</p>';
         $('rmL').querySelectorAll('[data-ra]').forEach(b => twoTap(b, b.dataset.ra === 'deactivate' ? 'Tap again to set INACTIVE' : 'Tap again to reactivate', async () => { const r = await regCall('regAct', { act: b.dataset.ra, id: b.dataset.id }); toast(r.member.name + ' is ' + r.member.status); alertNext(r.next); run(); }));
         $('rmL').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+        $('rmL').querySelectorAll('[data-me]').forEach(b => b.onclick = () => editMember(r.members.find(m => m.id === b.dataset.me), run));
       } catch (e) { $('rmL').innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
     $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run; if (reg.q || reg.st) run();
   }
   B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+}
+/* Staff fix mistakes after a form was sent: bookings (Supabase) and HOF sign-ups (Register) */
+function fixForm(title, sub, fields, save) {
+  openSheet(`<h2>${title}</h2><p class="muted">${sub}</p>${fields.map(f => `<label class="f" for="fx_${f.k}">${f.l}</label>${f.opts ? `<input id="fx_${f.k}" list="fxl_${f.k}" value="${esc(f.v || '')}"><datalist id="fxl_${f.k}">${f.opts.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : f.long ? `<textarea id="fx_${f.k}" rows="2">${esc(f.v || '')}</textarea>` : `<input id="fx_${f.k}" ${f.t ? `type="${f.t}"` : ''} value="${esc(f.v || '')}">`}`).join('')}
+    <label class="f" for="fx_note">Why the change (optional)</label><input id="fx_note" placeholder="e.g. they sent the wrong number"><div class="err" id="fxErr"></div><button class="btn go" id="fxGo" style="width:100%;margin-top:12px">Save changes</button>`);
+  $('fxGo').onclick = async () => { const v = { note: $('fx_note').value.trim() }; fields.forEach(f => v[f.k] = $('fx_' + f.k).value.trim()); $('fxGo').disabled = true; $('fxErr').textContent = '';
+    try { await save(v); closeSheet(); } catch (e) { $('fxErr').textContent = e.message.replace(/^.*?:\s/, ''); $('fxGo').disabled = false; } };
+}
+function editBooking(b, rows, after) {
+  if (!b) return; const uniq = k => [...new Set(rows.map(x => x[k]).filter(Boolean))];
+  const f = [{ k: 'full_name', l: 'Full name', v: b.full_name }, { k: 'whatsapp', l: 'WhatsApp', v: b.whatsapp, t: 'tel' }, { k: 'email', l: 'Email', v: b.email, t: 'email' }];
+  if (b.kind !== 'guest' || b.pickup) f.push({ k: 'pickup', l: 'Pickup point', v: b.pickup, opts: uniq('pickup') });
+  if (b.kind === 'pass') f.push({ k: 'friends', l: 'Friends on the pass', v: b.friends, long: 1 });
+  if (b.kind === 'guest') f.push({ k: 'pass_holder', l: 'Pass holder', v: b.pass_holder });
+  f.push({ k: 'emergency', l: 'Emergency contact', v: b.emergency }, { k: 'swim', l: 'Swimming', v: b.swim, opts: uniq('swim') }, { k: 'allergies', l: 'Food and allergies', v: b.allergies, long: 1 }, { k: 'health', l: 'Health (private)', v: b.health, long: 1 });
+  if ('shirt' in b) f.push({ k: 'shirt', l: 'Shirt size', v: b.shirt });
+  fixForm('Edit booking ' + esc(b.ref), 'Fix details they got wrong. The price and payment stay the same, and the change is noted on the booking.', f, async v => {
+    const { error } = await sb.rpc('staff_edit_booking', { p_ref: b.ref, p: v }); if (error) throw new Error(/staff_edit_booking/.test(error.message) ? 'Run patch-9.sql in Supabase to turn this on.' : error.message);
+    logBooking(b.ref); toast(b.ref + ' saved'); after(); });
+}
+function editMember(m, after) {
+  if (!m) return;
+  fixForm('Edit ' + esc(m.name), esc(m.num) + '. Fix a typo in their name, WhatsApp or email. It\'s noted on their record.', [{ k: 'name', l: 'Full name', v: m.name }, { k: 'whatsapp', l: 'WhatsApp', v: m.whatsapp, t: 'tel' }, { k: 'email', l: 'Email', v: m.email, t: 'email' }], async v => {
+    const r = await regCall('regEdit', Object.assign({ id: m.id }, v)); toast(r.message); after(); });
 }
 function alertNext(t, wel) { if (!t && !wel) return; const p = document.createElement('div'); p.className = 'panel reg-next';
   const wa = wel && wel.wa ? `https://wa.me/${wel.wa}?text=${encodeURIComponent(wel.text)}` : '';
@@ -1322,10 +1356,153 @@ async function boot() {
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
+  loadAnn(); checkBookingDots(); checkStaffDots(); $('guideBtn').onclick = () => openTour();
+  if (!ls.get('tour1_' + user.id, 0)) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
+/* ---------- HOF team: what's left before the card goes active ---------- */
+let team2 = null;
+async function loadTeam2() {
+  if (!hof.id || hof.status !== 'PENDING') { team2 = null; attnSet('hof', false); return null; }
+  try { team2 = await hofCall('teamStatus', { id: hof.id }); } catch (e) { team2 = null; }
+  attnSet('hof', !!(team2 && /VOLUNTEER|EXEC/.test(team2.type) && !team2.topSent)); return team2;
+}
+const niceDate = ymd => { try { return new Date(ymd + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return ymd; } };
+function drawTeam() {
+  const el = $('hofTeam'); if (!el || !team2 || !/VOLUNTEER|EXEC/.test(team2.type)) return;
+  const t = team2, step = t.topPaid ? 3 : t.topSent ? 3 : 2, exec = t.type === 'EXEC';
+  const due = t.deadline ? 'by ' + niceDate(t.deadline) : exec ? 'as soon as you can' : 'within 2 months of joining';
+  el.innerHTML = `<div class="hof-team"><small>HOF TEAM · STEP ${step} OF 3</small><h3>Finish joining the team</h3>
+    <ol class="hof-steps"><li class="done"><b>Signed up</b><span>Your ${exec ? 'exec' : 'volunteer'} sign-up is in.</span></li>
+    <li class="${t.topSent ? 'done' : 'now'}"><b>Order your staff top</b><span>${t.topSent ? 'Order received. Thank you.' : `Order and pay ${due}. This is what makes your place official.`}</span>
+      ${t.topSent ? '' : `<a class="hof-pill" id="hofTop" href="${esc(t.topUrl || FORMS.tops.url)}" target="_blank" rel="noopener">ORDER MY STAFF TOP</a>`}</li>
+    <li class="${t.topPaid ? 'done' : t.topSent ? 'now' : ''}"><b>Payment confirmed</b><span>${t.topSent ? 'Njanu checks your payment. Your card goes active by itself after that, and you\'ll get a welcome message.' : 'Once your payment is confirmed, your card goes active by itself.'}</span></li></ol></div>`;
+  if ($('hofTop')) { focusOnce($('hofTop'), 'top_' + hof.id); $('hofTop').addEventListener('click', () => setTimeout(() => loadTeam2().then(drawTeam), 60000)); }
+}
+
+/* ---------- Attention: dots on sections that need a look, and one gentle focus pulse ---------- */
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const attn = {};
+function attnSet(k, on) {
+  attn[k] = !!on; const v = { bk: 'me', hof: 'hof', staff: 'staff' }[k]; if (!v) return;
+  const b = document.querySelector(`.tabbar [data-v="${v}"]`); if (!b) return;
+  let d = b.querySelector('.attn'); if (!d) { d = document.createElement('i'); d.className = 'dot attn'; b.appendChild(d); }
+  d.hidden = !(v === 'me' ? attn.bk : attn[k]);
+  if (k === 'bk' && $('meBk')) $('meBk').classList.toggle('has-dot', !!on);
+  if (k === 'staff' && $('stDot_registry')) $('stDot_registry').hidden = !on;
+}
+function focusOnce(el, key) {
+  if (!el || ls.get('focus_' + key, 0)) return;
+  el.classList.add('pulse-focus');
+  const done = () => { ls.set('focus_' + key, 1); el.classList.remove('pulse-focus'); };
+  el.addEventListener('pointerdown', done, { once: true }); el.addEventListener('keydown', done, { once: true });
+}
+async function checkBookingDots() {
+  const { data, error } = await sb.from('event_bookings').select('ref,status'); if (error || !data) return;
+  const k = 'bkseen_' + user.id, seen = ls.get(k, null);
+  if (!seen) { ls.set(k, Object.fromEntries(data.map(b => [b.ref, b.status]))); return; }
+  attnSet('bk', data.some(b => seen[b.ref] ? seen[b.ref] !== b.status : b.status !== 'submitted'));
+}
+async function markBookingsSeen() { const { data } = await sb.from('event_bookings').select('ref,status'); if (data) ls.set('bkseen_' + user.id, Object.fromEntries(data.map(b => [b.ref, b.status]))); attnSet('bk', false); }
+async function checkStaffDots() {
+  if (!['founder', 'admin'].includes(staffRole)) return;
+  let n = 0;
+  const { data } = await sb.rpc('staff_bookings', { p_event: null }); if (Array.isArray(data)) n += data.filter(b => b.status === 'submitted').length;
+  try { reg.data = await regCall('regOverview'); reg.fresh = true; n += reg.data.pending.length + reg.data.dues.length + reg.data.tops.length + reg.data.alerts.length; } catch (e) {}
+  attnSet('staff', n > 0);
+}
+
+/* ---------- Announcement strip: deadlines and updates, rotating, closable for this visit ---------- */
+let annAll = [], annI = 0, annT = null;
+async function loadAnn() {
+  const { data } = await sb.from('announcements').select('*').order('sort').order('created_at', { ascending: false });
+  const now = Date.now();
+  annAll = (data || []).filter(a => a.active && (!a.starts_at || Date.parse(a.starts_at) <= now) && (!a.ends_at || Date.parse(a.ends_at) > now));
+  calEvents.filter(e => e.closes_at && Date.parse(e.closes_at) > now && Date.parse(e.closes_at) - now < 7 * 864e5).forEach(e => {
+    const d = new Date(e.closes_at), when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase();
+    annAll.push({ id: 'ev' + e.id, body: `Bookings for ${evTitle(e)} close ${when}`, link: '?go=book&ev=' + e.id, brand: 'esc' }); });
+  renderAnn();
+}
+function renderAnn() {
+  const el = $('ann'); if (!el) return; clearInterval(annT);
+  let off = false; try { off = sessionStorage.getItem('annx') === '1'; } catch (e) {}
+  const hofv = view === 'hof', list = annAll.filter(a => a.brand === 'both' || a.brand === (hofv ? 'hof' : 'esc'));
+  if (off || !list.length) { el.hidden = true; return; }
+  el.hidden = false; annI = annI % list.length;
+  el.innerHTML = `<i class="ann-dot"></i><div class="ann-vp">${list.map((a, i) => `<button class="ann-it ${i === annI ? 'on' : ''}" data-i="${i}">${esc(a.body)}${a.link ? ' <u>›</u>' : ''}</button>`).join('')}</div>${list.length > 1 ? `<span class="ann-n">${annI + 1}/${list.length}</span>` : ''}<button class="ann-x" aria-label="Hide updates">×</button>`;
+  el.querySelectorAll('.ann-it').forEach(b => b.onclick = () => { const a = list[+b.dataset.i]; if (!a.link) return; if (/^\?go=/.test(a.link)) handleGo(a.link); else window.open(a.link, '_blank', 'noopener'); });
+  el.querySelector('.ann-x').onclick = () => { try { sessionStorage.setItem('annx', '1'); } catch (e) {} el.hidden = true; clearInterval(annT); };
+  if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) annT = setInterval(() => {
+    const its = el.querySelectorAll('.ann-it'); if (!its.length) return; its[annI].classList.remove('on'); its[annI].classList.add('out');
+    const was = its[annI]; setTimeout(() => was.classList.remove('out'), 500);
+    annI = (annI + 1) % its.length; its[annI].classList.add('on'); const n = el.querySelector('.ann-n'); if (n) n.textContent = (annI + 1) + '/' + its.length; }, 5200);
+}
+async function renderNews(el) {
+  el.innerHTML = escLoad();
+  const { data, error } = await sb.from('announcements').select('*').order('sort').order('created_at', { ascending: false });
+  if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${/announcements/.test(error.message) ? 'Run patch-9.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`; return; }
+  const PL = [['', 'Nothing (just the message)'], ['?go=book', 'Book a hike'], ['?go=bookings', 'My bookings'], ['?go=packs', 'Packs'], ['?go=hof', 'HOF'], ['?go=cal', 'Calendar'], ['web', 'A web link…']];
+  const live = a => a.active && (!a.ends_at || Date.parse(a.ends_at) > Date.now());
+  el.innerHTML = `<div class="panel"><h3 style="margin-top:0">New update</h3><p class="muted" style="margin:4px 0 0">Shows in the thin strip at the top for everyone. Keep it short: deadlines, changes, reminders.</p>
+    <label class="f" for="nwB">Message</label><input id="nwB" maxlength="140" placeholder="e.g. Staff tops are due Tue 15 Dec"><div class="hint" id="nwC">0 / 140</div>
+    <label class="f" for="nwW">Show in</label><select id="nwW"><option value="esc">Escapaid</option><option value="hof">HOF</option><option value="both">Both</option></select>
+    <label class="f" for="nwL">Tapping it opens</label><select id="nwL">${PL.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><input id="nwU" type="url" placeholder="https://" hidden style="margin-top:8px">
+    <label class="f" for="nwE">Hide it after (optional)</label><input id="nwE" type="date">
+    <div class="err" id="nwErr"></div><button class="btn go" id="nwGo" style="width:100%;margin-top:10px">Post update</button></div>
+    <h3>Updates</h3>${(data || []).length ? data.map(a => `<div class="panel reg-card"><div class="row sp"><b style="flex:1">${esc(a.body)}</b><span class="chip ${live(a) ? 'active' : 'inactive'}">${live(a) ? 'LIVE' : 'OFF'}</span></div>
+      <div class="muted">${{ esc: 'Escapaid', hof: 'HOF', both: 'Escapaid and HOF' }[a.brand]}${a.ends_at ? ' · until ' + new Date(a.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}${a.link ? ' · opens ' + esc((PL.find(x => x[0] === a.link) || [0, a.link])[1]) : ''}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-nt="${a.id}" data-on="${a.active ? 0 : 1}">${a.active ? 'Turn off' : 'Turn on'}</button><button class="btn sm" data-nd="${a.id}">Delete</button></div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No updates yet. Booking deadlines show by themselves in the week before they close.</p></div>'}`;
+  $('nwB').oninput = () => $('nwC').textContent = $('nwB').value.length + ' / 140';
+  $('nwL').onchange = () => $('nwU').hidden = $('nwL').value !== 'web';
+  $('nwGo').onclick = async () => { const body = $('nwB').value.trim(), L = $('nwL').value, link = L === 'web' ? $('nwU').value.trim() : L;
+    if (body.length < 3) return $('nwErr').textContent = 'Write the message first.'; if (L === 'web' && !/^https:\/\//.test(link)) return $('nwErr').textContent = 'Web links start with https://';
+    $('nwGo').disabled = true; const e = $('nwE').value;
+    const { error } = await sb.from('announcements').insert({ body, link: link || null, brand: $('nwW').value, ends_at: e ? new Date(e + 'T23:59:00-04:00').toISOString() : null, created_by: user.id });
+    if (error) { $('nwErr').textContent = friendly(error); $('nwGo').disabled = false; return; }
+    toast('Update posted'); try { sessionStorage.removeItem('annx'); } catch (x) {} loadAnn(); renderNews(el); };
+  el.querySelectorAll('[data-nt]').forEach(b => b.onclick = async () => { await sb.from('announcements').update({ active: b.dataset.on === '1' }).eq('id', b.dataset.nt); loadAnn(); renderNews(el); });
+  el.querySelectorAll('[data-nd]').forEach(b => twoTap(b, 'Tap again to delete', async () => { await sb.from('announcements').delete().eq('id', b.dataset.nd); loadAnn(); renderNews(el); }));
+}
+
+/* ---------- Navigation guide: a short tour with a counter, skippable, reopened from the compass ---------- */
+function tourSteps() {
+  const s = [
+    { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
+    { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and the map of every trail.' },
+    { v: 'cal', t: 'Calendar', d: 'Every hike and event. Tap one for the details, or book your place.' },
+    { v: 'social', t: 'Socials', d: 'The community chat, our pages, and the leaderboard.' },
+    { v: 'hof', t: 'HOF', d: 'Heart of Fire, our run club. Join, link your card if you\'re a member, and team members see what\'s left to do.' },
+    { v: 'me', t: 'Me', d: 'Your Pass for check-in, your wallet, bookings, notifications and profile.' }];
+  if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Check-in, the Registry, events, the team and updates for the strip.' : 'Check people in at events and see the team forms.' });
+  s.push({ sel: '#guideBtn', t: 'Need this again?', d: 'Tap the compass at the top whenever you want this guide. Updates and deadlines show in the strip up there too.' });
+  return s;
+}
+function openTour(fromSkip) {
+  closeTour(); const steps = tourSteps(); let i = fromSkip ? steps.length - 1 : 0;
+  const ov = document.createElement('div'); ov.className = 'tour'; ov.id = 'tour'; document.body.appendChild(ov);
+  const draw = () => {
+    document.querySelectorAll('.tour-hl').forEach(x => x.classList.remove('tour-hl'));
+    const st = steps[i], tgt = st.v ? document.querySelector(`.tabbar [data-v="${st.v}"]`) : st.sel ? document.querySelector(st.sel) : null;
+    if (tgt) tgt.classList.add('tour-hl');
+    const last = i === steps.length - 1, skipped = fromSkip && last;
+    ov.innerHTML = `<div class="tour-card ${st.sel ? 'up' : tgt ? '' : 'mid'}" role="dialog" aria-modal="true" aria-label="Navigation guide">
+      <div class="tour-top"><span class="tour-n">${skipped ? 'GUIDE' : (i + 1) + ' / ' + steps.length}</span>${last ? '' : '<button class="tour-skip">Skip</button>'}</div>
+      <div class="tour-bar"><i style="width:${(i + 1) / steps.length * 100}%"></i></div>
+      <h3>${skipped ? 'No problem' : st.t}</h3><p>${skipped ? 'The guide is under the compass at the top, whenever you need it.' : st.d}</p>
+      <div class="tour-row">${i && !skipped ? '<button class="btn sm tour-back">Back</button>' : '<span></span>'}<button class="btn go tour-next">${last ? 'Got it' : i ? 'Next' : 'Show me'}</button></div></div>`;
+    if (st.sel) { const tp = document.querySelector('.top'); if (tp) ov.querySelector('.tour-card').style.top = (tp.getBoundingClientRect().bottom + 12) + 'px'; }
+    ov.querySelector('.tour-next').onclick = () => { if (last) return finish(); i++; draw(); };
+    if (ov.querySelector('.tour-back')) ov.querySelector('.tour-back').onclick = () => { i--; draw(); };
+    if (ov.querySelector('.tour-skip')) ov.querySelector('.tour-skip').onclick = () => { fromSkip = true; i = steps.length - 1; draw(); };
+    ov.querySelector('.tour-next').focus();
+  };
+  const finish = () => { ls.set('tour1_' + user.id, 1); closeTour(); };
+  draw();
+}
+function closeTour() { const t = $('tour'); if (t) t.remove(); document.querySelectorAll('.tour-hl').forEach(x => x.classList.remove('tour-hl')); }
+
 /* ---------- download the app (install to home screen) ---------- */
 let deferredInstall = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
