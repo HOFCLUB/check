@@ -225,7 +225,7 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[
 
 function renderAll() {
   const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
-  $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('packDot').hidden = !unopened; $('packDot2').hidden = !unopened;
+  $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('credits').onclick = openWallet; $('packDot').hidden = !unopened; $('packDot2').hidden = !unopened;
   renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); renderSocial(); if (view === 'cal') renderCal(); if (view === 'roam' && sub === 'map') drawPins && drawPins();
 }
 function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
@@ -299,7 +299,18 @@ function renderHof() {
     fitFrame($('hofF')); $('hofBack').onclick = () => { hof.mode = 'home'; renderHof(); }; return;
   }
   if (hof.id) {
-    v.innerHTML = `<div class="hof-bar"><span>YOUR HOF CARD</span><button class="hof-back" id="hofRef">Refresh</button></div>
+    const POD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg>';
+    const CARD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16c.6-1.6 1.8-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 13h3"/></svg>';
+    v.innerHTML = `<div class="hof-tabs"><button data-hv="card" class="${hof.view !== 'board' ? 'on' : ''}">${CARD}CARD</button><button data-hv="board" class="${hof.view === 'board' ? 'on' : ''}">${POD}LEADERBOARD</button></div><div id="hofView"></div>`;
+    v.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => { hof.view = b.dataset.hv; renderHof(); });
+    const hv = $('hofView');
+    if (hof.view === 'board') {
+      if (hof.status === 'ACTIVE') { hv.innerHTML = '<div id="hofBoard"></div>'; mountBoard($('hofBoard'), 'hof', HOF_BOARDS, loadHofBoard, { podium: true }); }
+      else hv.innerHTML = `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${hof.status ? 'The leaderboard is for active members.' : 'Checking your membership…'}</p></div>`;
+      if (!hof.status) setTimeout(() => view === 'hof' && hof.view === 'board' && renderHof(), 1500);
+      return;
+    }
+    hv.innerHTML = `<div class="hof-bar"><span>YOUR HOF CARD</span><button class="hof-back" id="hofRef">Refresh</button></div>
       <iframe class="hof-frame" id="hofF" src="../card/?id=${encodeURIComponent(hof.id)}" title="Your HOF card"></iframe>
       <div class="hofp hof-mem" id="hofLinks"></div>`;
     fitFrame($('hofF')); $('hofRef').onclick = () => { $('hofF').src = $('hofF').src; };
@@ -344,14 +355,13 @@ function renderLinkBox() {
 function renderHofLinks() {
   const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
-  b.innerHTML = `${active ? '<div id="hofBoard" style="margin-bottom:18px"></div>' : ''}<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
+  b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
     ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
   if (volOK === null && hof.status && hof.status !== 'PENDING') checkVolunteer().then(ok => ok && renderHofLinks());
-  if (active) mountBoard($('hofBoard'), 'hof', HOF_BOARDS, loadHofBoard);
   if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
     el.innerHTML = (d.chat ? hofBtn(d.chat, 'Run Club members\' chat', 'WhatsApp · Members only') : '') + (d.strava ? hofBtn(d.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.') : ''); })
     .catch(() => { const el = $('hofML'); if (el) el.innerHTML = '<p class="hof-small" style="text-align:center">Members\' links will show here soon.</p>'; });
@@ -361,20 +371,30 @@ function renderHofLinks() {
 /* ---------- Leaderboards (shared by Escapaid and HOF) ---------- */
 // boards: [{ key, label, unit, empty }]; load(key) -> rows [{ name, sub, photo, n, staff, me }] already in order.
 // Staff are listed (labelled) but skipped for numbering and medals, so medals always go to the top three members.
-function mountBoard(el, theme, boards, load) {
-  let i = 0;
+function mountBoard(el, theme, boards, load, opts) {
+  opts = opts || {}; let i = 0;
   const initials = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const draw = async () => {
     const b = boards[i];
-    el.innerHTML = `<div class="lb lb-${theme}"><div class="lb-hd"><button class="lb-arw" data-d="-1" aria-label="Previous leaderboard">‹</button>
+    el.innerHTML = `<div class="lb lb-${theme} ${opts.podium ? 'lb-full' : ''}"><div class="lb-hd"><button class="lb-arw" data-d="-1" aria-label="Previous leaderboard">‹</button>
       <div class="lb-t"><small>Leaderboard${boards.length > 1 ? ` · ${i + 1} of ${boards.length}` : ''}</small><b>${esc(b.label)}</b></div>
       <button class="lb-arw" data-d="1" aria-label="Next leaderboard">›</button></div><ol class="lb-list"><li class="lb-msg">Loading…</li></ol></div>`;
     el.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { i = (i + +x.dataset.d + boards.length) % boards.length; draw(); });
     let rows; try { rows = await load(b.key); } catch (e) { rows = null; el.querySelector('.lb-list').innerHTML = `<li class="lb-msg">${esc(e.message || 'Couldn\'t load the leaderboard.')}</li>`; return; }
     if (boards[i] !== b) return;
     let pos = 0;
-    el.querySelector('.lb-list').innerHTML = rows.length ? rows.map(r => { if (!r.staff) pos++; const m = !r.staff && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
-      return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''}"><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
+    const list = el.querySelector('.lb-list');
+    if (opts.podium && rows.length) {
+      const top = rows.filter(r => !r.staff).slice(0, 3);
+      if (top.length) {
+        const order = [top[1], top[0], top[2]], cls = ['silver', 'gold', 'bronze'], place = [2, 1, 3];
+        list.insertAdjacentHTML('beforebegin', `<div class="pod">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''}" style="--d:${[.25, 0, .45][j]}s"><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div></div>` : '<div class="pod-c empty"></div>').join('')}</div>`);
+        rows = rows.filter(r => top.indexOf(r) < 0); pos = top.length;
+        if (!rows.length) { list.remove(); return; }
+      }
+    }
+    list.innerHTML = rows.length ? rows.map((r, k) => { if (!r.staff) pos++; const m = !r.staff && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
+      return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''}" style="--k:${k}"><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
         <span class="lb-a">${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : initials(r.name)}</span>
         <span class="lb-n"><b>${esc(r.name)}${r.me ? ' <em>you</em>' : ''}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
         <span class="lb-v"><b>${r.n}</b><small>${esc(b.unit)}</small></span></li>`; }).join('') : `<li class="lb-msg">${esc(b.empty)}</li>`;
@@ -394,6 +414,41 @@ const HOF_BOARDS = [
   { key: 'heatlife', label: 'Lifetime Heat', unit: 'heat', empty: 'Heat shows here once the first Specs are published.' }
 ];
 const loadHofBoard = async k => (await hofCall('hofBoard', { id: hof.id, kind: k })).rows.map(r => ({ name: r.name, sub: r.team ? (r.role || 'Team') : r.num, photo: r.photo, n: r.n, staff: r.team, me: r.me }));
+/* ---------- Full-screen panels ---------- */
+function openFull(html, theme) {
+  const o = document.createElement('div'); o.className = 'full full-' + (theme || 'esc');
+  o.innerHTML = `<div class="full-in"><button class="full-x" aria-label="Close">×</button>${html}</div>`;
+  document.body.appendChild(o); document.body.classList.add('noscroll');
+  const close = () => { o.classList.add('out'); document.body.classList.remove('noscroll'); setTimeout(() => o.remove(), 260); };
+  o.querySelector('.full-x').onclick = close; return o;
+}
+function openEscBoard() {
+  const o = openFull('<div class="full-hd"><small>Escapaid</small><h2>Leaderboard</h2></div><div id="fullBoard"></div>');
+  mountBoard(o.querySelector('#fullBoard'), 'esc', ESC_BOARDS, loadEscBoard, { podium: true });
+}
+
+/* ---------- Wallet ---------- */
+const LADDER = [[25, 5], [45, 10], [60, 15], [78, 20], [95, 30]];
+async function openWallet() {
+  const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>Wallet</h2></div><div id="wal"><p class="muted">Loading…</p></div>`);
+  const [led, ins] = await Promise.all([sb.from('credit_ledger').select('delta,kind,ref,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(60),
+    sb.from('sticker_instances').select('id,design_id').eq('owner_id', user.id)]);
+  const rows = led.data || [], bal = rows.reduce((s, r) => s + r.delta, 0) || credits, dmap = {};
+  (ins.data || []).forEach(x => dmap[x.id] = designs.find(d => d.id === x.design_id));
+  const next = LADDER.find(l => bal < l[0]), prev = [...LADDER].reverse().find(l => bal >= l[0]);
+  const pct = next ? Math.round(100 * (bal - (prev ? prev[0] : 0)) / (next[0] - (prev ? prev[0] : 0))) : 100;
+  const label = r => { const d = r.ref && r.ref.startsWith('inst:') ? dmap[r.ref.slice(5)] : null;
+    return { earn: d ? `${d.rarity} Wild Card · ${d.name}` : 'Earned', redeem: 'Redeemed for a discount', reserve: 'Held for a booking', release: 'Hold released', reverse: 'Corrected' }[r.kind] || r.kind; };
+  o.querySelector('#wal').innerHTML = `
+    <div class="wal-card"><small>Trail credits</small><b class="wal-bal">${bal}</b>
+      <div class="wal-bar"><i style="width:${Math.min(100, Math.max(4, pct))}%"></i></div>
+      <p>${next ? `<b>${next[0] - bal}</b> more for <b>${next[1]}% off</b> a hike` : 'You\'ve reached the top reward: <b>30% off</b> a hike'}${prev ? ` · you've unlocked ${prev[1]}% off` : ''}</p></div>
+    <div class="wal-note">${isStaff ? 'You collect credits like everyone, but team members don\'t redeem them. Your team perks already cover your place.' : 'Redeeming opens soon. You\'ll be able to use your credits for money off a Born to Roam hike.'}</div>
+    <h3>Rewards</h3><ol class="wal-lad">${LADDER.map(([c, p]) => `<li class="${bal >= c ? 'on' : ''}"><span>${c}</span><b>${p}% off</b><i>${bal >= c ? 'Unlocked' : (c - bal) + ' to go'}</i></li>`).join('')}</ol>
+    <p class="hint">Off the hike price (up to TT$175). Transport isn't included and discounts don't stack.</p>
+    <h3>How you earn</h3><p class="muted" style="margin-top:4px">Every Wild Card you pull adds credits: Common 1, Uncommon 2, Rare 3, Legendary 5, Holo 8. Trades don't add credits.</p>
+    <h3>History</h3><ul class="wal-hist">${rows.length ? rows.map(r => `<li><span>${esc(label(r))}<small>${new Date(r.created_at).toLocaleDateString('en-TT', { day: 'numeric', month: 'short' })}</small></span><b class="${r.delta < 0 ? 'neg' : ''}">${r.delta > 0 ? '+' : ''}${r.delta}</b></li>`).join('') : '<li class="hint">No credits yet. Check in at a hike to get your first pack.</li>'}</ul>`;
+}
 function renderSocial() {
   const scene = {
     peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
@@ -419,7 +474,6 @@ function renderSocial() {
     <p>A safe space for people who get out and get active. Post the trails, coastlines, road trips and new places you discover, and connect with others who live the same way.</p>
     <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
   </section>
-  <div id="escBoard" style="margin-top:16px"></div>
   <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
   <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
   <div class="soc-grid">
@@ -435,7 +489,6 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
-  mountBoard($('escBoard'), 'esc', ESC_BOARDS, loadEscBoard);
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
@@ -500,6 +553,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
+  setTimeout(() => { if ($('meLb')) $('meLb').onclick = openEscBoard; if ($('meWal')) $('meWal').onclick = openWallet; }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -508,6 +562,8 @@ function renderMe() {
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${installed() ? '' : installBanner()}
   <div id="meVol"></div>
+  <button class="me-lb" id="meLb"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
+  <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
   <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
