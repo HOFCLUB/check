@@ -453,7 +453,8 @@ async function openWallet() {
 async function renderUse(el, bal) {
   if (!el) return;
   const today = new Date().toISOString().slice(0, 10);
-  let ev = await sb.from('events').select('id,name,date,paid').gte('date', today).order('date');
+  let ev = await sb.from('events').select('id,name,date,paid,price_public,price_member').gte('date', today).order('date');
+  if (ev.error) ev = await sb.from('events').select('id,name,date,paid').gte('date', today).order('date');
   if (ev.error) ev = await sb.from('events').select('id,name,date').gte('date', today).order('date');
   const held = await sb.from('redemptions').select('code,status,pct,credits,events(name,date)').order('created_at', { ascending: false });
   if (held.error) { el.innerHTML = '<div class="wal-note">Redeeming opens soon. You\'ll be able to use your credits for money off a hike.</div>'; return; }
@@ -461,15 +462,24 @@ async function renderUse(el, bal) {
   const tiers = LADDER.filter(([c]) => bal >= c), title = e => (e.name || '').split('·').pop().trim();
   el.innerHTML = `<h3>Use your credits</h3>
     ${active.map(h => `<div class="wal-code"><small>${h.pct}% off · ${esc(title(h.events || {}))} · ${(h.events || {}).date || ''}</small><b>${esc(h.code)}</b>
-      <p>Type this code in the <b>Credit code</b> box on the booking form, then pay the reduced price. ${h.credits} credits are held for it.</p>
+      <p>Type this code in the <b>Credit code</b> box on the booking form, then pay the reduced price${(() => { const e = events.find(x => x.date === (h.events || {}).date && x.name === (h.events || {}).name); return e && e.price_public > 0 ? `: <b>TT$${(e.price_public - Math.min(e.price_public, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')}</b>${e.price_member > 0 ? ` (members TT$${(e.price_member - Math.min(e.price_member, 175) * h.pct / 100).toFixed(2).replace(/\.00$/, '')})` : ''} for the ticket` : ''; })()}. ${h.credits} credits are held for it.</p>
       <div class="row"><button class="btn sm" data-cp="${esc(h.code)}">Copy code</button><a class="btn sm" href="${FORMS.event.url}" target="_blank" rel="noopener">Book now</a><button class="link" data-rc="${esc(h.code)}">Cancel</button></div></div>`).join('')}
     ${!tiers.length ? `<div class="wal-note">Your first reward unlocks at 25 credits.</div>` : !events.length ? '<div class="wal-note">No upcoming hikes to use credits on yet.</div>' : `<div class="panel"><label class="f" for="uEv" style="margin-top:0">Hike</label>
       <select id="uEv">${events.map(e => `<option value="${e.id}">${esc(title(e))} · ${e.date}</option>`).join('')}</select>
       <label class="f" for="uT">Reward</label><select id="uT">${tiers.slice().reverse().map(([c, p]) => `<option value="${p}">${p}% off · uses ${c} credits</option>`).join('')}</select>
+      <div id="uPrice"></div>
       <p class="hint">One reward per hike, on the hike ticket only (counted on up to TT$175). Transport isn't included and it doesn't combine with bundles or other discounts. Cancel before the hike day to get your credits back; a no-show uses them up.</p>
       <button class="btn go" id="uGo" style="width:100%">Hold my reward</button><div class="err" id="uErr"></div></div>`}`;
   el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyTxt(b.dataset.cp));
   el.querySelectorAll('[data-rc]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('redeem_cancel', { p_code: b.dataset.rc }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Cancelled. Your credits are back.'); await refresh(); document.querySelector('.full .full-x').click(); setTimeout(openWallet, 300); }));
+  const money = n => 'TT$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
+  const showPrice = () => { const box = $('uPrice'); if (!box) return; const e = events.find(x => x.id === $('uEv').value) || {}, pct = +$('uT').value;
+    const rows = [['Ticket', e.price_public], ['Member ticket', e.price_member]].filter(r => r[1] > 0);
+    if (!rows.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="wal-price"><b>${pct}% off this hike</b>${rows.map(([l, p]) => { const off = Math.min(p, 175) * pct / 100; return `<div><span>${l}</span><s>${money(p)}</s><em>${money(p - off)}</em><small>save ${money(off)}</small></div>`; }).join('')}
+      <details><summary>See every reward</summary><table>${LADDER.map(([c, p2]) => `<tr class="${bal >= c ? '' : 'lock'}"><td>${p2}% · ${c} cr</td>${rows.map(([, p]) => `<td>${money(p - Math.min(p, 175) * p2 / 100)}</td>`).join('')}</tr>`).join('')}</table>${rows.length > 1 ? '<p class="hint">Columns: ticket, member ticket.</p>' : ''}</details>
+      <p class="hint">Transport is separate and stays full price.</p></div>`; };
+  if ($('uEv')) { $('uEv').onchange = showPrice; $('uT').onchange = showPrice; showPrice(); }
   if ($('uGo')) $('uGo').onclick = async () => { $('uGo').disabled = true; $('uErr').textContent = '';
     const { error } = await sb.rpc('redeem_hold', { p_event: $('uEv').value, p_pct: +$('uT').value });
     if (error) { $('uErr').textContent = /redeem_hold/.test(error.message) ? 'Redeeming opens soon.' : error.message.replace(/^.*?:\s/, ''); $('uGo').disabled = false; return; }

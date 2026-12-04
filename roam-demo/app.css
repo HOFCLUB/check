@@ -545,3 +545,9 @@ html:has(body.hofmode){background:#0B0B0C}
 .wal-code{margin:8px 0 12px;padding:16px;border-radius:18px;border:2px dashed var(--mango);background:#FF99001a;text-align:center}
 .wal-code small{display:block;color:var(--mute);font-size:13px}.wal-code>b{display:block;font:400 40px/1.1 Anton,Impact,sans-serif;letter-spacing:.08em;color:var(--ink);margin:6px 0}
 .wal-code p{margin:0 0 10px;color:var(--ink);font-size:14px}.wal-code .row{justify-content:center;flex-wrap:wrap;gap:8px}
+.wal-price{margin:12px 0 4px;padding:14px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
+.wal-price>b{display:block;margin-bottom:8px;color:var(--ink)}
+.wal-price>div{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.wal-price>div span{flex:1;color:var(--mute);font-size:14px}.wal-price s{color:var(--mute);font-size:14px}.wal-price em{font-style:normal;font:400 24px/1 Anton,Impact,sans-serif;color:var(--ink)}.wal-price>div small{color:var(--mango);font-weight:700;font-size:13px}
+.wal-price details{margin-top:8px}.wal-price summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:14px}
+.wal-price table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.wal-price td{padding:6px 4px;border-top:1px solid var(--line);color:var(--ink)}.wal-price td+td{text-align:right;font-weight:700}.wal-price tr.lock td{color:var(--mute);font-weight:400}
