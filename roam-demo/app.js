@@ -642,7 +642,7 @@ async function renderRegistry(el, keep) {
       <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
       <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
       ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
-      <div class="row" style="margin-top:10px">${rcpt(m.proof)}${founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
+      <div class="row" style="margin-top:10px">${rcpt(m.proof)}${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
     B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next); }));
   } else if (reg.sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
