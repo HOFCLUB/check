@@ -346,7 +346,7 @@ function renderHofLinks() {
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
   b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
-    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : ''}${formBtn('event', 1)}</div>` : ''}
+    ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : active ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
@@ -592,14 +592,14 @@ const FORMS = {
   member: { url: 'https://form.jotform.com/hofclubofficial/runclubmembership', t: 'HOF Run Club membership', d: 'The full membership form.' },
   dues: { url: 'https://form.jotform.com/262917889783885', t: 'HOF Run Club dues', d: 'Pay monthly or annual dues with your receipt.' },
   tops: { url: 'https://form.jotform.com/262867041644057', t: 'Staff top order', d: 'Volunteers and execs: order your staff top.' },
-  intake: { url: 'https://form.jotform.com/262917938640872', t: 'HOF next intake', d: 'Join the list for the next HOF intake.' }
+  intake: { url: 'https://form.jotform.com/262917938640872', t: 'HOF next intake', d: 'Join the list for the next HOF intake.' },
+  volunteer: { url: 'https://form.jotform.com/262988364099881', t: 'Volunteer interest', d: 'Want to help run HOF and Escapaid? Tell us.' }
 };
 const formBtn = (k, dark) => `<a class="${dark ? 'hof-link' : 'soc-l fm'}" href="${FORMS[k].url}" target="_blank" rel="noopener"><span><b>${FORMS[k].t}</b><small>${FORMS[k].d}</small></span><i>›</i></a>`;
 const INTAKE1_CLOSED = () => new Date() >= new Date('2027-01-04T00:00:00-04:00');
 function renderStaffForms(el) {
   el.innerHTML = `<p class="muted" style="margin-top:0">Every form in one place. They open in JotForm for now and fill the Register as before.</p>
-  <div class="soc-links">${['event', 'member', 'dues', 'tops', 'intake'].map(k => formBtn(k)).join('')}</div>
-  <p class="hint">Volunteer interest form: coming soon.</p>`;
+  <div class="soc-links">${['event', 'member', 'dues', 'tops', 'volunteer', 'intake'].map(k => formBtn(k)).join('')}</div>`;
 }
 
 /* ---------- Registry (the HOF Register, run from the app) ---------- */
