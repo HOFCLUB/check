@@ -344,19 +344,56 @@ function renderLinkBox() {
 function renderHofLinks() {
   const b = $('hofLinks'); if (!b) return; const active = hof.status === 'ACTIVE';
   const locked = { PENDING: 'Your members area opens once your registration is confirmed.', INACTIVE: 'Your membership isn\'t active right now, so the members area is locked. Once your dues are paid and confirmed, it opens again.' }[hof.status] || (hof.status ? 'Your members area is locked. Please contact the HOF team.' : 'Checking your membership…');
-  b.innerHTML = `<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
+  b.innerHTML = `${active ? '<div id="hofBoard" style="margin-bottom:18px"></div>' : ''}<div class="hof-lab" style="margin-top:0"><i></i>MEMBERS<i></i></div>
     ${active ? `<div class="hof-links" id="hofML"><p class="hof-small" style="text-align:center">Loading your members' links…</p></div>` : `<div class="hof-wall"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p>${locked}</p></div>`}
     ${hof.status && hof.status !== 'PENDING' ? `<div class="hof-lab"><i></i>FORMS<i></i></div><div class="hof-links">${formBtn('dues', 1)}${['VOLUNTEER', 'EXEC'].includes(hof.type) ? formBtn('tops', 1) : volOK ? formBtn('volunteer', 1) : ''}${formBtn('event', 1)}</div>` : ''}
     <div class="hof-lab"><i></i>FOLLOW HOF<i></i></div>
     <div class="hof-links">${hofBtn(LINKS.hofIg, 'Instagram', '@hofclub.official')}${hofBtn(LINKS.hofTt, 'TikTok', '@hofclub.official')}</div>
     <button class="hof-unlink" id="hofUn">Unlink this card from my account</button>`;
   if (volOK === null && hof.status && hof.status !== 'PENDING') checkVolunteer().then(ok => ok && renderHofLinks());
+  if (active) mountBoard($('hofBoard'), 'hof', HOF_BOARDS, loadHofBoard);
   if (active) hofCall('memberLinks', { id: hof.id }).then(d => { const el = $('hofML'); if (!el) return;
     el.innerHTML = (d.chat ? hofBtn(d.chat, 'Run Club members\' chat', 'WhatsApp · Members only') : '') + (d.strava ? hofBtn(d.strava, 'HOF Strava club', 'Members only. Tap Join and we\'ll let you in.') : ''); })
     .catch(() => { const el = $('hofML'); if (el) el.innerHTML = '<p class="hof-small" style="text-align:center">Members\' links will show here soon.</p>'; });
   let armed = false; $('hofUn').onclick = async () => { if (!armed) { armed = true; $('hofUn').textContent = 'Tap again to unlink'; return; }
     await sb.from('hof_links').delete().eq('user_id', user.id); hof.id = null; hof.status = ''; toast('Card unlinked'); renderHof(); };
 }
+/* ---------- Leaderboards (shared by Escapaid and HOF) ---------- */
+// boards: [{ key, label, unit, empty }]; load(key) -> rows [{ name, sub, photo, n, staff, me }] already in order.
+// Staff are listed (labelled) but skipped for numbering and medals, so medals always go to the top three members.
+function mountBoard(el, theme, boards, load) {
+  let i = 0;
+  const initials = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const draw = async () => {
+    const b = boards[i];
+    el.innerHTML = `<div class="lb lb-${theme}"><div class="lb-hd"><button class="lb-arw" data-d="-1" aria-label="Previous leaderboard">‹</button>
+      <div class="lb-t"><small>Leaderboard${boards.length > 1 ? ` · ${i + 1} of ${boards.length}` : ''}</small><b>${esc(b.label)}</b></div>
+      <button class="lb-arw" data-d="1" aria-label="Next leaderboard">›</button></div><ol class="lb-list"><li class="lb-msg">Loading…</li></ol></div>`;
+    el.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { i = (i + +x.dataset.d + boards.length) % boards.length; draw(); });
+    let rows; try { rows = await load(b.key); } catch (e) { rows = null; el.querySelector('.lb-list').innerHTML = `<li class="lb-msg">${esc(e.message || 'Couldn\'t load the leaderboard.')}</li>`; return; }
+    if (boards[i] !== b) return;
+    let pos = 0;
+    el.querySelector('.lb-list').innerHTML = rows.length ? rows.map(r => { if (!r.staff) pos++; const m = !r.staff && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
+      return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''}"><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
+        <span class="lb-a">${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : initials(r.name)}</span>
+        <span class="lb-n"><b>${esc(r.name)}${r.me ? ' <em>you</em>' : ''}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
+        <span class="lb-v"><b>${r.n}</b><small>${esc(b.unit)}</small></span></li>`; }).join('') : `<li class="lb-msg">${esc(b.empty)}</li>`;
+  };
+  draw();
+}
+const ESC_BOARDS = [
+  { key: 'wildcards', label: 'Wild Cards collected', unit: 'cards', empty: 'No Wild Cards opened yet. Open your first pack to get on the board.' },
+  { key: 'stamps', label: 'Hikes this season', unit: 'hikes', empty: 'No hikes logged yet this season.' }
+];
+const loadEscBoard = async k => { const { data, error } = await sb.rpc('leaderboard', { p_kind: k });
+  if (error) throw new Error(/leaderboard/.test(error.message) ? 'Leaderboards switch on soon.' : friendly(error));
+  return (data || []).map(r => ({ name: r.display_name, sub: r.is_staff ? 'Escapaid team' : '@' + r.handle, photo: r.avatar_url, n: r.n, staff: r.is_staff, me: r.is_me })); };
+const HOF_BOARDS = [
+  { key: 'sessions', label: 'Sessions this month', unit: 'sessions', empty: 'No sessions logged this month yet.' },
+  { key: 'heat', label: 'Heat · last month', unit: 'heat', empty: 'Heat shows here once the first Specs are published.' },
+  { key: 'heatlife', label: 'Lifetime Heat', unit: 'heat', empty: 'Heat shows here once the first Specs are published.' }
+];
+const loadHofBoard = async k => (await hofCall('hofBoard', { id: hof.id, kind: k })).rows.map(r => ({ name: r.name, sub: r.team ? (r.role || 'Team') : r.num, photo: r.photo, n: r.n, staff: r.team, me: r.me }));
 function renderSocial() {
   const scene = {
     peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
@@ -382,6 +419,7 @@ function renderSocial() {
     <p>A safe space for people who get out and get active. Post the trails, coastlines, road trips and new places you discover, and connect with others who live the same way.</p>
     <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
   </section>
+  <div id="escBoard" style="margin-top:16px"></div>
   <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
   <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
   <div class="soc-grid">
@@ -397,6 +435,7 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
+  mountBoard($('escBoard'), 'esc', ESC_BOARDS, loadEscBoard);
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = '<div class="panel">Loading the catalogue…</div>'; return; }
