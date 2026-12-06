@@ -903,7 +903,7 @@ function renderBadgesPanel() {
 /* ---------- Profile unlocks (approved 3 Dec): own banner after 3 verified hikes, colours after 6, photo frame for finishing the season ---------- */
 const ACCENTS = { mango: ['#FF9900', '#F4C46B', 'Mango'], lime: ['#F4FFAE', '#A9B27A', 'Lime'], sea: ['#2F9C95', '#9ED3DA', 'Sea glass'], sunset: ['#FF9900', '#C8442B', 'Sunset'], ridge: ['#5D6B8A', '#9ED3DA', 'Ridge'], canopy: ['#4F7F24', '#D9E68A', 'Canopy'] };
 const UNLOCKS = [{ k: 'banner', n: 3, name: 'Your own banner', how: '3 verified hikes' }, { k: 'accent', n: 6, name: 'Profile colours', how: '6 verified hikes' }, { k: 'frame', n: 7, name: 'Season photo frame', how: 'Finish the season' }];
-const BASE_BANNER = '<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="228" cy="36" r="15" fill="#F4FFAE" opacity=".9"/><path d="M0 100 70 42l30 26 36-38 60 70z" fill="#3E4A12"/><path d="M110 100l70-56 40 30 30-20 50 46z" fill="#1d2208"/><path d="M136 30l9 10-9-3-7 6z" fill="#F4FFAE"/></svg>';
+const BASE_BANNER = '<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="196" cy="40" r="14" fill="#F4FFAE" opacity=".9"/><path d="M0 100 70 42l30 26 36-38 60 70z" fill="#3E4A12"/><path d="M110 100l70-56 40 30 30-20 50 46z" fill="#1d2208"/><path d="M136 30l9 10-9-3-7 6z" fill="#F4FFAE"/></svg>';
 function bannerHTML(p) {
   const ac = p.accent && ACCENTS[p.accent], bg = p.banner_url ? `background-image:url('${esc(p.banner_url)}')` : ac ? `background:linear-gradient(135deg,${ac[0]},${ac[1]})` : '';
   return `<div class="rp-ban${p.banner_url ? ' img' : ''}" style="${bg}">${p.banner_url ? '' : BASE_BANNER}</div>`;
