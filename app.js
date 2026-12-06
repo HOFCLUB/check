@@ -863,6 +863,42 @@ function handleGo(q) {
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
 }
+/* ---------- Badges: given by the database only; each one plays its unlock moment once ---------- */
+const BADGES = {
+  new_roamer: { name: 'New Roamer', how: 'Made an Escapaid account', line: 'You made your Escapaid account. Welcome to the roam.' }
+};
+function badgeSVG(k, cls = '') {
+  return `<svg class="bdg ${cls}" viewBox="0 0 120 120" aria-hidden="true"><defs>
+    <linearGradient id="bgR${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset=".5" stop-color="#F4FFAE"/><stop offset="1" stop-color="#FF9900"/></linearGradient>
+    <radialGradient id="bgC${k}" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#4D5A12"/><stop offset="1" stop-color="#1B2002"/></radialGradient></defs>
+    <circle cx="60" cy="60" r="56" fill="url(#bgR${k})"/><circle cx="60" cy="60" r="47" fill="url(#bgC${k})"/>
+    <circle cx="60" cy="60" r="47" fill="none" stroke="#F4FFAE" stroke-opacity=".35" stroke-dasharray="2 5"/>
+    <circle cx="78" cy="42" r="8" fill="#FF9900"/><path d="M24 82 48 50l12 15 9-10 27 27z" fill="#F4FFAE"/><path d="M48 50l5 7-5-1.5-4 3.5z" fill="#262C02"/>
+    <path d="M14 84h92l-6 14H20z" fill="#FF9900"/><text x="60" y="94.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="10.5" letter-spacing="1.6" fill="#262C02">${esc(BADGES[k].name.toUpperCase())}</text></svg>`;
+}
+let myBadges = [];
+async function loadBadges() {
+  const { data, error } = await sb.from('user_badges').select('badge,earned_at,seen_at').order('earned_at'); if (error) return;
+  myBadges = (data || []).filter(b => BADGES[b.badge]); renderBadgesPanel();
+  if (!document.querySelector('#tour')) celebrateBadges();
+}
+function celebrateBadges() {
+  const b = myBadges.find(x => !x.seen_at); if (!b || document.querySelector('.bdg-cel')) return;
+  const d = BADGES[b.badge], o = document.createElement('div'); o.className = 'bdg-cel'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Badge unlocked');
+  o.innerHTML = `<div class="bdg-in"><small>Badge unlocked</small><div class="bdg-stage"><i class="bdg-halo"></i><i class="bdg-rays"></i>${badgeSVG(b.badge, 'big')}</div>
+    <h2>${esc(d.name)}</h2><p>${esc(d.line)}</p><p class="bdg-where">Your badges live in <b>Me → Badges</b>. More unlock as you roam.</p>
+    <div class="row" style="gap:10px;justify-content:center"><button class="btn" id="bdgOk">Nice</button><button class="btn go" id="bdgGo">See my badges</button></div></div>`;
+  document.body.appendChild(o);
+  const done = go => { b.seen_at = new Date().toISOString(); sb.rpc('badge_seen', { p_badge: b.badge }).then(() => {}); o.classList.add('out'); setTimeout(() => { o.remove(); if (go) { setView('me'); setTimeout(() => { const p = $('meBadges'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); } else celebrateBadges(); }, 300); };
+  o.querySelector('#bdgOk').onclick = () => done(false); o.querySelector('#bdgGo').onclick = () => done(true); o.querySelector('#bdgGo').focus();
+}
+function renderBadgesPanel() {
+  const el = $('meBadges'); if (!el) return;
+  el.innerHTML = `<div class="row sp"><b>Badges</b><span class="muted">${myBadges.length} earned</span></div>
+    <div class="bdg-grid">${myBadges.map(b => `<div class="bdg-it">${badgeSVG(b.badge)}<b>${esc(BADGES[b.badge].name)}</b><small>${esc(BADGES[b.badge].how)}</small></div>`).join('')}
+    ${[1, 2, 3].map(() => '<div class="bdg-it lock"><span class="bdg-q">?</span><b>Locked</b><small>Unlocks as you roam</small></div>').join('')}</div>`;
+}
+
 /* ---------- Roamer profile: tap a name or photo anywhere people are listed ---------- */
 async function openProfile(handle, onChange) {
   const o = openFull(`<div id="rpBody">${escLoad()}</div>`, 'esc'), B = o.querySelector('#rpBody');
@@ -879,7 +915,9 @@ async function openProfile(handle, onChange) {
     <div class="rp-ct"><span><b>${p.followers}</b> followers</span><span><b>${p.following_n}</b> following</span></div>
     ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}
       <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
-      ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}`
+      ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}
+      ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
+      <div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
     : `<div class="rp-lock"><b>${vis}</b><p>${p.visibility === 'followers' ? 'Follow to see their profile.' : 'Only their name and photo are shown.'}</p></div>`}
     <p class="rp-vis">${p.me ? vis + '. Change it in Me.' : ''}</p></div>`;
     const f = o.querySelector('#rpF'); if (!f) return;
@@ -1026,7 +1064,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -1039,9 +1077,10 @@ function renderMe() {
   <div id="mePush"></div>
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
-  <div class="panel soonlist"><div><b>Badges</b><span>Earned for finishes, streaks and milestones. Coming soon.</span></div><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
+  <div class="panel me-badges" id="meBadges"></div>
+  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div><div><b>Profile banner</b><span>Customise the top of your profile. Unlockable styles coming soon.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
-    <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:14px">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>
+    <div class="row" style="gap:8px;margin-top:14px"><label class="btn sm" style="display:inline-flex;align-items:center">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>${profile.avatar_url ? '<button class="btn sm" id="avAdj">Adjust photo</button>' : ''}</div>
     <h3 style="margin-top:20px">Profile</h3>
     <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
     <label class="f" for="meHandle">Username</label><div class="pre"><span>@</span><input type="text" id="meHandle" maxlength="20" autocapitalize="none" autocomplete="off" value="${esc(profile.handle)}"></div>
@@ -1082,16 +1121,24 @@ function renderMe() {
     if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
     Object.assign(profile, upd); renderAll(); toast('Profile saved');
   };
-  $('avIn').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; toast('Uploading…');
-    try {
-      const blob = await shrink(f, 512); const path = `${user.id}/avatar-${Date.now()}.jpg`;
+  async function saveAvatar(f) {
+    try { const blob = await cropPhoto(f); if (!blob) return; toast('Uploading…'); const path = `${user.id}/avatar-${Date.now()}.jpg`;
       const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
       const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
       profile.avatar_url = url; renderAll(); toast('Photo updated');
     } catch (err) { toast(friendly(err)); }
-  };
+  }
+  async function saveAvatar(f) {
+    try { const blob = await cropPhoto(f); if (!blob) return; toast('Uploading…'); const path = `${user.id}/avatar-${Date.now()}.jpg`;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
+      profile.avatar_url = url; renderAll(); toast('Photo updated');
+    } catch (err) { toast(friendly(err)); }
+  }
+  $('avIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; await saveAvatar(f); };
+  if ($('avAdj')) $('avAdj').onclick = async () => { try { const r = await fetch(profile.avatar_url, { mode: 'cors' }); if (!r.ok) throw 0; await saveAvatar(await r.blob()); } catch (x) { toast('Couldn\'t open your photo. Use Change photo instead.'); } };
 }
 /* change password: confirm the current one first. recovery: set a new one after a reset link */
 function passwordSheet(recovery) {
@@ -1132,6 +1179,42 @@ async function sendReset(email, out) {
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
   out.className = error ? 'err' : 'res ok';
   out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this device.';
+}
+/* Adjust a photo before saving: drag to move, pinch or slide to zoom. Resolves to a square JPEG, or null if cancelled. */
+function cropPhoto(file, out = 512) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onerror = () => { toast('Could not read that photo'); resolve(null); };
+    im.onload = () => {
+      const o = openFull(`<div class="cr"><h2 style="margin:0 0 4px">Adjust your photo</h2><p class="muted" style="margin:0 0 14px">Drag to move. Pinch or use the slider to zoom.</p>
+        <div class="cr-vp" id="crVp"><img src="${url}" alt="" draggable="false" id="crIm"><i class="cr-ring"></i></div>
+        <input type="range" id="crZ" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+        <div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="crNo" style="flex:1">Cancel</button><button class="btn go" id="crOk" style="flex:1">Use photo</button></div></div>`, 'esc');
+      const vp = o.querySelector('#crVp'), img = o.querySelector('#crIm'), Z = o.querySelector('#crZ'), V = () => vp.clientWidth;
+      let base = 1, z = 1, x = 0, y = 0, done = false;
+      const fit = () => { base = Math.max(V() / im.naturalWidth, V() / im.naturalHeight); };
+      const clamp = () => { const sc = base * z, w = im.naturalWidth * sc, h = im.naturalHeight * sc; x = Math.min(0, Math.max(V() - w, x)); y = Math.min(0, Math.max(V() - h, y)); };
+      const draw = () => { clamp(); const sc = base * z; img.style.width = im.naturalWidth * sc + 'px'; img.style.transform = `translate(${x}px,${y}px)`; };
+      const zoomTo = (nz, cx = V() / 2, cy = V() / 2) => { nz = Math.min(4, Math.max(1, nz)); const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; Z.value = z; draw(); };
+      fit(); x = (V() - im.naturalWidth * base) / 2; y = (V() - im.naturalHeight * base) / 2; draw();
+      Z.oninput = () => zoomTo(+Z.value);
+      const pts = new Map(); let last = null, pinch = null;
+      vp.onpointerdown = e => { vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY];
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z }; } };
+      vp.onpointermove = e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], r = vp.getBoundingClientRect(); zoomTo(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); return; }
+        if (pts.size === 1 && last) { x += e.clientX - last[0]; y += e.clientY - last[1]; last = [e.clientX, e.clientY]; draw(); } };
+      vp.onpointerup = vp.onpointercancel = e => { pts.delete(e.pointerId); pinch = null; last = pts.size ? [...pts.values()][0] : null; };
+      vp.onwheel = e => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoomTo(z * (e.deltaY < 0 ? 1.08 : 0.93), e.clientX - r.left, e.clientY - r.top); };
+      const finish = blob => { if (done) return; done = true; URL.revokeObjectURL(url); o.querySelector('.full-x').click(); resolve(blob); };
+      o.querySelector('#crNo').onclick = () => finish(null);
+      o.querySelector('.full-x').addEventListener('click', () => { if (!done) { done = true; URL.revokeObjectURL(url); resolve(null); } });
+      o.querySelector('#crOk').onclick = () => { const sc = base * z, c = document.createElement('canvas'); c.width = c.height = out;
+        c.getContext('2d').drawImage(im, -x / sc, -y / sc, V() / sc, V() / sc, 0, 0, out, out);
+        c.toBlob(b => b ? finish(b) : (toast('Could not read that photo'), finish(null)), 'image/jpeg', .88); };
+    };
+    im.src = url;
+  });
 }
 function shrink(file, max) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo')), 'image/jpeg', .85); }; im.onerror = () => rej(new Error('Could not read that photo')); im.src = URL.createObjectURL(file); }); }
 
@@ -1445,7 +1528,7 @@ async function boot() {
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
-  loadAnn(); checkBookingDots(); checkStaffDots();
+  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges();
   if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
@@ -1609,7 +1692,7 @@ function openTour(fromSkip) {
   const finish = () => { ls.set('tour1_' + user.id, 1); if (!(user.user_metadata || {}).tour1) sb.auth.updateUser({ data: { tour1: true } }).catch(() => {}); closeTour(); };
   draw();
 }
-function closeTour() { const t = $('tour'); if (t) t.remove(); document.querySelectorAll('.tour-hl').forEach(x => x.classList.remove('tour-hl')); }
+function closeTour() { const t = $('tour'); if (t) { t.remove(); setTimeout(celebrateBadges, 400); } document.querySelectorAll('.tour-hl').forEach(x => x.classList.remove('tour-hl')); }
 
 /* ---------- download the app (install to home screen) ---------- */
 let deferredInstall = null;
