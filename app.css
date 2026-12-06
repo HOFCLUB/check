@@ -675,3 +675,19 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .me-guide i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.me-guide i svg path{fill:var(--mango);stroke:var(--mango)}
 
 .team-frame{display:block;width:100%;height:calc(100dvh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:480px;border:0;border-radius:16px;background:#0B0B0C}
+
+/* ---------- Your Crew (Socials) ---------- */
+.crew{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.crew-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.crew-hd small{font:800 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}.crew-hd h3{margin:2px 0 0}
+.crew-ct{font-size:13px;color:var(--mute)}.crew-ct b{color:var(--ink)}
+.crew input[type=search]{width:100%;margin-top:12px}
+.crew-sub{margin:14px 0 4px;font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.crew-l{list-style:none;margin:0;padding:0}
+.crew-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.crew-r:first-child{border-top:0}
+.crew-r .lb-a{flex:none}.crew-n{flex:1;min-width:0}.crew-n b,.crew-n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crew-n small{color:var(--mute);font-size:13px}
+.crew-r .btn{flex:none;min-width:96px}
+.crew-inv{width:100%;margin-top:12px}
+/* team choice on the booking screen; type chips in the Registry */
+.bk-team{margin:12px 0;padding:12px 14px;border:1px dashed var(--mango);border-radius:14px}.bk-team>b{display:block;margin-bottom:8px}
+.reg-types{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.reg-types button{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px Inter;cursor:pointer}.reg-types button.on{background:var(--ink);color:var(--bg)}

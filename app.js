@@ -15,7 +15,7 @@ const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'
 const TARGET = 30;
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 
-let staffRole = '', staffTitle = '', staffSub = 'checkin';
+let staffRole = '', staffTitle = '', staffSub = 'checkin', onTeam = false;
 const TITLES = ['Volunteer', 'Founder & Director', 'Operations Lead', 'Volunteer & Race Day Lead', 'Community & Membership Lead', 'Community & Membership Assistant', 'Admin & Systems Lead', 'Content Lead', 'Brand & Apparel Lead', 'Tech Lead', 'Stride Guide', 'Hike Guide', 'First Aider'];
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
@@ -417,7 +417,7 @@ function mountBoard(el, theme, boards, load, opts) {
     let pos = 0;
     const list = el.querySelector('.lb-list');
     if (opts.podium && rows.length) {
-      const top = rows.filter(r => !r.staff).slice(0, 3);
+      const top = rows.filter(r => !r.staff && r.n > 0).slice(0, 3);   // medals need a real score; everyone else starts at 0
       if (top.length) {
         const order = [top[1], top[0], top[2]], cls = ['silver', 'gold', 'bronze'], place = [2, 1, 3];
         list.insertAdjacentHTML('beforebegin', `<div class="pod">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''}" style="--d:${[.25, 0, .45][j]}s"><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div></div>` : '<div class="pod-c empty"></div>').join('')}</div>`);
@@ -425,7 +425,7 @@ function mountBoard(el, theme, boards, load, opts) {
         if (!rows.length) { list.remove(); return; }
       }
     }
-    list.innerHTML = rows.length ? rows.map((r, k) => { if (!r.staff) pos++; const m = !r.staff && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
+    list.innerHTML = rows.length ? rows.map((r, k) => { if (!r.staff) pos++; const m = !r.staff && r.n > 0 && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
       return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''}" style="--k:${k}"><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
         <span class="lb-a">${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : initials(r.name)}</span>
         <span class="lb-n"><b>${esc(r.name)}${r.me ? ' <em>you</em>' : ''}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
@@ -475,12 +475,12 @@ async function openWallet() {
     <div class="wal-card"><small>Trail credits</small><b class="wal-bal">${bal}</b>
       <div class="wal-bar"><i style="width:${Math.min(100, Math.max(4, pct))}%"></i></div>
       <p>${next ? `<b>${next[0] - bal}</b> more for <b>${next[1]}% off</b> a hike` : 'You\'ve reached the top reward: <b>30% off</b> a hike'}${prev ? ` · you've unlocked ${prev[1]}% off` : ''}</p></div>
-    ${isStaff ? '<div class="wal-note">You collect credits like everyone, but team members don\'t redeem them. Your team perks already cover your place.</div>' : '<div id="walUse"></div>'}
+    ${onTeam ? '<div class="wal-note">You collect credits like everyone, but team members don\'t redeem them. Your team perks already cover your place.</div>' : '<div id="walUse"></div>'}
     <h3>Rewards</h3><ol class="wal-lad">${LADDER.map(([c, p]) => `<li class="${bal >= c ? 'on' : ''}"><span>${c}</span><b>${p}% off</b><i>${bal >= c ? 'Unlocked' : (c - bal) + ' to go'}</i></li>`).join('')}</ol>
     <p class="hint">Off the hike price (up to TT$175). Transport isn't included and discounts don't stack.</p>
     <h3>How you earn</h3><p class="muted" style="margin-top:4px">Every Wild Card you pull adds credits: Common 1, Uncommon 2, Rare 3, Legendary 5, Holo 8. Trades don't add credits.</p>
     <h3>History</h3><ul class="wal-hist">${rows.length ? rows.map(r => `<li><span>${esc(label(r))}<small>${new Date(r.created_at).toLocaleDateString('en-TT', { day: 'numeric', month: 'short' })}</small></span><b class="${r.delta < 0 ? 'neg' : ''}">${r.delta > 0 ? '+' : ''}${r.delta}</b></li>`).join('') : '<li class="hint">No credits yet. Check in at a hike to get your first pack.</li>'}</ul>`;
-  if (!isStaff) renderUse(o.querySelector('#walUse'), bal);
+  if (!onTeam) renderUse(o.querySelector('#walUse'), bal);
 }
 async function renderUse(el, bal) {
   if (!el) return;
@@ -632,14 +632,16 @@ async function openBooking(preEvent) {
   if (!all.length) { el.innerHTML = '<div class="panel"><p style="margin:0">Nothing open for booking right now. New events land in the Calendar first.</p></div>'; return; }
   const open = e => !closed(e) && !booked.has(e.id);
   const bal = credits;
-  const S = { kind: 'hike', event: (all.find(e => e.id === preEvent) || all.find(open) || all[0]).id, option: 'hike', pct: '', mode: 'solo', file: null };
+  const teamExec = ['founder', 'admin'].includes(staffRole) || (onTeam && !VOL_TITLES.includes(staffTitle));
+  const S = { team: onTeam ? 'duty' : '', kind: 'hike', event: (all.find(e => e.id === preEvent) || all.find(open) || all[0]).id, option: 'hike', pct: '', mode: 'solo', file: null };
   const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', shirt: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
   const E = () => all.find(x => x.id === S.event) || {};
   function price() {
     const e = E(), paid = e.paid !== false;
     let t = 0, rd = 0, disc = 0;
     if (S.kind === 'hike') { if (paid) t = (member ? (e.price_member ?? e.price_public) : e.price_public) || 0; if (S.option === 'ride') rd = (member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0;
-      const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; if (e.credit_ok !== false) disc = Math.round(Math.min(t, 175) * pct) / 100; }
+      const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; if (e.credit_ok !== false) disc = Math.round(Math.min(t, 175) * pct) / 100;
+      if (S.team && paid) { t = teamExec || S.team === 'duty' ? 0 : Math.min(t, e.team_price ?? 50); disc = 0; } }
     else if (S.kind === 'pass') t = pass ? (member ? pass.member : pass.public) : 0;
     return { e, t, rd, disc, total: Math.max(t + rd - disc, 0) };
   }
@@ -663,6 +665,8 @@ async function openBooking(preEvent) {
     el.innerHTML = head + `
       ${e.closes_at ? `<p class="hint">Bookings close ${ttDate(e.closes_at, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${e.capacity != null ? ', or sooner if places fill' : ''}.</p>` : ''}
       ${wait ? '<div class="bk-closed"><b>This one is full</b><p>Join the waitlist and we\'ll message you if a place opens. No payment until then.</p></div>' : ''}
+      ${onTeam && S.kind === 'hike' && e.paid !== false && !wait ? `<div class="bk-team"><b>You're on the team</b><div class="bk-kinds">${[['duty', 'On duty'], ['guest', 'Coming as a guest']].map(([k, l]) => `<button data-tm="${k}" class="${S.team === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <p class="hint">${S.team === 'duty' ? 'Working this hike (sweep, check-in, first aid, photos). Entry is free' + (teamExec ? '.' : ' and it counts toward your events this month.') : teamExec ? 'Execs come free either way.' : 'Coming for yourself at the team price.'} Rides are paid as normal. Team prices are never shown to the public.</p></div>` : ''}
       ${e.pass_ok && pass && !wait ? `<div class="bk-kinds">${[['hike', 'Single ticket'], ['pass', 'Roam Pass'], ['guest', 'Roam Pass guest']].map(([k, l]) => `<button data-k="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         ${S.kind === 'pass' ? `<p class="hint">4 hikes for you, or 1 hike for you plus ${pass.friends} friends. Rides included. Using all 4? Pick the first one you're coming to.</p>` : S.kind === 'guest' ? '<p class="hint">A friend bought a Roam Pass and added you. No payment needed.</p>' : ''}` : ''}
       ${S.kind === 'hike' && has('pickup') && !wait ? `<div class="bk-opts">${[['hike', e.kind === 'hike' ? 'Hike only' : 'Ticket only', pr.t || 0], ['ride', 'With pickup ride', (pr.t || 0) + ((member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${e.paid === false && !v ? 'Free' : money(v)}</em></button>`).join('')}</div>` : ''}
@@ -684,7 +688,7 @@ async function openBooking(preEvent) {
       <label class="chk"><input type="checkbox" id="bDecl" ${P.decl ? 'checked' : ''}><span>My details are true, and I'll tell Escapaid if anything changes before the day.</span></label>
     </section>
     ${needPickup ? `<section class="bk-sec"><h3><span>${n++}</span>Getting there</h3><label class="f" for="bPu">Pickup point</label><select id="bPu"><option value="">Pick one</option>${(e.pickups || []).map(x => `<option ${P.pickup === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><p class="hint">Pickup times and what to bring are shared in the community chat after booking.</p></section>` : ''}
-    ${S.kind === 'hike' && !wait && !isStaff && pr.t > 0 && e.credit_ok !== false && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the ticket only${has('pickup') ? '; the ride stays full price' : ''}.</p>`}</section>` : ''}
+    ${S.kind === 'hike' && !wait && !onTeam && pr.t > 0 && e.credit_ok !== false && (h || tiers.length) ? `<section class="bk-sec"><h3><span>★</span>Use your credits</h3>${h ? `<p>Your <b>${h.pct}% off</b> reward (${esc(h.code)}) is applied.</p>` : `<select id="bPct"><option value="">No reward this time</option>${tiers.slice().reverse().map(([c, p]) => `<option value="${p}" ${+S.pct === p ? 'selected' : ''}>${p}% off · uses ${c} credits · save ${money(Math.min(pr.t, 175) * p / 100)}</option>`).join('')}</select><p class="hint">You have ${bal} credits. On the ticket only${has('pickup') ? '; the ride stays full price' : ''}.</p>`}</section>` : ''}
     ${!free && !wait ? `<section class="bk-sec"><h3><span>${n++}</span>Payment</h3>
       <div class="bk-bank">${bankCfg ? `<b>Bank transfer</b><dl><dt>Account name</dt><dd>${esc(b.name)}</dd><dt>Bank</dt><dd>${esc(b.bank)}${b.branch ? ', ' + esc(b.branch) : ''}</dd><dt>Account type</dt><dd>${esc(b.type)}</dd><dt>Account number</dt><dd><button class="link" id="bCopy">${esc(b.number)}</button></dd><dt>Currency</dt><dd>${esc(b.currency || 'TTD')}</dd><dt>Reference</dt><dd>${esc(P.full_name || 'Your name')}, ${S.kind === 'pass' ? 'Roam Pass' : esc(evTitle(e))}</dd></dl><p class="hint">Payments only go to Escapaid Health and Wellness Ltd. We will never ask you to pay a person.</p>` : escLoad('Loading payment details')}</div>
       <label class="f" for="bRc">Payment receipt</label><input type="file" id="bRc" accept="image/*,application/pdf">${S.file ? `<p class="hint">Attached: ${esc(S.file.name)}</p>` : ''}</section>` : ''}
@@ -696,6 +700,7 @@ async function openBooking(preEvent) {
       ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; };
     const re = () => { keep(); const y = o.scrollTop; draw(); o.scrollTop = y; };
     el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { S.kind = x.dataset.k; re(); });
+    el.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => { S.team = x.dataset.tm; re(); });
     el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; S.pct = ''; re(); });
     el.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { S.option = x.dataset.o; re(); });
     el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { S.mode = x.dataset.m; re(); });
@@ -718,7 +723,7 @@ async function openBooking(preEvent) {
         let path = null;
         if (S.file && !wait) { if (S.file.size > 8e6) throw new Error('That receipt is too big. Try a screenshot.'); const ext = (S.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
           path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || undefined }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
-        const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { kind: S.kind, event_id: S.event, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: wait ? null : S.pct || null, redemption_code: h && !wait ? h.code : null, receipt_path: path, waitlist: wait }) });
+        const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { team: S.kind === 'hike' && onTeam ? S.team : null, kind: S.kind, event_id: S.event, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: wait ? null : S.pct || null, redemption_code: h && !wait ? h.code : null, receipt_path: path, waitlist: wait }) });
         if (error) throw new Error(error.message.replace(/^.*?:\s/, ''));
         logBooking(data.ref); await refresh();
         const thanks = data.status === 'waitlist' ? 'You\'re on the waitlist. If a place opens, the team will message you on WhatsApp with what to pay.'
@@ -781,7 +786,9 @@ function openEventEditor(e, done) {
     <div class="bk-sec"><h3><span>4</span>Places and closing</h3>
       <label class="f" for="eClose">Bookings close</label><input id="eClose" type="datetime-local" value="${local(e.closes_at)}">
       <div class="row"><div style="flex:1"><label class="f" for="eCap">Places (blank = no limit)</label><input id="eCap" inputmode="numeric" value="${e.capacity ?? ''}"></div></div>
-      <label class="chk"><input type="checkbox" id="eWait" ${e.waitlist !== false ? 'checked' : ''}><span>Waitlist when full</span></label></div>
+      <label class="chk"><input type="checkbox" id="eWait" ${e.waitlist !== false ? 'checked' : ''}><span>Waitlist when full</span></label>
+      <div class="row"><div style="flex:1"><label class="f" for="eTP">Team price, off duty (TT$)</label><input id="eTP" inputmode="decimal" value="${e.team_price ?? 50}"></div><div style="flex:1"><label class="f" for="eTC">Team duty spots (blank = open)</label><input id="eTC" inputmode="numeric" value="${e.team_cap ?? ''}"></div></div>
+      <p class="hint">Only the team sees these. Execs come free; volunteers come free on duty and pay the team price as guests. Rides are paid as normal.</p></div>
     <div class="bk-sec"><h3><span>5</span>Questions to ask</h3>${['emergency', 'swim', 'food', 'health', 'shirt'].map(k => `<label class="chk"><input type="checkbox" data-q="${k}" ${q.includes(k) ? 'checked' : ''}><span>${QS[k]}</span></label>`).join('')}
       <p class="hint">Name, WhatsApp, email, the declaration, terms and photo consent are always asked.</p></div>
     <div class="bk-sec"><h3><span>6</span>Messages</h3>
@@ -803,7 +810,8 @@ function openEventEditor(e, done) {
     if (!p.name || !p.date) return $('eErr').textContent = 'Add a name and a date.';
     if (p.paid && !p.price_public) return $('eErr').textContent = 'Add the standard price, or untick Paid event.';
     $('eSave').disabled = true;
-    const { error } = await sb.rpc('staff_save_event', { p });
+    const { data: savedId, error } = await sb.rpc('staff_save_event', { p });
+    if (!error && (savedId || e.id)) { const tr = await sb.rpc('staff_save_event_team', { p_id: savedId || e.id, p_price: +$('eTP').value || 50, p_cap: +$('eTC').value || 0 }); if (tr.error && !/staff_save_event_team/.test(tr.error.message)) toast(tr.error.message); }
     if (error) { $('eErr').textContent = /staff_save_event/.test(error.message) ? 'Run patch-7.sql in Supabase to turn this on.' : error.message.replace(/^.*?:\s/, ''); $('eSave').disabled = false; return; }
     toast('Event saved'); o.querySelector('.full-x').click();
     sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(x => x.published !== false); });
@@ -854,6 +862,32 @@ function handleGo(q) {
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
 }
+/* ---------- Your Crew: find and follow Roamers (the rest of Socials is coming soon) ---------- */
+async function renderCrew() {
+  const el = $('crew'); if (!el || !profile) return;
+  if (profile.dob && age(profile.dob) < 18) { el.innerHTML = '<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div></div><p class="muted" style="margin:6px 0 0">Following other Roamers opens at 18. Your Trail Card, Wild Cards and hikes work as normal.</p>'; return; }
+  el.innerHTML = `<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div><span class="crew-ct" id="crewCt"></span></div>
+    <input type="search" id="crewQ" placeholder="Search by name or @username" autocomplete="off" autocapitalize="off">
+    <p class="crew-sub" id="crewSub">Suggested for you</p><ul class="crew-l" id="crewL"><li>${escLoad()}</li></ul>
+    <button class="btn crew-inv" id="crewInv">Invite friends to Escapaid</button>`;
+  const counts = async () => { const [a, b] = await Promise.all([sb.from('follows').select('followee', { count: 'exact', head: true }).eq('follower', user.id), sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id)]);
+    if ($('crewCt')) $('crewCt').innerHTML = a.error ? '' : `<b>${a.count || 0}</b> following · <b>${b.count || 0}</b> followers`; };
+  const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  let qn = 0; const list = async q => { const my = ++qn; const { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
+    const L = $('crewL'); if (!L) return; $('crewSub').textContent = q ? 'Results' : 'Suggested for you';
+    if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
+    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
+      <span class="crew-n"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
+      <button class="btn sm ${r.following ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following ? 1 : 0}">${r.following ? 'Following' : r.follows_me ? 'Follow back' : 'Follow'}</button></li>`).join('')
+      : `<li class="hint">${q ? 'No Roamers found. Private profiles don\'t show in search.' : 'No suggestions yet. Book a hike or invite your friends.'}</li>`;
+    L.querySelectorAll('[data-fu]').forEach(b => b.onclick = async () => { const on = b.dataset.on === '1'; b.disabled = true;
+      const { error: e2 } = on ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', b.dataset.fu) : await sb.from('follows').insert({ follower: user.id, followee: b.dataset.fu });
+      b.disabled = false; if (e2) return toast(friendly(e2)); b.dataset.on = on ? '0' : '1'; b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('go', on); counts(); }); };
+  let t; $('crewQ').oninput = () => { clearTimeout(t); t = setTimeout(() => list($('crewQ').value.trim()), 300); };
+  $('crewInv').onclick = async () => { const d = { title: 'Escapaid', text: `Come roam with me on Escapaid. Find me as @${profile.handle}`, url: 'https://escapaid.app' };
+    try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } copyTxt(d.text + ' ' + d.url); };
+  counts(); list('');
+}
 function renderSocial() {
   const scene = {
     peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
@@ -880,12 +914,12 @@ function renderSocial() {
     <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
   </section>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
+  <section class="crew" id="crew"></section>
   <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
   <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
   <div class="soc-grid">
     ${tile('feed', 'The Roamer Feed', 'Photos and stories from people getting outside, wherever they roam.')}
     ${tile('five', 'High Fives', 'Cheer someone on when they share a trip, finish a trail or hit a goal.')}
-    ${tile('crew', 'Your Crew', 'Follow the people you meet out there and see where they go next.')}
     ${tile('share', 'Share Cards', 'Post your Trail Card, Wild Cards and map straight to your story.')}
   </div>
   <div class="soc-safe"><span class="soc-i"><svg viewBox="0 0 24 24">${ico.safe}</svg></span><div><b>Safe by design</b><p>You choose who sees your posts. Report or block anyone, and under-18s never appear in the public feed.</p></div></div>
@@ -895,7 +929,7 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
-  $('socLb').onclick = openEscBoard;
+  $('socLb').onclick = openEscBoard; renderCrew();
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = escLoad('Loading the Wild Cards'); return; }
@@ -1092,12 +1126,12 @@ async function renderStaff() {
   if (staffSub === 'news') return renderNews(body);
   if (staffSub === 'team') {
     body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
-    <p class="muted" style="margin:4px 0 12px">Scanners can check people in and award wins. Admins (execs) can also use the Registry and add scanners.</p>
+    <p class="muted" style="margin:4px 0 12px"><b>Pending</b>: on the team (team prices, shows as team) but no tools yet, e.g. staff top not paid. <b>Scanner</b>: checks people in. <b>Admin</b>: execs, with the Registry too.</p>
     <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
     <label class="f" for="tmT">Title</label><select id="tmT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>
-    <div class="row" style="margin-top:10px">${staffRole === 'founder' ? '<select id="tmR" style="flex:1"><option value="scanner">Scanner</option><option value="admin">Admin (exec)</option></select>' : ''}<button class="btn go" id="tmAdd" style="flex:1">Add to staff</button></div>
+    <div class="row" style="margin-top:10px"><select id="tmR" style="flex:1"><option value="team">Pending (no tools)</option><option value="scanner" selected>Scanner</option>${staffRole === 'founder' ? '<option value="admin">Admin (exec)</option>' : ''}</select><button class="btn go" id="tmAdd" style="flex:1">Save</button></div>
     <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li>${escLoad()}</li></ul></div>`;
-    $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR') ? $('tmR').value : 'scanner', $('tmT').value); loadTeam(); return;
+    $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR').value, $('tmT').value); loadTeam(); return;
   }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
@@ -1139,7 +1173,7 @@ async function renderRegistry(el, keep) {
   }
   const d = reg.data, founder = d.me.role === 'founder';
   const n = { pending: d.pending.length, dues: d.dues.length, tops: d.tops.length, alerts: d.alerts.length };
-  const secs = [['pending', 'Sign-ups'], ['bookings', 'Bookings'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members']];
+  const secs = [['pending', 'Sign-ups'], ['bookings', 'Bookings'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members'], ['accounts', 'App accounts']];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
     <div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${reg.sec === k ? 'on' : ''}">${l}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</div><div id="regBody"></div>`;
   $('regRe').onclick = () => renderRegistry(el);
@@ -1151,8 +1185,12 @@ async function renderRegistry(el, keep) {
       <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
       <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
       ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
-      <div class="row" style="margin-top:10px">${rcpt(m.proof)}<button class="btn sm" data-ed="${esc(m.id)}">Edit details</button>${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
+      <div class="row" style="margin-top:10px">${rcpt(m.proof)}<button class="btn sm" data-ed="${esc(m.id)}">Edit details</button>${/VOLUNTEER|EXEC/.test(m.type) ? `<span data-acct="${esc(m.id)}" data-ty="${esc(m.type)}"></span>` : ''}${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
     B.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editMember(d.pending.find(m => m.id === b.dataset.ed), () => renderRegistry(el)));
+    if (B.querySelector('[data-acct]')) peopleList().then(pl => B.querySelectorAll('[data-acct]').forEach(x => { const a = pl.find(p => p.hof_id === x.dataset.acct); if (!a) { x.innerHTML = '<span class="hint">No app account linked yet</span>'; return; }
+      if (a.role) { x.innerHTML = `<span class="hint">@${esc(a.handle)} · ${ROLE[a.role] || a.role}</span>`; return; }
+      x.innerHTML = `<button class="btn sm" data-at="${esc(a.handle)}">Add @${esc(a.handle)} to app team</button>`;
+      x.querySelector('button').onclick = async () => { await setRole(a.handle, 'team', x.dataset.ty === 'VOLUNTEER' ? 'Volunteer' : ''); reg.people = null; renderRegistry(el, true); }; }));
     B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next, r.welcome); }));
   } else if (reg.sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
@@ -1209,12 +1247,13 @@ async function renderRegistry(el, keep) {
       ${a.who ? `<div class="muted">For: ${esc(a.who)}</div>` : ''}<p style="white-space:pre-line;margin:8px 0 0">${esc(a.body)}</p>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-ad="${a.row}">Mark done</button></div></div>`).join('') : empty('No open alerts.');
     B.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; try { await regCall('regAlertDone', { row: b.dataset.ad }); renderRegistry(el); } catch (e) { toast(e.message); b.disabled = false; } });
-  } else {
+  } else if (reg.sec === 'members') {
     B.innerHTML = `<div class="panel"><div class="row"><input type="search" id="rmQ" placeholder="Name, number, WhatsApp or email" value="${esc(reg.q)}" style="flex:2">
-      <select id="rmS" style="flex:1"><option value="">All</option><option>ACTIVE</option><option>PENDING</option><option>INACTIVE</option></select></div><div id="rmL"><p class="hint">Search or pick a status.</p></div></div>`;
+      <select id="rmS" style="flex:1"><option value="">All</option><option>ACTIVE</option><option>PENDING</option><option>INACTIVE</option></select></div>
+      <div class="reg-types">${[['', 'Everyone'], ['members', 'Members'], ['VOLUNTEER', 'Volunteers'], ['EXEC', 'Execs']].map(([k, l]) => `<button data-ty="${k}" class="${(reg.ty || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="rmL"><p class="hint">Search or pick a status.</p></div></div>`;
     $('rmS').value = reg.st;
     let tq; const run = async () => { reg.q = $('rmQ').value; reg.st = $('rmS').value; $('rmL').innerHTML = '<p class="hint">Searching…</p>';
-      try { const r = await regCall('regMembers', { q: reg.q, status: reg.st }); $('rmL').innerHTML = r.members.length ? r.members.map(m => `<details class="reg-m"><summary><span><b>${esc(m.name)}</b><small>${esc(m.num)} · ${esc(m.type)}${m.role ? ' · ' + esc(m.role) : ''}${m.founding ? ' · Founding ' + esc(m.founding) : ''}</small></span><span class="chip ${m.status.toLowerCase()}">${m.status}</span></summary>
+      try { const r = await regCall('regMembers', { q: reg.q, status: reg.st, type: reg.ty || '' }); $('rmL').innerHTML = r.members.length ? r.members.map(m => `<details class="reg-m"><summary><span><b>${esc(m.name)}</b><small>${esc(m.num)} · ${esc(m.type)}${m.role ? ' · ' + esc(m.role) : ''}${m.founding ? ' · Founding ' + esc(m.founding) : ''}</small></span><span class="chip ${m.status.toLowerCase()}">${m.status}</span></summary>
         <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}${m.paidThrough ? `<span>Paid through ${esc(m.paidThrough)}</span>` : ''}${m.top ? `<span>${esc(m.top)} ${esc(m.size)}</span>` : ''}</div>
         <div class="row" style="margin-top:8px"><button class="btn sm" data-me="${esc(m.id)}">Edit details</button>${m.status === 'ACTIVE' ? `<button class="btn sm" data-pl="${esc(m.id)}">Send PIN link</button>` : ''}${!founder ? '' : m.status === 'INACTIVE' ? `<button class="btn go sm" data-ra="reactivate" data-id="${esc(m.id)}">Reactivate</button>` : m.status === 'ACTIVE' ? `<button class="btn sm" data-ra="deactivate" data-id="${esc(m.id)}">Set INACTIVE</button>` : ''}</div></details>`).join('') : '<p class="hint">No one found.</p>';
         $('rmL').querySelectorAll('[data-ra]').forEach(b => twoTap(b, b.dataset.ra === 'deactivate' ? 'Tap again to set INACTIVE' : 'Tap again to reactivate', async () => { const r = await regCall('regAct', { act: b.dataset.ra, id: b.dataset.id }); toast(r.member.name + ' is ' + r.member.status); alertNext(r.next); run(); }));
@@ -1222,7 +1261,17 @@ async function renderRegistry(el, keep) {
         $('rmL').querySelectorAll('[data-pl]').forEach(b => twoTap(b, 'Email it? Tap again', async () => { const r = await regCall('regPinLink', { id: b.dataset.pl }); toast(r.message); }));
         $('rmL').querySelectorAll('[data-me]').forEach(b => b.onclick = () => editMember(r.members.find(m => m.id === b.dataset.me), run));
       } catch (e) { $('rmL').innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
-    $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run; if (reg.q || reg.st) run();
+    $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run;
+    B.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { reg.ty = b.dataset.ty; B.querySelectorAll('[data-ty]').forEach(x => x.classList.toggle('on', x === b)); run(); });
+    run();
+  } else if (reg.sec === 'accounts') {
+    B.innerHTML = `<div class="panel"><div class="row"><input type="search" id="raQ" placeholder="Name or username" style="flex:2"><select id="raF" style="flex:1"><option value="">Everyone</option><option value="team">On the team</option><option value="hof">HOF card linked</option><option value="none">Not linked</option></select></div><div id="raL">${escLoad()}</div></div>`;
+    const pl = await peopleList(true), draw = () => { const q = $('raQ').value.trim().toLowerCase(), f = $('raF').value;
+      const rows = pl.filter(p => (!q || (p.handle + ' ' + p.display_name).toLowerCase().includes(q)) && (!f || (f === 'team' ? p.role : f === 'hof' ? p.hof_id : !p.hof_id)));
+      $('raL').innerHTML = `<p class="hint">${rows.length} of ${pl.length} accounts</p>` + rows.slice(0, 200).map(p => `<div class="reg-m"><div class="row sp"><span><b>${esc(p.display_name)}</b><small>@${esc(p.handle)} · joined ${new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${p.minor ? ' · under 18' : ''}</small></span>${p.role ? `<span class="chip active">${p.role === 'team' ? 'TEAM · PENDING' : p.role === 'scanner' ? 'TEAM' : 'EXEC'}</span>` : p.hof_id ? '<span class="chip">HOF</span>' : ''}</div>
+        ${p.role !== 'founder' ? `<div class="row" style="margin-top:6px"><button class="link" data-man="${esc(p.handle)}">${p.role ? 'Change team access' : 'Add to team'}</button></div>` : ''}</div>`).join('');
+      $('raL').querySelectorAll('[data-man]').forEach(b => b.onclick = () => { staffSub = 'team'; renderStaff(); setTimeout(() => { if ($('tmU')) { $('tmU').value = b.dataset.man; $('tmU').focus(); } }, 80); }); };
+    $('raQ').oninput = draw; $('raF').onchange = draw; draw();
   }
   B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
 }
@@ -1250,16 +1299,22 @@ function editMember(m, after) {
   fixForm('Edit ' + esc(m.name), esc(m.num) + '. Fix a typo in their name, WhatsApp or email. It\'s noted on their record.', [{ k: 'name', l: 'Full name', v: m.name }, { k: 'whatsapp', l: 'WhatsApp', v: m.whatsapp, t: 'tel' }, { k: 'email', l: 'Email', v: m.email, t: 'email' }], async v => {
     const r = await regCall('regEdit', Object.assign({ id: m.id }, v)); toast(r.message); after(); });
 }
+async function peopleList(fresh) {
+  if (reg.people && !fresh) return reg.people;
+  const { data, error } = await sb.rpc('staff_people'); reg.people = error ? [] : (data || []);
+  if (error && /staff_people/.test(error.message)) toast('Run patch-10.sql in Supabase to see app accounts.'); return reg.people;
+}
 function alertNext(t, wel) { if (!t && !wel) return; const p = document.createElement('div'); p.className = 'panel reg-next';
   const wa = wel && wel.wa ? `https://wa.me/${wel.wa}?text=${encodeURIComponent(wel.text)}` : '';
   p.innerHTML = `<b>Next step</b><p>${esc(t || '')}</p>${wel ? `<div class="row" style="flex-wrap:wrap;gap:8px">${wa ? `<a class="btn go sm" href="${wa}" target="_blank" rel="noopener">Send ${esc(wel.first || '')} the welcome on WhatsApp</a>` : ''}<button class="btn sm" id="welCopy">Copy welcome</button></div>${wel.emailed ? '<p class="hint">The welcome email has already gone out.</p>' : '<p class="hint">No email on file, so only WhatsApp this time.</p>'}` : ''}<button class="link">Done</button>`;
   p.querySelector('button.link').onclick = () => p.remove(); const b = $('stBody'); if (b) b.prepend(p);
   if (wel && p.querySelector('#welCopy')) p.querySelector('#welCopy').onclick = () => copyTxt(wel.text); }
-const ROLE = { founder: 'Founder', admin: 'Admin access', scanner: 'Scanner access' };
+const ROLE = { founder: 'Founder', admin: 'Admin access', scanner: 'Scanner access', team: 'Pending, no tools yet' };
 async function loadTeam() {
   const { data, error } = await sb.rpc('staff_team'); const ul = $('tmList'); if (!ul) return;
   if (error) { ul.innerHTML = `<li class="hint">${/staff_team/.test(error.message) ? 'Run patch-2.sql in Supabase to turn this on.' : esc(friendly(error))}</li>`; return; }
-  ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${esc(t.title || '')}${t.title ? ' · ' : ''}${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<button class="link" data-rm="${esc(t.handle)}">Remove</button>`}</li>`).join('');
+  ul.innerHTML = (data || []).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(t.display_name)} <span class="muted">@${esc(t.handle)}</span><br><small class="muted">${esc(t.title || '')}${t.title ? ' · ' : ''}${ROLE[t.role] || t.role}</small></span>${t.role === 'founder' || t.handle === profile.handle || (t.role === 'admin' && staffRole !== 'founder') ? '' : `<span class="row" style="gap:12px;flex:none">${t.role === 'team' ? `<button class="link" data-up="${esc(t.handle)}" data-t="${esc(t.title || '')}">Make active</button>` : ''}<button class="link" data-rm="${esc(t.handle)}">Remove</button></span>`}</li>`).join('');
+  ul.querySelectorAll('[data-up]').forEach(b => b.onclick = () => setRole(b.dataset.up, !VOL_TITLES.includes(b.dataset.t) && staffRole === 'founder' ? 'admin' : 'scanner', b.dataset.t));
   ul.querySelectorAll('[data-rm]').forEach(b => { let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Tap again to remove'; return; } setRole(b.dataset.rm, 'none'); }; });
 }
 const VOL_TITLES = ['Volunteer', 'Stride Guide', 'Hike Guide', 'First Aider'];
@@ -1356,7 +1411,7 @@ async function boot() {
   if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
   if (!p) return show('s-onboard');
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
-  let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); isStaff = !!st.data; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
+  let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
   loadAnn(); checkBookingDots(); checkStaffDots();
