@@ -865,7 +865,7 @@ function handleGo(q) {
 }
 /* ---------- Badges: given by the database only; each one plays its unlock moment once ---------- */
 const BADGES = {
-  new_roamer: { name: 'New Roamer', how: 'Made an Escapaid account', line: 'You made your Escapaid account. Welcome to the roam.' }
+  new_roamer: { name: 'New Roamer', how: 'Made an Escapaid account', line: 'You made your Escapaid account. Welcome to Escapaid.' }
 };
 function badgeSVG(k, cls = '') {
   return `<svg class="bdg ${cls}" viewBox="0 0 120 120" aria-hidden="true"><defs>
