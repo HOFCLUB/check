@@ -900,34 +900,88 @@ function renderBadgesPanel() {
 }
 
 /* ---------- Roamer profile: tap a name or photo anywhere people are listed ---------- */
+/* ---------- Profile unlocks (approved 3 Dec): own banner after 3 verified hikes, colours after 6, photo frame for finishing the season ---------- */
+const ACCENTS = { mango: ['#FF9900', '#F4C46B', 'Mango'], lime: ['#F4FFAE', '#A9B27A', 'Lime'], sea: ['#2F9C95', '#9ED3DA', 'Sea glass'], sunset: ['#FF9900', '#C8442B', 'Sunset'], ridge: ['#5D6B8A', '#9ED3DA', 'Ridge'], canopy: ['#4F7F24', '#D9E68A', 'Canopy'] };
+const UNLOCKS = [{ k: 'banner', n: 3, name: 'Your own banner', how: '3 verified hikes' }, { k: 'accent', n: 6, name: 'Profile colours', how: '6 verified hikes' }, { k: 'frame', n: 7, name: 'Season photo frame', how: 'Finish the season' }];
+const BASE_BANNER = '<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="228" cy="36" r="15" fill="#F4FFAE" opacity=".9"/><path d="M0 100 70 42l30 26 36-38 60 70z" fill="#3E4A12"/><path d="M110 100l70-56 40 30 30-20 50 46z" fill="#1d2208"/><path d="M136 30l9 10-9-3-7 6z" fill="#F4FFAE"/></svg>';
+function bannerHTML(p) {
+  const ac = p.accent && ACCENTS[p.accent], bg = p.banner_url ? `background-image:url('${esc(p.banner_url)}')` : ac ? `background:linear-gradient(135deg,${ac[0]},${ac[1]})` : '';
+  return `<div class="rp-ban${p.banner_url ? ' img' : ''}" style="${bg}">${p.banner_url ? '' : BASE_BANNER}</div>`;
+}
+function rpAvatar(p, ini) { return `<span class="rp-av${p.frame ? ' fr' : ''}">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : ini(p.display_name)}${p.frame ? '<i class="rp-fr-tag" title="Finished the season">★</i>' : ''}</span>`; }
+async function toggleFollow(p) { // follow, cancel a request, or unfollow
+  return p.following || p.requested ? sb.from('follows').delete().eq('follower', user.id).eq('followee', p.id) : sb.from('follows').insert({ follower: user.id, followee: p.id });
+}
 async function openProfile(handle, onChange) {
   const o = openFull(`<div id="rpBody">${escLoad()}</div>`, 'esc'), B = o.querySelector('#rpBody');
   const { data: p, error } = await sb.rpc('roamer_profile', { p_handle: handle });
   if (error) { B.innerHTML = `<div class="panel"><p style="margin:0">${/roamer_profile/.test(error.message) ? 'Profiles open soon.' : esc(error.message.replace(/^.*?:\s/, ''))}</p></div>`; return; }
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
-  const vis = { public: 'Public profile', followers: 'Followers only', private: 'Private profile' }[p.visibility] || '';
-  const draw = () => { B.innerHTML = `<div class="rp">
-    <div class="rp-ban" ${p.banner_url && p.can_see ? `style="background-image:url('${esc(p.banner_url)}')"` : ''}></div>
-    <div class="rp-hd"><span class="rp-av">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : ini(p.display_name)}</span>
-      ${p.me ? '<span class="chip">You</span>' : `<button class="btn ${p.following ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.follows_me ? 'Follow back' : 'Follow'}</button>`}</div>
-    <h2 class="rp-name">${esc(p.display_name)}</h2><p class="rp-h">@${esc(p.handle)}${p.follows_me && !p.me ? ' · follows you' : ''}</p>
+  const draw = () => { const ac = p.can_see && p.accent && ACCENTS[p.accent];
+    const btn = p.me ? '<span class="chip">You</span>' : `<button class="btn ${p.following || p.requested ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.requested ? 'Requested' : p.follows_me ? 'Follow back' : 'Follow'}</button>`;
+    B.innerHTML = `<div class="rp"${ac ? ` style="--ac:${ac[0]};--ac2:${ac[1]}"` : ''}>
+    ${p.can_see ? bannerHTML(p) : `<div class="rp-ban">${BASE_BANNER}</div>`}
+    <div class="rp-hd">${rpAvatar(p, ini)}${btn}</div>
+    <h2 class="rp-name${ac ? ' ac' : ''}">${esc(p.display_name)}</h2><p class="rp-h">@${esc(p.handle)}${p.visibility === 'private' ? ' <span class="rp-lk" title="Private profile">🔒</span>' : ''}${p.follows_me && !p.me ? ' · follows you' : ''}</p>
     ${p.team ? `<span class="rp-team">${esc(p.team)}</span>` : ''}
-    <div class="rp-ct"><span><b>${p.followers}</b> followers</span><span><b>${p.following_n}</b> following</span></div>
+    <div class="rp-ct"><span><b>${p.followers}</b> followers</span><span><b>${p.following_n}</b> following</span>${p.me && p.requests ? `<button class="chip go" id="rpReq">${p.requests} follow request${p.requests > 1 ? 's' : ''}</button>` : ''}</div>
     ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}
       <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
       ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}
       ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
+      ${p.me ? unlockTrack(p.hikes || 0) : ''}
       <div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
-    : `<div class="rp-lock"><b>${vis}</b><p>${p.visibility === 'followers' ? 'Follow to see their profile.' : 'Only their name and photo are shown.'}</p></div>`}
-    <p class="rp-vis">${p.me ? vis + '. Change it in Me.' : ''}</p></div>`;
+    : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
+    <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p></div>`;
+    const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     const f = o.querySelector('#rpF'); if (!f) return;
-    f.onclick = async () => { f.disabled = true;
-      const { error: e2 } = p.following ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', p.id) : await sb.from('follows').insert({ follower: user.id, followee: p.id });
-      f.disabled = false; if (e2) return toast(friendly(e2));
-      const r = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r.data) Object.assign(p, r.data); else { p.following = !p.following; p.followers += p.following ? 1 : -1; }
-      draw(); onChange && onChange(); };
+    f.onclick = async () => { f.disabled = true; const { error: e2 } = await toggleFollow(p); f.disabled = false; if (e2) return toast(friendly(e2));
+      const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) { for (const k of Object.keys(p)) if (!(k in r2.data)) delete p[k]; Object.assign(p, r2.data); }
+      if (p.requested) toast('Request sent'); draw(); onChange && onChange(); };
   };
   draw();
+}
+function unlockTrack(h) {
+  return `<div class="ul"><div class="ul-hd"><b>Roamer unlocks</b><small>${h} verified hike${h === 1 ? '' : 's'}</small></div>${UNLOCKS.map(u => { const on = h >= u.n;
+    return `<div class="ul-r${on ? ' on' : ''}"><span class="ul-i">${on ? '✓' : '🔒'}</span><span><b>${u.name}</b><small>${on ? 'Unlocked' : u.how}</small></span><i class="ul-bar"><i style="width:${Math.min(100, h / u.n * 100)}%"></i></i></div>`; }).join('')}</div>`;
+}
+/* Me → Your profile look: banner, colours and frame, each unlocked by verified hikes */
+async function renderLook() {
+  const el = $('meLook'); if (!el || !profile) return;
+  const { data: p, error } = await sb.rpc('roamer_profile', { p_handle: profile.handle });
+  if (error || !p) { el.innerHTML = `<h3>Your profile look</h3><p class="muted" style="margin:0">${unlockRules}</p>`; return; }
+  const h = p.hikes || 0, ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const raw = profile.banner_url, acc = profile.accent || null;
+  el.innerHTML = `<div class="ul-hd"><h3 style="margin:0">Your profile look</h3><button class="btn sm" id="lkView">View my profile</button></div>
+    <div class="lk-pv" ${p.accent ? `style="--ac:${ACCENTS[p.accent][0]};--ac2:${ACCENTS[p.accent][1]}"` : ''}>${bannerHTML(p)}<div class="rp-hd">${rpAvatar(p, ini)}</div></div>
+    ${unlockTrack(h)}
+    <div class="lk-c${h >= 3 ? '' : ' off'}"><b>Banner</b>${h >= 3 ? `<div class="row" style="gap:8px"><label class="btn sm" style="display:inline-flex;align-items:center">${raw ? 'Change banner' : 'Add a banner'}<input type="file" id="bnIn" accept="image/*" hidden></label>${raw ? '<button class="btn sm" id="bnRm">Use the Escapaid banner</button>' : ''}</div>` : `<small>Unlocks after 3 verified hikes. Until then you have the Escapaid banner.</small>`}</div>
+    <div class="lk-c${h >= 6 ? '' : ' off'}"><b>Colours</b>${h >= 6 ? `<div class="lk-sw">${Object.entries(ACCENTS).map(([k, c]) => `<button data-ac="${k}" aria-pressed="${acc === k}" title="${c[2]}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></button>`).join('')}<button data-ac="" aria-pressed="${!acc}" title="Escapaid olive" class="none"></button></div>` : '<small>Unlocks after 6 verified hikes.</small>'}</div>
+    <div class="lk-c${p.frame ? '' : ' off'}"><b>Photo frame</b><small>${p.frame ? 'Unlocked. Your gold season frame shows on your photo.' : 'Finish the season to earn the gold season frame.'}</small></div>`;
+  $('lkView').onclick = () => openProfile(profile.handle);
+  const bi = $('bnIn'); if (bi) bi.onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    try { const blob = await cropPhoto(f, 1200, 3, 'Adjust your banner'); if (!blob) return; toast('Uploading…'); const path = `${user.id}/banner-${Date.now()}.jpg`;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error: e2 } = await sb.from('profiles').update({ banner_url: url }).eq('id', user.id); if (e2) throw e2;
+      profile.banner_url = url; renderLook(); toast('Banner updated'); } catch (err) { toast(friendly(err)); } };
+  const br = $('bnRm'); if (br) br.onclick = async () => { const { error: e2 } = await sb.from('profiles').update({ banner_url: null }).eq('id', user.id); if (e2) return toast(friendly(e2)); profile.banner_url = null; renderLook(); };
+  el.querySelectorAll('[data-ac]').forEach(b => b.onclick = async () => { const v = b.dataset.ac || null; const { error: e2 } = await sb.from('profiles').update({ accent: v }).eq('id', user.id); if (e2) return toast(friendly(e2)); profile.accent = v; renderLook(); });
+}
+const unlockRules = 'Your own banner unlocks after 3 verified hikes, profile colours after 6, and a gold photo frame when you finish the season.';
+/* follow requests for private profiles */
+async function followRequests() {
+  const o = openFull(`<h2 style="margin:0 0 4px">Follow requests</h2><p class="muted" style="margin:0 0 14px">Your profile is private. Approve the people you want to see it.</p><ul class="crew-l" id="frL"><li>${escLoad()}</li></ul>`, 'esc'), L = o.querySelector('#frL');
+  const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const load = async () => { const { data, error } = await sb.rpc('follow_requests');
+    if (error) { L.innerHTML = `<li class="hint">${esc(friendly(error))}</li>`; return; }
+    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="">` : ini(r.display_name)}</span>
+      <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}</small></span>
+      <span class="fr-b"><button class="btn sm go" data-ok="${r.id}">Approve</button><button class="btn sm" data-no="${r.id}">Decline</button></span></li>`).join('') : '<li class="hint">No requests right now.</li>';
+    L.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h));
+    L.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { b.disabled = true; const { error: e } = await sb.rpc('follow_accept', { p_follower: b.dataset.ok }); if (e) { b.disabled = false; return toast(friendly(e)); } toast('Approved'); load(); renderCrew(); });
+    L.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { b.disabled = true; const { error: e } = await sb.from('follows').delete().eq('follower', b.dataset.no).eq('followee', user.id); if (e) { b.disabled = false; return toast(friendly(e)); } load(); renderCrew(); }); };
+  load();
 }
 
 /* ---------- Your Crew: find and follow Roamers (the rest of Socials is coming soon) ---------- */
@@ -935,26 +989,32 @@ async function renderCrew() {
   const el = $('crew'); if (!el || !profile) return;
   if (profile.dob && age(profile.dob) < 18) { el.innerHTML = '<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div></div><p class="muted" style="margin:6px 0 0">Following other Roamers opens at 18. Your Trail Card, Wild Cards and hikes work as normal.</p>'; return; }
   el.innerHTML = `<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div><span class="crew-ct" id="crewCt"></span></div>
+    <button class="crew-req" id="crewReq" hidden></button>
     <input type="search" id="crewQ" placeholder="Search by name or @username" autocomplete="off" autocapitalize="off">
     <p class="crew-sub" id="crewSub">Suggested for you</p><ul class="crew-l" id="crewL"><li>${escLoad()}</li></ul>
     <button class="btn crew-inv" id="crewInv">Invite friends to Escapaid</button>`;
-  const counts = async () => { const [a, b] = await Promise.all([sb.from('follows').select('followee', { count: 'exact', head: true }).eq('follower', user.id), sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id)]);
-    if ($('crewCt')) $('crewCt').innerHTML = a.error ? '' : `<b>${a.count || 0}</b> following · <b>${b.count || 0}</b> followers`; };
+  const counts = async () => { const [a, b] = await Promise.all([sb.from('follows').select('followee', { count: 'exact', head: true }).eq('follower', user.id).eq('accepted', true), sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', true)]);
+    if ($('crewCt')) $('crewCt').innerHTML = a.error ? '' : `<b>${a.count || 0}</b> following · <b>${b.count || 0}</b> followers`;
+    const rq = await sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', false);
+    const R = $('crewReq'); if (R) { R.hidden = !(rq.count > 0); R.innerHTML = `<b>${rq.count}</b> follow request${rq.count > 1 ? 's' : ''} <span>Review ›</span>`; R.classList.toggle('attn', rq.count > 0); } };
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   let qn = 0; const list = async q => { const my = ++qn; const { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
     const L = $('crewL'); if (!L) return; $('crewSub').textContent = q ? 'Results' : 'Suggested for you';
     if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
     L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
-      <button class="btn sm ${r.following ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following ? 1 : 0}">${r.following ? 'Following' : r.follows_me ? 'Follow back' : 'Follow'}</button></li>`).join('')
-      : `<li class="hint">${q ? 'No Roamers found. Private profiles don\'t show in search.' : 'No suggestions yet. Book a hike or invite your friends.'}</li>`;
+      <button class="btn sm ${r.following || r.requested ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following || r.requested ? 1 : 0}">${r.following ? 'Following' : r.requested ? 'Requested' : r.follows_me ? 'Follow back' : 'Follow'}</button></li>`).join('')
+      : `<li class="hint">${q ? 'No Roamers found.' : 'No suggestions yet. Book a hike or invite your friends.'}</li>`;
     L.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h, () => { counts(); list($('crewQ') ? $('crewQ').value.trim() : ''); }));
     L.querySelectorAll('[data-fu]').forEach(b => b.onclick = async () => { const on = b.dataset.on === '1'; b.disabled = true;
       const { error: e2 } = on ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', b.dataset.fu) : await sb.from('follows').insert({ follower: user.id, followee: b.dataset.fu });
-      b.disabled = false; if (e2) return toast(friendly(e2)); b.dataset.on = on ? '0' : '1'; b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('go', on); counts(); }); };
+      b.disabled = false; if (e2) return toast(friendly(e2));
+      let req = false; if (!on) { const { data: fr } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', b.dataset.fu).maybeSingle(); req = fr && fr.accepted === false; }
+      b.dataset.on = on ? '0' : '1'; b.textContent = on ? 'Follow' : req ? 'Requested' : 'Following'; b.classList.toggle('go', on); if (req) toast('Request sent'); counts(); }); };
   let t; $('crewQ').oninput = () => { clearTimeout(t); t = setTimeout(() => list($('crewQ').value.trim()), 300); };
   $('crewInv').onclick = async () => { const d = { title: 'Escapaid', text: `Come roam with me on Escapaid. Find me as @${profile.handle}`, url: 'https://escapaid.app' };
     try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } copyTxt(d.text + ' ' + d.url); };
+  $('crewReq').onclick = followRequests;
   counts(); list('');
 }
 function renderSocial() {
@@ -1078,7 +1138,8 @@ function renderMe() {
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
   <div class="panel me-badges" id="meBadges"></div>
-  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div><div><b>Profile unlocks</b><span>Unlock as you roam, with the Socials update: your own banner after 3 verified hikes, profile colours and gradients after 6, and a premium photo frame when you finish the season.</span></div></div>
+  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
+  <div class="panel me-look" id="meLook"></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <div class="row" style="gap:8px;margin-top:14px"><label class="btn sm" style="display:inline-flex;align-items:center">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>${profile.avatar_url ? '<button class="btn sm" id="avAdj">Adjust photo</button>' : ''}</div>
     <h3 style="margin-top:20px">Profile</h3>
@@ -1088,7 +1149,7 @@ function renderMe() {
     <div class="row2"><div><label class="f" for="meIg">Instagram</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="30" autocapitalize="none" value="${esc(so.instagram || '')}"></div></div>
       <div><label class="f" for="meTk">TikTok</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="30" autocapitalize="none" value="${esc(so.tiktok || '')}"></div></div></div>
     <label class="f" for="meVis">Who can see your profile</label>
-    <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Everyone</option><option value="followers">Followers only</option><option value="private">Only me</option></select>
+    <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Public: anyone on Escapaid</option><option value="private">Private: only followers you approve</option></select>
     ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
     <div class="err" id="meErr" role="alert"></div>
     <button class="btn go" id="meSave">Save profile</button></div>
@@ -1103,7 +1164,7 @@ function renderMe() {
     <li><button data-doc="privacy">Privacy notice and age rule <span>›</span></button></li>
     <li><button data-doc="rules">Community rules <span>›</span></button></li>
     <li><button id="signOut">Sign out <span>›</span></button></li></ul></div>`;
-  $('meVis').value = profile.visibility;
+  $('meVis').value = profile.visibility === 'public' ? 'public' : 'private'; renderLook();
   $('meHandle').oninput = () => { $('meHandle').value = $('meHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
   const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
@@ -1181,22 +1242,22 @@ async function sendReset(email, out) {
   out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this device.';
 }
 /* Adjust a photo before saving: drag to move, pinch or slide to zoom. Resolves to a square JPEG, or null if cancelled. */
-function cropPhoto(file, out = 512) {
+function cropPhoto(file, out = 512, ratio = 1, title = 'Adjust your photo') {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file), im = new Image();
     im.onerror = () => { toast('Could not read that photo'); resolve(null); };
     im.onload = () => {
-      const o = openFull(`<div class="cr"><h2 style="margin:0 0 4px">Adjust your photo</h2><p class="muted" style="margin:0 0 14px">Drag to move. Pinch or use the slider to zoom.</p>
-        <div class="cr-vp" id="crVp"><img src="${url}" alt="" draggable="false" id="crIm"><i class="cr-ring"></i></div>
+      const o = openFull(`<div class="cr"><h2 style="margin:0 0 4px">${title}</h2><p class="muted" style="margin:0 0 14px">Drag to move. Pinch or use the slider to zoom.</p>
+        <div class="cr-vp${ratio !== 1 ? ' wide' : ''}" id="crVp" style="aspect-ratio:${ratio}"><img src="${url}" alt="" draggable="false" id="crIm"><i class="cr-ring"></i></div>
         <input type="range" id="crZ" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
         <div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="crNo" style="flex:1">Cancel</button><button class="btn go" id="crOk" style="flex:1">Use photo</button></div></div>`, 'esc');
-      const vp = o.querySelector('#crVp'), img = o.querySelector('#crIm'), Z = o.querySelector('#crZ'), V = () => vp.clientWidth;
+      const vp = o.querySelector('#crVp'), img = o.querySelector('#crIm'), Z = o.querySelector('#crZ'), V = () => vp.clientWidth, VH = () => vp.clientHeight;
       let base = 1, z = 1, x = 0, y = 0, done = false;
-      const fit = () => { base = Math.max(V() / im.naturalWidth, V() / im.naturalHeight); };
-      const clamp = () => { const sc = base * z, w = im.naturalWidth * sc, h = im.naturalHeight * sc; x = Math.min(0, Math.max(V() - w, x)); y = Math.min(0, Math.max(V() - h, y)); };
+      const fit = () => { base = Math.max(V() / im.naturalWidth, VH() / im.naturalHeight); };
+      const clamp = () => { const sc = base * z, w = im.naturalWidth * sc, h = im.naturalHeight * sc; x = Math.min(0, Math.max(V() - w, x)); y = Math.min(0, Math.max(VH() - h, y)); };
       const draw = () => { clamp(); const sc = base * z; img.style.width = im.naturalWidth * sc + 'px'; img.style.transform = `translate(${x}px,${y}px)`; };
-      const zoomTo = (nz, cx = V() / 2, cy = V() / 2) => { nz = Math.min(4, Math.max(1, nz)); const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; Z.value = z; draw(); };
-      fit(); x = (V() - im.naturalWidth * base) / 2; y = (V() - im.naturalHeight * base) / 2; draw();
+      const zoomTo = (nz, cx = V() / 2, cy = VH() / 2) => { nz = Math.min(4, Math.max(1, nz)); const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; Z.value = z; draw(); };
+      fit(); x = (V() - im.naturalWidth * base) / 2; y = (VH() - im.naturalHeight * base) / 2; draw();
       Z.oninput = () => zoomTo(+Z.value);
       const pts = new Map(); let last = null, pinch = null;
       vp.onpointerdown = e => { vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY];
@@ -1209,8 +1270,8 @@ function cropPhoto(file, out = 512) {
       const finish = blob => { if (done) return; done = true; URL.revokeObjectURL(url); o.querySelector('.full-x').click(); resolve(blob); };
       o.querySelector('#crNo').onclick = () => finish(null);
       o.querySelector('.full-x').addEventListener('click', () => { if (!done) { done = true; URL.revokeObjectURL(url); resolve(null); } });
-      o.querySelector('#crOk').onclick = () => { const sc = base * z, c = document.createElement('canvas'); c.width = c.height = out;
-        c.getContext('2d').drawImage(im, -x / sc, -y / sc, V() / sc, V() / sc, 0, 0, out, out);
+      o.querySelector('#crOk').onclick = () => { const sc = base * z, c = document.createElement('canvas'); c.width = out; c.height = Math.round(out / ratio);
+        c.getContext('2d').drawImage(im, -x / sc, -y / sc, V() / sc, VH() / sc, 0, 0, c.width, c.height);
         c.toBlob(b => b ? finish(b) : (toast('Could not read that photo'), finish(null)), 'image/jpeg', .88); };
     };
     im.src = url;
