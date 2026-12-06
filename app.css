@@ -691,3 +691,19 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 /* team choice on the booking screen; type chips in the Registry */
 .bk-team{margin:12px 0;padding:12px 14px;border:1px dashed var(--mango);border-radius:14px}.bk-team>b{display:block;margin-bottom:8px}
 .reg-types{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.reg-types button{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px Inter;cursor:pointer}.reg-types button.on{background:var(--ink);color:var(--bg)}
+
+/* ---------- Roamer profile ---------- */
+.tap{cursor:pointer}
+.rp{max-width:520px;margin:0 auto}
+.rp-ban{height:120px;border-radius:20px;background:linear-gradient(135deg,#262C02,#55611a) center/cover}
+.rp-hd{display:flex;justify-content:space-between;align-items:flex-end;margin:-44px 14px 0}
+.rp-av{width:88px;height:88px;border-radius:50%;border:4px solid var(--bg);background:var(--surf);display:grid;place-items:center;font:800 28px Inter;color:var(--ink);overflow:hidden}.rp-av img{width:100%;height:100%;object-fit:cover}
+.rp-hd .btn{min-width:120px}
+.rp-name{margin:12px 0 0}.rp-h{margin:2px 0 0;color:var(--mute)}
+.rp-team{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--mango);color:#262C02;font:800 12px Inter;letter-spacing:.04em}
+.rp-ct{display:flex;gap:16px;margin-top:10px;color:var(--mute)}.rp-ct b{color:var(--ink)}
+.rp-bio{margin:14px 0 0;line-height:1.5}
+.rp-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.rp-st div{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center}.rp-st b{display:block;font-size:18px;white-space:nowrap}.rp-st small{color:var(--mute)}
+.rp-so{display:flex;gap:8px;margin-top:14px}
+.rp-lock{margin-top:16px;padding:16px;border:1px dashed var(--line);border-radius:14px;text-align:center}.rp-lock p{margin:4px 0 0;color:var(--mute)}
+.rp-vis{margin-top:14px;color:var(--mute);font-size:13px}

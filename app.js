@@ -404,6 +404,7 @@ function renderHofLinks() {
 // boards: [{ key, label, unit, empty }]; load(key) -> rows [{ name, sub, photo, n, staff, me }] already in order.
 // Staff are listed (labelled) but skipped for numbering and medals, so medals always go to the top three members.
 function mountBoard(el, theme, boards, load, opts) {
+  el.addEventListener('click', e => { const t = e.target.closest('[data-h]'); if (t && el.contains(t)) openProfile(t.dataset.h); });
   opts = opts || {}; let i = 0;
   const initials = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const draw = async () => {
@@ -420,13 +421,13 @@ function mountBoard(el, theme, boards, load, opts) {
       const top = rows.filter(r => !r.staff && r.n > 0).slice(0, 3);   // medals need a real score; everyone else starts at 0
       if (top.length) {
         const order = [top[1], top[0], top[2]], cls = ['silver', 'gold', 'bronze'], place = [2, 1, 3];
-        list.insertAdjacentHTML('beforebegin', `<div class="pod">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''}" style="--d:${[.25, 0, .45][j]}s"><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div></div>` : '<div class="pod-c empty"></div>').join('')}</div>`);
+        list.insertAdjacentHTML('beforebegin', `<div class="pod">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''} ${r.handle ? 'tap' : ''}" style="--d:${[.25, 0, .45][j]}s" ${r.handle ? `data-h="${esc(r.handle)}"` : ''}><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div></div>` : '<div class="pod-c empty"></div>').join('')}</div>`);
         rows = rows.filter(r => top.indexOf(r) < 0); pos = top.length;
         if (!rows.length) { list.remove(); return; }
       }
     }
     list.innerHTML = rows.length ? rows.map((r, k) => { if (!r.staff) pos++; const m = !r.staff && r.n > 0 && pos <= 3 ? ['gold', 'silver', 'bronze'][pos - 1] : '';
-      return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''}" style="--k:${k}"><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
+      return `<li class="lb-r ${m} ${r.me ? 'me' : ''} ${r.staff ? 'staff' : ''} ${r.handle ? 'tap' : ''}" style="--k:${k}" ${r.handle ? `data-h="${esc(r.handle)}"` : ''}><span class="lb-p">${r.staff ? 'TEAM' : pos}</span>
         <span class="lb-a">${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : initials(r.name)}</span>
         <span class="lb-n"><b>${esc(r.name)}${r.me ? ' <em>you</em>' : ''}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
         <span class="lb-v"><b>${r.n}</b><small>${esc(b.unit)}</small></span></li>`; }).join('') : `<li class="lb-msg">${esc(b.empty)}</li>`;
@@ -439,7 +440,7 @@ const ESC_BOARDS = [
 ];
 const loadEscBoard = async k => { const { data, error } = await sb.rpc('leaderboard', { p_kind: k });
   if (error) throw new Error(/leaderboard/.test(error.message) ? 'Leaderboards switch on soon.' : friendly(error));
-  return (data || []).map(r => ({ name: r.display_name, sub: r.is_staff ? 'Escapaid team' : '@' + r.handle, photo: r.avatar_url, n: r.n, staff: r.is_staff, me: r.is_me })); };
+  return (data || []).map(r => ({ handle: r.handle, name: r.display_name, sub: r.is_staff ? 'Escapaid team' : '@' + r.handle, photo: r.avatar_url, n: r.n, staff: r.is_staff, me: r.is_me })); };
 const HOF_BOARDS = [
   { key: 'sessions', label: 'Sessions this month', unit: 'sessions', empty: 'No sessions logged this month yet.' },
   { key: 'heat', label: 'Heat · last month', unit: 'heat', empty: 'Heat shows here once the first Specs are published.' },
@@ -862,6 +863,35 @@ function handleGo(q) {
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
 }
+/* ---------- Roamer profile: tap a name or photo anywhere people are listed ---------- */
+async function openProfile(handle, onChange) {
+  const o = openFull(`<div id="rpBody">${escLoad()}</div>`, 'esc'), B = o.querySelector('#rpBody');
+  const { data: p, error } = await sb.rpc('roamer_profile', { p_handle: handle });
+  if (error) { B.innerHTML = `<div class="panel"><p style="margin:0">${/roamer_profile/.test(error.message) ? 'Profiles open soon.' : esc(error.message.replace(/^.*?:\s/, ''))}</p></div>`; return; }
+  const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const vis = { public: 'Public profile', followers: 'Followers only', private: 'Private profile' }[p.visibility] || '';
+  const draw = () => { B.innerHTML = `<div class="rp">
+    <div class="rp-ban" ${p.banner_url && p.can_see ? `style="background-image:url('${esc(p.banner_url)}')"` : ''}></div>
+    <div class="rp-hd"><span class="rp-av">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : ini(p.display_name)}</span>
+      ${p.me ? '<span class="chip">You</span>' : `<button class="btn ${p.following ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.follows_me ? 'Follow back' : 'Follow'}</button>`}</div>
+    <h2 class="rp-name">${esc(p.display_name)}</h2><p class="rp-h">@${esc(p.handle)}${p.follows_me && !p.me ? ' · follows you' : ''}</p>
+    ${p.team ? `<span class="rp-team">${esc(p.team)}</span>` : ''}
+    <div class="rp-ct"><span><b>${p.followers}</b> followers</span><span><b>${p.following_n}</b> following</span></div>
+    ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}
+      <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
+      ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}`
+    : `<div class="rp-lock"><b>${vis}</b><p>${p.visibility === 'followers' ? 'Follow to see their profile.' : 'Only their name and photo are shown.'}</p></div>`}
+    <p class="rp-vis">${p.me ? vis + '. Change it in Me.' : ''}</p></div>`;
+    const f = o.querySelector('#rpF'); if (!f) return;
+    f.onclick = async () => { f.disabled = true;
+      const { error: e2 } = p.following ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', p.id) : await sb.from('follows').insert({ follower: user.id, followee: p.id });
+      f.disabled = false; if (e2) return toast(friendly(e2));
+      const r = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r.data) Object.assign(p, r.data); else { p.following = !p.following; p.followers += p.following ? 1 : -1; }
+      draw(); onChange && onChange(); };
+  };
+  draw();
+}
+
 /* ---------- Your Crew: find and follow Roamers (the rest of Socials is coming soon) ---------- */
 async function renderCrew() {
   const el = $('crew'); if (!el || !profile) return;
@@ -876,10 +906,11 @@ async function renderCrew() {
   let qn = 0; const list = async q => { const my = ++qn; const { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
     const L = $('crewL'); if (!L) return; $('crewSub').textContent = q ? 'Results' : 'Suggested for you';
     if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
-    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
-      <span class="crew-n"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
+    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
+      <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
       <button class="btn sm ${r.following ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following ? 1 : 0}">${r.following ? 'Following' : r.follows_me ? 'Follow back' : 'Follow'}</button></li>`).join('')
       : `<li class="hint">${q ? 'No Roamers found. Private profiles don\'t show in search.' : 'No suggestions yet. Book a hike or invite your friends.'}</li>`;
+    L.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h, () => { counts(); list($('crewQ') ? $('crewQ').value.trim() : ''); }));
     L.querySelectorAll('[data-fu]').forEach(b => b.onclick = async () => { const on = b.dataset.on === '1'; b.disabled = true;
       const { error: e2 } = on ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', b.dataset.fu) : await sb.from('follows').insert({ follower: user.id, followee: b.dataset.fu });
       b.disabled = false; if (e2) return toast(friendly(e2)); b.dataset.on = on ? '0' : '1'; b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('go', on); counts(); }); };
