@@ -289,7 +289,7 @@ async function hofCall(action, data) {
 async function loadHofLink() {
   const { data, error } = await sb.from('hof_links').select('member_id').eq('user_id', user.id).maybeSingle();
   hof.noTable = !!error; hof.id = data ? data.member_id : null; hof.loaded = true;
-  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); loadTeam2(); }).catch(() => {});
+  if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); loadTeam2(); teamSync(); }).catch(() => {});
 }
 async function saveHofLink(id) {
   const { error } = await sb.from('hof_links').upsert({ user_id: user.id, member_id: id });
@@ -1420,6 +1420,13 @@ async function boot() {
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
+/* Pending team member whose HOF card has gone ACTIVE: the server upgrades their app access (Scanner or Admin) */
+async function teamSync() {
+  if (staffRole !== 'team' || hof.status !== 'ACTIVE') return;
+  try { const { data: { session } } = await sb.auth.getSession(); if (!session) return;
+    const r = await fetch(PUSH_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'team_sync' }) });
+    const d = await r.json(); if (d && d.upgraded) { toast('Welcome to the team. Your staff tools are on.'); setTimeout(() => location.reload(), 1800); } } catch (e) {}
+}
 /* ---------- HOF team: what's left before the card goes active ---------- */
 let team2 = null;
 async function loadTeam2() {
