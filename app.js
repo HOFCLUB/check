@@ -1078,7 +1078,7 @@ function renderMe() {
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
   <div class="panel me-badges" id="meBadges"></div>
-  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div><div><b>Profile banner</b><span>Customise the top of your profile. Unlockable styles coming soon.</span></div></div>
+  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div><div><b>Profile unlocks</b><span>Unlock as you roam, with the Socials update: your own banner after 3 verified hikes, profile colours and gradients after 6, and a premium photo frame when you finish the season.</span></div></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <div class="row" style="gap:8px;margin-top:14px"><label class="btn sm" style="display:inline-flex;align-items:center">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>${profile.avatar_url ? '<button class="btn sm" id="avAdj">Adjust photo</button>' : ''}</div>
     <h3 style="margin-top:20px">Profile</h3>
