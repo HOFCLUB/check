@@ -880,7 +880,8 @@ let myBadges = [];
 async function loadBadges() {
   const { data, error } = await sb.from('user_badges').select('badge,earned_at,seen_at').order('earned_at'); if (error) return;
   myBadges = (data || []).filter(b => BADGES[b.badge]); renderBadgesPanel();
-  if (!document.querySelector('#tour')) celebrateBadges();
+  const tourDue = !ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1; // first-timers see the app guide first; the badge follows when it closes
+  if (!document.querySelector('#tour') && !tourDue) celebrateBadges();
 }
 function celebrateBadges() {
   const b = myBadges.find(x => !x.seen_at); if (!b || document.querySelector('.bdg-cel')) return;
