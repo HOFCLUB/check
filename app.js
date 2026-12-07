@@ -33,7 +33,7 @@ function escLoad(t) { if (!LOGO_SVG) { const g = document.querySelector('#boot .
 function hofLoad(t) { return `<div class="ld hld"><img src="assets/flame-white.png" alt=""><small>${t || 'Loading'}</small></div>`; }
 function confirmScreen(email) {
   openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
-    <p class="hint">Can't find it? <b style="color:var(--mango)">Check your spam or promotions folder.</b> The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
+    <p class="hint" style="margin-bottom:22px">Can't find it? <b style="color:var(--mango)">Check your spam or promotions folder.</b><br>The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
   setMode('in'); if ($('aEmail')) $('aEmail').value = email;
   $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
     $('cfErr').textContent = error ? friendly(error) : 'Sent. Give it a minute.'; setTimeout(() => { if ($('cfRe')) $('cfRe').disabled = false; }, 60000); };
