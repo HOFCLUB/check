@@ -98,7 +98,7 @@ const SHARDS = (() => { let r = 7; const rnd = () => (r = (r * 16807) % 21474836
     [[a, b, d], [a, d, c]].forEach(t => { const k = Math.floor(rnd() * 12); out[k] += `M${f(t[0][0])} ${f(t[0][1])}L${f(t[1][0])} ${f(t[1][1])}L${f(t[2][0])} ${f(t[2][1])}Z`; }); }
   return out; })();
 function tileHTML(d, opts = {}) {
-  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=2';
+  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=3';
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
   const sil = d.rarity === 'Holo' && !locked && !opts.flat;
@@ -108,7 +108,7 @@ function tileHTML(d, opts = {}) {
   if (d.rarity === 'Holo') grad = `<linearGradient id="${id}f" class="holoG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="repeat"><stop offset="0" stop-color="#f6d3ff"/><stop offset=".18" stop-color="#bff3ea"/><stop offset=".36" stop-color="#fff1c7"/><stop offset=".52" stop-color="#ffd0e4"/><stop offset=".7" stop-color="#cfe0ff"/><stop offset=".86" stop-color="#d9ffd6"/><stop offset="1" stop-color="#f6d3ff"/></linearGradient>`;
   const fill = locked ? 'var(--card)' : (FRAME[d.rarity][0] || `url(#${id}f)`);
   const artLayer = locked ? `<rect x="0" y="-5" width="100" height="150" fill="var(--surf)"/>`
-    : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><svg x="0" y="25" width="100" height="80" viewBox="0 ${(window.ESC_ARTY || {})[d.id] ?? 22} 100 80" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="${esc(d.art_url)}" x="0" y="0" width="100" height="150" preserveAspectRatio="xMidYMid slice"/></svg>`
+    : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><image href="${esc(d.art_url)}" x="0" y="25" width="100" height="80" preserveAspectRatio="xMidYMid slice"/>`
     : `<rect x="0" y="-5" width="100" height="150" fill="url(#${id}a)"/>`;
   const uncLine = d.rarity === 'Uncommon' && !locked ? `<path d="${p}" transform="translate(50 70) scale(.94 .955) translate(-50 -70)" fill="none" stroke="${rc}" stroke-width="1.2"/>` : '';
   const svg = `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<linearGradient id="${id}a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${rc}"/><stop offset="1" stop-color="#14170A"/></linearGradient><clipPath id="${id}c"><path d="${p}" transform="${inner}"/></clipPath><clipPath id="${id}o" clipPathUnits="objectBoundingBox"><path d="${p}" transform="scale(.01 .0071429)"/></clipPath><clipPath id="${id}b" clipPathUnits="objectBoundingBox"><path d="${p}" transform="scale(.01 .0071429) ${inner}"/></clipPath></defs>

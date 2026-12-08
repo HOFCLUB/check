@@ -796,3 +796,12 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .tile.sil .pl .ft .ic{animation:none;color:#1d1538}
 .tile.sil>svg.fr{filter:drop-shadow(0 4px 6px #0006) drop-shadow(0 0 4px #ffffff40)}
 .tile.sil .ph{top:16%;height:40%}
+
+/* text always fits the inner safe area of every frame */
+.tile .pl{padding-left:17%;padding-right:17%}
+.tile .pl b{font-size:clamp(10px,6.2cqw,15px);line-height:1.1;-webkit-line-clamp:2}
+.tile .pl .ft{font-size:clamp(9px,5cqw,12px);gap:1.2cqw;white-space:nowrap;max-width:100%}
+.tile .pl .ft .rw{font-style:normal}
+@container (min-width:190px){.tile .pl b{font-size:clamp(11px,6.4cqw,16px)}.tile .pl i{font-size:clamp(9px,5cqw,12px)}.tile .pl .ft,.tile .hd{font-size:clamp(9px,5cqw,12px)}}
+.tile.Legendary .pl,.tile.Rare .pl{padding-left:19%;padding-right:19%}
+.tile .pl .ft>*{flex:none}.tile .pl .ft{font-size:clamp(9px,4.9cqw,12px)!important;gap:1cqw;justify-content:center}.tile .pl .ft .rw{margin-right:.3em}
