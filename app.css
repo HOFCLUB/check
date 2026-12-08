@@ -789,3 +789,10 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 @keyframes holoIc{0%{color:#ffb3ec}33%{color:#9ff5e6}66%{color:#fff1a8}100%{color:#ffb3ec}}
 @media (prefers-reduced-motion:reduce){.tile .pl b,.tile .pl .ft .ic{animation:none!important}}
 .tile.sil .pl b{font-size:clamp(12px,7.4cqw,32px)}.tile.sil .pl i{font-size:4.8cqw}.tile.sil .pl .ft,.tile.sil .hd{font-size:clamp(11px,5cqw,22px)}
+/* Holo v2: whole card is rainbow prism foil except the art and the realm band; footer text in dark ink */
+.tile.sil:not(.locked) .pl b{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#120c26;animation:none;filter:none;text-shadow:0 1px 0 #ffffff8c,0 0 6px #ffffff66;font-weight:900}
+.tile.sil .pl i{color:#1d1538!important;text-shadow:0 0 4px #ffffff80;font-weight:600}
+.tile.sil .pl .ft,.tile.sil:not(.locked) .pl .ft{color:#1d1538;text-shadow:0 0 4px #ffffff80}
+.tile.sil .pl .ft .ic{animation:none;color:#1d1538}
+.tile.sil>svg.fr{filter:drop-shadow(0 4px 6px #0006) drop-shadow(0 0 4px #ffffff40)}
+.tile.sil .ph{top:16%;height:40%}
