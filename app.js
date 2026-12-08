@@ -91,27 +91,32 @@ function tileHTML(d, opts = {}) {
   if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=2';
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
+  const sil = d.rarity === 'Holo' && !locked && !!d.art_url && !opts.flat;
   let grad = '';
   if (d.rarity === 'Rare') grad = `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6fbfb"/><stop offset=".35" stop-color="#bfd3d4"/><stop offset=".5" stop-color="#eef6f5"/><stop offset=".7" stop-color="#a9bcc2"/><stop offset="1" stop-color="#dfeceb"/></linearGradient>`;
   if (d.rarity === 'Legendary') grad = `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#e0a92e"/><stop offset=".55" stop-color="#ffe38c"/><stop offset=".8" stop-color="#b98417"/><stop offset="1" stop-color="#f6cf62"/></linearGradient>`;
   if (d.rarity === 'Holo') grad = `<linearGradient id="${id}f" class="holoG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="repeat"><stop offset="0" stop-color="#f6d3ff"/><stop offset=".18" stop-color="#bff3ea"/><stop offset=".36" stop-color="#fff1c7"/><stop offset=".52" stop-color="#ffd0e4"/><stop offset=".7" stop-color="#cfe0ff"/><stop offset=".86" stop-color="#d9ffd6"/><stop offset="1" stop-color="#f6d3ff"/></linearGradient>`;
   const fill = locked ? 'var(--card)' : (FRAME[d.rarity][0] || `url(#${id}f)`);
   const artLayer = locked ? `<rect x="0" y="-5" width="100" height="150" fill="var(--surf)"/>`
-    : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><image href="${esc(d.art_url)}" x="0" y="-5" width="100" height="150" preserveAspectRatio="xMidYMid slice"/>`
+    : d.art_url ? `<rect x="0" y="-5" width="100" height="150" fill="${rc}"/><svg x="0" y="25" width="100" height="80" viewBox="0 35 100 80" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="${esc(d.art_url)}" x="0" y="0" width="100" height="150" preserveAspectRatio="xMidYMid slice"/></svg>`
     : `<rect x="0" y="-5" width="100" height="150" fill="url(#${id}a)"/>`;
   const uncLine = d.rarity === 'Uncommon' && !locked ? `<path d="${p}" transform="translate(50 70) scale(.94 .955) translate(-50 -70)" fill="none" stroke="${rc}" stroke-width="1.2"/>` : '';
   const svg = `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<linearGradient id="${id}a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${rc}"/><stop offset="1" stop-color="#14170A"/></linearGradient><clipPath id="${id}c"><path d="${p}" transform="${inner}"/></clipPath><clipPath id="${id}o" clipPathUnits="objectBoundingBox"><path d="${p}" transform="scale(.01 .0071429)"/></clipPath><clipPath id="${id}b" clipPathUnits="objectBoundingBox"><path d="${p}" transform="scale(.01 .0071429) ${inner}"/></clipPath></defs>
     <g class="foil"><path d="${p}" fill="${fill}" ${locked ? 'stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"' : `stroke="${d.rarity === 'Legendary' ? '#8a6210' : d.rarity === 'Rare' ? '#7f9297' : '#c9b27a'}" stroke-width="1.2"`}/></g>${uncLine}
     <g clip-path="url(#${id}c)">${artLayer}</g>
     <path d="${p}" transform="${inner}" fill="none" stroke="${locked ? 'var(--line)' : FRAME[d.rarity][1] || rc}" stroke-width="${locked ? 1 : .9}"/></svg>`;
+  const BASE = 'M14 86H86A10 10 0 0 1 96 96V126A10 10 0 0 1 86 136H14A10 10 0 0 1 4 126V96A10 10 0 0 1 14 86Z', BIN = 'M15 89H85A7.5 7.5 0 0 1 92.5 96.5V125.5A7.5 7.5 0 0 1 85 133H15A7.5 7.5 0 0 1 7.5 125.5V96.5A7.5 7.5 0 0 1 15 89Z';
+  const silSvg = sil ? `<svg class="fr" viewBox="0 0 100 140" aria-hidden="true"><defs>${grad}<pattern id="${id}p" class="holoP" patternUnits="userSpaceOnUse" width="12" height="12"><path d="M2 3.2l1 1.7h-2z" fill="#fff"/><path d="M8 1.6l.9 1.5h-1.8z" fill="#ffd6f5"/><path d="M10.5 7l.9 1.5h-1.8z" fill="#c9fff4"/><path d="M4.5 8.6l1 1.7h-2z" fill="#fff3c2"/><path d="M7.4 5.2l.7 1.2h-1.4z" fill="#fff"/><path d="M1.5 10.8l.8 1.3h-1.6z" fill="#d8e4ff"/></pattern><filter id="${id}d" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="m"/><feFlood flood-color="#fff"/><feComposite in2="m" operator="in"/></filter><mask id="${id}m" maskUnits="userSpaceOnUse" x="-20" y="-30" width="140" height="200"><image href="${esc(d.art_url)}" x="-2" y="-16" width="104" height="112" preserveAspectRatio="xMidYMax meet" filter="url(#${id}d)"/><path d="${BASE}" fill="#fff" stroke="#fff" stroke-width="1"/></mask><clipPath id="${id}b" clipPathUnits="objectBoundingBox"><path d="${BIN}" transform="scale(.01 .0071429)"/></clipPath></defs>
+    <g mask="url(#${id}m)"><rect x="-20" y="-30" width="140" height="200" fill="url(#${id}f)"/><rect class="spk" x="-20" y="-30" width="140" height="200" fill="url(#${id}p)" opacity=".9"/></g>
+    <path d="${BIN}" fill="#173F35"/><image class="silart" href="${esc(d.art_url)}" x="-2" y="-16" width="104" height="112" preserveAspectRatio="xMidYMax meet"/></svg>` : '';
   const num = String(d.num).padStart(3, '0') + '/060';
-  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}" data-id="${d.id}" aria-label="${locked ? 'Wild Card ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${svg}
+  return `<button class="tile ${d.rarity} ${locked ? 'locked' : ''}${sil ? ' sil' : ''}" style="--rc:${locked ? 'var(--surf)' : rc}" data-id="${d.id}" aria-label="${locked ? 'Wild Card ' + num + ', ' + d.realm + ', not found yet' : esc(d.name) + ', ' + d.rarity + ', ' + num}">${sil ? silSvg : svg}
     ${!locked && !d.art_url ? `<span class="ph">${esc(d.name[0])}</span>` : locked ? '<span class="ph">?</span>' : ''}
-    ${!locked && RANK[d.rarity] >= 2 ? '<div class="glint"></div>' : ''}
-    ${!locked && d.rarity === 'Holo' ? `<div class="foilfx" style="clip-path:url(#${id}o);-webkit-clip-path:url(#${id}o)"></div>` : ''}
+    ${!locked && RANK[d.rarity] >= 2 && !sil ? '<div class="glint"></div>' : ''}
+    ${!locked && d.rarity === 'Holo' && !sil ? `<div class="foilfx" style="clip-path:url(#${id}o);-webkit-clip-path:url(#${id}o)"></div>` : ''}
     <div class="bands" style="clip-path:url(#${id}b);-webkit-clip-path:url(#${id}b)"><div class="hd" style="--rc:${locked ? 'var(--surf)' : rc}">${ico(RICON[d.realm])}<span>${d.realm.toUpperCase()}</span></div>
     ${!locked && mine[d.id] > 1 && !opts.reveal ? `<span class="cp">×${mine[d.id]}</span>` : ''}
-    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i>${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${num}</span></div></div>
+    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i style="--sl:${Math.max(14, d.sci.length)}">${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${locked ? '' : `<em class="rw">${d.rarity.toUpperCase()} ·</em>`}${num}</span></div></div>
     ${d.wonder && !locked ? `<span class="wd" title="Wonder">${ico('<circle cx="9" cy="9" r="3.6"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3M3.3 3.3l2.1 2.1M12.6 12.6l2.1 2.1M3.3 14.7l2.1-2.1M12.6 5.4l2.1-2.1"/>')}</span>` : ''}</button>`;
 }
 
@@ -135,6 +140,8 @@ document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .rev
     const p = holo.phase + holo.tilt;
     document.documentElement.style.setProperty('--holo', (p % 300) + '%');
     document.querySelectorAll('linearGradient.holoG').forEach(g => g.setAttribute('gradientTransform', `translate(${(p * 0.6) % 120} ${(p * 0.35) % 120})`));
+    document.querySelectorAll('pattern.holoP').forEach(g => g.setAttribute('patternTransform', `translate(${(p * 0.05) % 12} ${(p * 0.03) % 12})`));
+    document.querySelectorAll('.tile.sil .spk').forEach((r, i) => r.setAttribute('opacity', (0.55 + 0.45 * Math.abs(Math.sin(p * 0.02 + i))).toFixed(2)));
   }
   requestAnimationFrame(holoLoop);
 })(performance.now());
