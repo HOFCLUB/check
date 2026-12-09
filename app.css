@@ -805,3 +805,4 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 @container (min-width:190px){.tile .pl b{font-size:clamp(11px,6.4cqw,16px)}.tile .pl i{font-size:clamp(9px,5cqw,12px)}.tile .pl .ft,.tile .hd{font-size:clamp(9px,5cqw,12px)}}
 .tile.Legendary .pl,.tile.Rare .pl{padding-left:19%;padding-right:19%}
 .tile .pl .ft>*{flex:none}.tile .pl .ft{font-size:clamp(9px,4.9cqw,12px)!important;gap:1cqw;justify-content:center}.tile .pl .ft .rw{margin-right:.3em}
+.tile.Uncommon .pl{padding-left:16%;padding-right:16%}.tile.Uncommon .pl .ft{font-size:clamp(8px,4.3cqw,11px)!important;gap:.8cqw}
