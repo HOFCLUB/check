@@ -1366,7 +1366,7 @@ async function renderRegistry(el, keep) {
     if (B.querySelector('[data-acct]')) peopleList().then(pl => B.querySelectorAll('[data-acct]').forEach(x => { const a = pl.find(p => p.hof_id === x.dataset.acct); if (!a) { x.innerHTML = '<span class="hint">No app account linked yet</span>'; return; }
       if (a.role) { x.innerHTML = `<span class="hint">@${esc(a.handle)} · ${ROLE[a.role] || a.role}</span>`; return; }
       x.innerHTML = `<button class="btn sm" data-at="${esc(a.handle)}">Add @${esc(a.handle)} to app team</button>`;
-      x.querySelector('button').onclick = async () => { await setRole(a.handle, 'team', x.dataset.ty === 'VOLUNTEER' ? 'Volunteer' : ''); reg.people = null; renderRegistry(el, true); }; }));
+      x.querySelector('button').onclick = async () => { if (await setRole(a.handle, 'team', x.dataset.ty === 'VOLUNTEER' ? 'Volunteer' : '')) { reg.people = null; renderRegistry(el, true); } }; }));
     B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next, r.welcome); }));
   } else if (reg.sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
@@ -1495,11 +1495,14 @@ async function loadTeam() {
 }
 const VOL_TITLES = ['Volunteer', 'Stride Guide', 'Hike Guide', 'First Aider'];
 async function setRole(h, r, title) {
-  if (r === 'admin' && VOL_TITLES.includes(title)) return $('tmErr').textContent = 'Volunteers get Scanner access only. Admin is for execs.';
-  $('tmErr').textContent = ''; h = String(h || '').trim().replace(/^@/, ''); if (!h) return $('tmErr').textContent = 'Type their username first.';
+  // Works from Staff → Team and from Registry (where the Team form's fields aren't on screen)
+  const fail = m => { if ($('tmErr')) $('tmErr').textContent = m; else toast(m); return false; };
+  if (r === 'admin' && VOL_TITLES.includes(title)) return fail('Volunteers get Scanner access only. Admin is for execs.');
+  if ($('tmErr')) $('tmErr').textContent = ''; h = String(h || '').trim().replace(/^@/, ''); if (!h) return fail('Type their username first.');
   const { data, error } = await sb.rpc('staff_set', r === 'none' ? { p_handle: h, p_role: r } : { p_handle: h, p_role: r, p_title: title || '' });
-  if (error) return $('tmErr').textContent = error.message.replace(/^.*?: /, '');
-  toast(data === 'removed' ? `@${h} removed from staff` : `@${h} is now ${ROLE[data] || data}`); $('tmU').value = ''; loadTeam();
+  if (error) return fail(error.message.replace(/^.*?: /, ''));
+  toast(data === 'removed' ? `@${h} removed from staff` : `@${h} is now ${ROLE[data] || data}`); if ($('tmU')) { $('tmU').value = ''; loadTeam(); }
+  return true;
 }
 let sq = 0;
 async function searchPeople() {
