@@ -857,7 +857,7 @@ async function renderPushPanel(el) {
 function handleGo(q) {
   const p = new URLSearchParams(q || ''), go = p.get('go'); if (!go) return;
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = sc; } else staffSub = 'todo'; setView('staff'); }
+  if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'bookings') openMyBookings();
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
@@ -1340,7 +1340,7 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 /* Staff tabs To do / People / Events all run through here. reg.group picks the tab, reg.secs[group] the section. */
 const REG_GROUPS = {
   todo: [],
-  people: [['team', 'Team'], ['members', 'Members'], ['accounts', 'Roamers'], ['credits', 'Credits']],
+  people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits']],
   events: [['events', 'Events'], ['bookings', 'Bookings'], ['news', 'News']]
 };
 async function renderRegistry(el, keep) {
@@ -1354,6 +1354,7 @@ async function renderRegistry(el, keep) {
     if (sec === 'events') return renderEvents(B);
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
+    if (sec === 'everyone') return renderPeople(B, redo);
     await regSection(sec, B, el, reg.data, staffRole === 'founder', redo);
     B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
     return;
@@ -1472,6 +1473,63 @@ async function regSection(sec, B, el, d, founder, redo) {
       $('raL').querySelectorAll('[data-man]').forEach(b => b.onclick = () => { reg.secs.people = 'team'; redo(true); setTimeout(() => { if ($('tmU')) { $('tmU').value = b.dataset.man; $('tmU').focus(); } }, 120); }); };
     $('raQ').oninput = draw; $('raF').onchange = draw; draw();
   }
+}
+/* ---------- People: one search over the Register and app accounts, one card per person ---------- */
+async function renderPeople(B, redo) {
+  const founder = staffRole === 'founder';
+  B.innerHTML = `<div class="panel"><input type="search" id="pqQ" placeholder="Name, @username, number, WhatsApp or email" value="${esc(reg.pq || '')}">
+    <div class="reg-types">${[['', 'Everyone'], ['team', 'Team'], ['mem', 'Members'], ['VOLUNTEER', 'Volunteers'], ['EXEC', 'Execs'], ['roam', 'Roamers']].map(([k, l]) => `<button data-pf="${k}" class="${(reg.pf || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div id="pqL">${escLoad('Loading people')}</div></div>`;
+  let all = [];
+  try {
+    const [r, pl] = await Promise.all([regCall('regMembers', { q: '', status: '', type: '' }).catch(() => ({ members: [] })), peopleList(true)]);
+    const used = new Set();
+    all = r.members.map(m => { const a = pl.find(p => p.hof_id === m.id); if (a) used.add(a.handle); return { m, a }; })
+      .concat(pl.filter(p => !used.has(p.handle)).map(a => ({ m: null, a })));
+  } catch (e) { $('pqL').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const name = x => x.m ? x.m.name : x.a.display_name;
+  const draw = () => { const L = $('pqL'); if (!L) return; const q = ($('pqQ').value || '').trim().toLowerCase(), f = reg.pf || ''; reg.pq = $('pqQ').value;
+    const rows = all.filter(x => (!q || [name(x), x.a && '@' + x.a.handle, x.m && x.m.num, x.m && x.m.whatsapp, x.m && x.m.email].join(' ').toLowerCase().includes(q))
+      && (!f || (f === 'team' ? x.a && x.a.role : f === 'roam' ? !x.m : f === 'mem' ? x.m && /MEMBER|FOUNDING/.test(x.m.type) : x.m && x.m.type === f)))
+      .sort((a, b) => name(a).localeCompare(name(b)));
+    L.innerHTML = `<p class="hint">${rows.length} of ${all.length}</p>` + rows.slice(0, 250).map((x, i) => `<button class="pq-r" data-i="${all.indexOf(x)}"><span><b>${esc(name(x))}</b>
+      <small>${x.m ? `${esc(x.m.num)} · ${esc(x.m.type)}` : 'Roamer'}${x.a ? ` · @${esc(x.a.handle)}` : ''}</small></span>
+      <span class="pq-c">${x.m ? `<span class="chip ${x.m.status === 'ACTIVE' ? 'active' : x.m.status === 'PENDING' ? 'pend' : 'inactive'}">${esc(x.m.status)}</span>` : ''}${x.a && x.a.role ? `<span class="chip">${x.a.role === 'team' ? 'TEAM · PENDING' : x.a.role === 'scanner' ? 'TEAM' : x.a.role === 'founder' ? 'FOUNDER' : 'EXEC'}</span>` : ''}</span></button>`).join('');
+    L.querySelectorAll('[data-i]').forEach(b => b.onclick = () => personCard(all[+b.dataset.i], () => renderPeople(B, redo))); };
+  let t; $('pqQ').oninput = () => { clearTimeout(t); t = setTimeout(draw, 200); };
+  B.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { reg.pf = b.dataset.pf; B.querySelectorAll('[data-pf]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  draw();
+}
+function personCard(x, after) {
+  const m = x.m, a = x.a, founder = staffRole === 'founder';
+  const isVol = m ? m.type === 'VOLUNTEER' : false, title = m ? (isVol ? 'Volunteer' : m.type === 'EXEC' ? '' : null) : null;
+  const team = a && a.role, step = !team ? 0 : a.role === 'team' ? 1 : 2;
+  openSheet(`<h2 style="margin-bottom:2px">${esc(m ? m.name : a.display_name)}</h2><p class="muted" style="margin-top:0">${m ? `${esc(m.num)} · ${esc(m.type)} · ${esc(m.status)}` : 'Roamer (no HOF card)'}${a ? ` · @${esc(a.handle)}` : ' · no app account yet'}</p>
+    ${m ? `<div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}${m.paidThrough ? `<span>Paid through ${esc(m.paidThrough)}</span>` : ''}${m.top ? `<span>${esc(m.top)}</span>` : ''}</div>` : ''}
+    ${a && a.role !== 'founder' && (m ? /VOLUNTEER|EXEC/.test(m.type) || team : true) ? `<h3 class="td-h">Team access</h3>
+      <ol class="pq-track"><li class="${step === 0 ? 'on' : ''}">Not on team</li><li class="${step === 1 ? 'on' : ''}">Pending<small>team prices</small></li><li class="${step === 2 ? 'on' : ''}">Active<small>${team === 'admin' || (m && m.type === 'EXEC') ? 'Admin' : 'Scanner'}</small></li></ol>
+      <p class="hint">${step === 1 ? (m ? (isVol ? 'Switches to Active when you tap Mark paid on their staff top.' : 'Switches to Active when you Approve them.') : 'No HOF card, so move them up yourself in Team list.') : step === 2 ? 'Tools are on.' : 'Add them as Pending for team prices and free duty entry.'}</p>
+      ${!m ? `<label class="f" for="pcT">Title</label><select id="pcT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>` : ''}` : ''}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      ${a && !team && a.role !== 'founder' && (!m || /VOLUNTEER|EXEC/.test(m.type)) ? `<button class="btn go sm" id="pcAdd">Add to team (Pending)</button>` : ''}
+      ${m && founder && m.status === 'PENDING' ? `<button class="btn ${isVol ? '' : 'go'} sm" id="pcAp">${isVol ? 'Approve anyway' : 'Approve'}</button>` : ''}
+      ${m ? `<button class="btn sm" id="pcEd">Edit details</button>` : ''}
+      ${m && m.status === 'ACTIVE' ? `<button class="btn sm" id="pcPin">Send PIN link</button>` : ''}
+      ${m && founder && m.status === 'ACTIVE' ? `<button class="btn sm" id="pcIn">Set INACTIVE</button>` : ''}
+      ${m && founder && m.status === 'INACTIVE' ? `<button class="btn go sm" id="pcRe">Reactivate</button>` : ''}
+      ${a && team && a.role !== 'founder' ? `<button class="btn sm" id="pcRm">Remove from team</button>` : ''}
+    </div><div class="err" id="pcErr"></div>`);
+  const S = $('sheetBody'), done = () => { closeSheet(); reg.people = null; after(); };
+  S.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+  const on = (id, fn) => $(id) && (fn.two ? twoTap($(id), fn.two, fn) : ($(id).onclick = fn));
+  const two = (label, fn) => (fn.two = label, fn);
+  on('pcAdd', async () => { if (await setRole(a.handle, 'team', m ? (title || '') : $('pcT').value)) done(); });
+  on('pcAp', two('Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: m.id }); toast(r.member.name + ' is ACTIVE'); done(); alertNext(r.next, r.welcome); }));
+  on('pcEd', () => { closeSheet(); editMember(m, after); });
+  on('pcPin', two('Email it? Tap again', async () => { const r = await regCall('regPinLink', { id: m.id }); toast(r.message); }));
+  on('pcIn', two('Tap again to set INACTIVE', async () => { const r = await regCall('regAct', { act: 'deactivate', id: m.id }); toast(r.member.name + ' is INACTIVE'); done(); }));
+  on('pcRe', two('Tap again to reactivate', async () => { const r = await regCall('regAct', { act: 'reactivate', id: m.id }); toast(r.member.name + ' is ACTIVE'); done(); }));
+  on('pcRm', two('Tap again to remove', async () => { if (await setRole(a.handle, 'none')) done(); }));
 }
 /* Staff fix mistakes after a form was sent: bookings (Supabase) and HOF sign-ups (Register) */
 function fixForm(title, sub, fields, save) {

@@ -765,3 +765,11 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .td-h em{font-style:normal;background:var(--mango,#FF9900);color:#262C02;border-radius:999px;padding:1px 8px;font-size:12px;letter-spacing:0}
 .td-bk{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ink);border:1px solid var(--mango,#FF9900)}
 .td-bk span{display:flex;flex-direction:column}.td-bk small{color:var(--mute);margin-top:2px}.td-bk i{font-style:normal;font-size:22px;color:var(--mango,#FF9900)}
+/* Staff › People */
+.pq-r{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 2px;cursor:pointer;font:inherit;color:var(--ink)}
+.pq-r span:first-child{display:flex;flex-direction:column;min-width:0}.pq-r small{color:var(--mute);margin-top:2px}
+.pq-c{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.pq-track{display:flex;list-style:none;padding:0;margin:6px 0 8px;gap:6px}
+.pq-track li{flex:1;text-align:center;border:1px solid var(--line);border-radius:12px;padding:8px 4px;font:600 13px Inter;color:var(--mute)}
+.pq-track li small{display:block;font-weight:400;font-size:11px}
+.pq-track li.on{border-color:var(--mango);color:var(--ink);background:color-mix(in srgb,var(--mango) 14%,transparent)}
