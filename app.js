@@ -97,6 +97,9 @@ const SHARDS = (() => { let r = 7; const rnd = () => (r = (r * 16807) % 21474836
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { const a = P[y][x], b = P[y][x + 1], c = P[y + 1][x], d = P[y + 1][x + 1];
     [[a, b, d], [a, d, c]].forEach(t => { const k = Math.floor(rnd() * 12); out[k] += `M${f(t[0][0])} ${f(t[0][1])}L${f(t[1][0])} ${f(t[1][1])}L${f(t[2][0])} ${f(t[2][1])}Z`; }); }
   return out; })();
+function nameFit(n, r) { // font size (in cqw) so the name fills its space in at most 2 lines
+  const W = { Uncommon: 64, Legendary: 66, Rare: 66, Holo: 74 }[r] || 70, k = .72, w = n.toUpperCase().split(/\s+/), L = Math.max(...w.map(x => x.length)), N = n.length + 2;
+  return Math.min(9.4, W / (k * L), (2 * W) / (k * N) * .96).toFixed(2); }
 function tileHTML(d, opts = {}) {
   if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=4';
   if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) d.art_url = 'art/' + d.id + '-cut.png?v=1';
@@ -134,7 +137,7 @@ function tileHTML(d, opts = {}) {
     ${!locked && d.rarity === 'Holo' && !sil ? `<div class="foilfx" style="clip-path:url(#${id}o);-webkit-clip-path:url(#${id}o)"></div>` : ''}
     <div class="bands" style="clip-path:url(#${id}b);-webkit-clip-path:url(#${id}b)"><div class="hd" style="--rc:${locked ? 'var(--surf)' : rc}">${ico(RICON[d.realm])}<span>${d.realm.toUpperCase()}</span></div>
     ${!locked && mine[d.id] > 1 && !opts.reveal ? `<span class="cp">×${mine[d.id]}</span>` : ''}
-    <div class="pl"><b>${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i style="--sl:${Math.max(14, d.sci.length)}">${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${locked ? '' : `<em class="rw">${d.rarity.toUpperCase()} ·</em>`}${num}</span></div></div>
+    <div class="pl"><b style="--nf:${nameFit(locked ? '???' : d.name, d.rarity)}">${locked ? '???' : esc(d.name)}</b>${!locked && d.sci ? `<i style="--sl:${Math.max(14, d.sci.length)}">${esc(d.sci)}</i>` : ''}<span class="ft">${ico(RARICON[d.rarity], true)}${locked ? '' : `<em class="rw">${d.rarity.toUpperCase()} ·</em>`}${num}</span></div></div>
     ${d.wonder && !locked ? `<span class="wd" title="Wonder">${ico('<circle cx="9" cy="9" r="3.6"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3M3.3 3.3l2.1 2.1M12.6 12.6l2.1 2.1M3.3 14.7l2.1-2.1M12.6 5.4l2.1-2.1"/>')}</span>` : ''}</button>`;
 }
 

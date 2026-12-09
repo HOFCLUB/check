@@ -817,3 +817,17 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .tile.Uncommon .pl .ft{font-size:clamp(7px,3.8cqw,10px)!important}
 .tile.locked .pl{top:60.9%}
 .tile.sil .pl{top:73.2%;bottom:5%;padding:1.2cqw 10% 0}
+/* bigger footer type, name leads (8 Dec 9:25pm) */
+.tile .pl{padding:1cqw 13% 8%;gap:1cqw}
+.tile.Legendary .pl,.tile.Rare .pl{padding:1cqw 15% 9%}
+.tile.Uncommon .pl{padding:1cqw 16% 11%}
+.tile .pl b{font-size:clamp(11px,9cqw,28px)!important;line-height:1.02;letter-spacing:0}
+.tile .pl i{font-size:clamp(9px,5.6cqw,17px)!important}
+.tile .pl .ft{font-size:clamp(8px,5cqw,15px)!important;gap:1.2cqw}
+.tile.Uncommon .pl .ft{font-size:clamp(8px,4.7cqw,14px)!important}
+.tile.sil .pl b{font-size:clamp(11px,8.4cqw,30px)!important}.tile.sil .pl i{font-size:clamp(8px,5cqw,16px)!important}.tile.sil .pl .ft{font-size:clamp(8px,4.6cqw,14px)!important}
+
+.tile .pl b{font-size:clamp(10px,calc(var(--nf,9) * 1cqw),30px)!important;-webkit-line-clamp:2}
+.tile.Uncommon .pl{padding-bottom:14%}.tile.Uncommon .pl .ft{font-size:clamp(7px,4.3cqw,13px)!important}
+.tile.sil .pl b{font-size:clamp(10px,calc(var(--nf,8) * .95cqw),30px)!important}
+.tile.Uncommon .pl{padding-bottom:17%}.tile.Legendary .pl,.tile.Rare .pl{padding-bottom:12%}
