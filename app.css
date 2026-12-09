@@ -760,3 +760,8 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .full{overflow-x:hidden}
 .rp>.rp-ban{overflow:clip;width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-14px - env(safe-area-inset-top,0px));height:calc(160px + env(safe-area-inset-top,0px));border-radius:0}
 .rp>.rp-hd{position:relative;z-index:1}
+/* Staff › To do inbox */
+.td-h{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font:700 13px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.td-h em{font-style:normal;background:var(--mango,#FF9900);color:#262C02;border-radius:999px;padding:1px 8px;font-size:12px;letter-spacing:0}
+.td-bk{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ink);border:1px solid var(--mango,#FF9900)}
+.td-bk span{display:flex;flex-direction:column}.td-bk small{color:var(--mute);margin-top:2px}.td-bk i{font-style:normal;font-size:22px;color:var(--mango,#FF9900)}

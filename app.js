@@ -857,7 +857,7 @@ async function renderPushPanel(el) {
 function handleGo(q) {
   const p = new URLSearchParams(q || ''), go = p.get('go'); if (!go) return;
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  if (go === 'registry' && isStaff) { staffSub = 'registry'; if (p.get('sec')) reg.sec = p.get('sec'); setView('staff'); }
+  if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = sc; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'bookings') openMyBookings();
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
@@ -1287,7 +1287,7 @@ async function renderStaff() {
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
-  const tabs = [['checkin', 'Check-in'], ...(lead ? [['registry', 'Registry'], ['events', 'Events'], ['news', 'News'], ['team', 'Team']] : []), ['forms', 'Forms']];
+  const tabs = [['checkin', 'Hike day'], ...(lead ? [['todo', 'To do'], ['people', 'People'], ['events', 'Events']] : [])];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
@@ -1295,23 +1295,11 @@ async function renderStaff() {
   $('stSeg').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stopScan(); staffSub = b.dataset.st; renderStaff(); });
   $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
   const body = $('stBody');
-  if (staffSub === 'registry') return renderRegistry(body);
-  if (staffSub === 'forms') return renderStaffForms(body);
-  attnSet('staff', attn.staff);
-  if (staffSub === 'events') return renderEvents(body);
-  if (staffSub === 'news') return renderNews(body);
-  if (staffSub === 'team') {
-    body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
-    <p class="muted" style="margin:4px 0 12px"><b>Pending</b>: on the team (team prices, shows as team) but no tools yet, e.g. staff top not paid. <b>Scanner</b>: checks people in. <b>Admin</b>: execs, with the Registry too.</p>
-    <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
-    <label class="f" for="tmT">Title</label><select id="tmT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>
-    <div class="row" style="margin-top:10px"><select id="tmR" style="flex:1"><option value="team">Pending (no tools)</option><option value="scanner" selected>Scanner</option>${staffRole === 'founder' ? '<option value="admin">Admin (exec)</option>' : ''}</select><button class="btn go" id="tmAdd" style="flex:1">Save</button></div>
-    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li>${escLoad()}</li></ul></div>`;
-    $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR').value, $('tmT').value); loadTeam(); return;
-  }
+  if (['todo', 'people', 'events'].includes(staffSub)) { reg.group = staffSub; if (staffSub === 'todo') attnSet('staff', attn.staff); return renderRegistry(body); }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
-    <div id="stArea"></div><div id="stWho"></div></div>`;
+    <div id="stArea"></div><div id="stWho"></div></div><h3 class="td-h">Forms</h3><div id="stForms"></div>`;
+  renderStaffForms($('stForms'));
   $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
   $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
   showWho();
@@ -1327,6 +1315,15 @@ const FORMS = {
 };
 const formBtn = (k, dark) => `<a class="${dark ? 'hof-link' : 'soc-l fm'}" href="${FORMS[k].url}" target="_blank" rel="noopener"><span><b>${FORMS[k].t}</b><small>${FORMS[k].d}</small></span><i>›</i></a>`;
 const INTAKE1_CLOSED = () => new Date() >= new Date('2027-01-04T00:00:00-04:00');
+function renderTeam(body) {
+    body.innerHTML = `<div class="panel" id="stTeam"><h3 style="margin-top:0">Staff team</h3>
+    <p class="muted" style="margin:4px 0 12px">Add people here as <b>Pending</b>: team prices and free duty entry, no tools. They switch on by themselves (volunteers to Scanner, execs to Admin) when you tap <b>Mark paid</b> on their staff top or <b>Approve</b> their sign-up in To do.</p>
+    <label class="f" for="tmU" style="margin-top:0">Username</label><input type="text" id="tmU" autocomplete="off" autocapitalize="off" placeholder="their username">
+    <label class="f" for="tmT">Title</label><select id="tmT">${TITLES.map(t => `<option>${t}</option>`).join('')}</select>
+    <div class="row" style="margin-top:10px"><select id="tmR" style="flex:1"><option value="team" selected>Pending</option><option value="scanner">Scanner (override)</option>${staffRole === 'founder' ? '<option value="admin">Admin (override)</option>' : ''}</select><button class="btn go" id="tmAdd" style="flex:1">Save</button></div>
+    <div class="err" id="tmErr"></div><ul class="list" id="tmList"><li>${escLoad()}</li></ul></div>`;
+    $('tmAdd').onclick = () => setRole($('tmU').value, $('tmR').value, $('tmT').value); loadTeam();
+}
 function renderStaffForms(el) {
   el.innerHTML = `<p class="muted" style="margin-top:0">Every form in one place. They open in JotForm for now and fill the Register as before.</p>
   <div class="soc-links">${['event', 'member', 'dues', 'tops', 'volunteer', 'intake'].map(k => formBtn(k)).join('')}</div>`;
@@ -1340,7 +1337,27 @@ async function regCall(action, data) {
 }
 const twoTap = (b, label, fn) => { let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); return; } b.disabled = true; try { await fn(); } catch (e) { toast(e.message); b.disabled = false; } }; };
 const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) {} };
+/* Staff tabs To do / People / Events all run through here. reg.group picks the tab, reg.secs[group] the section. */
+const REG_GROUPS = {
+  todo: [],
+  people: [['team', 'Team'], ['members', 'Members'], ['accounts', 'Roamers'], ['credits', 'Credits']],
+  events: [['events', 'Events'], ['bookings', 'Bookings'], ['news', 'News']]
+};
 async function renderRegistry(el, keep) {
+  const g = reg.group || 'todo'; reg.secs = reg.secs || {};
+  const redo = k => renderRegistry(el, k);
+  if (g !== 'todo') {   // People and Events don't need the whole Register loaded
+    const secs = REG_GROUPS[g], sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
+    el.innerHTML = `<div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="regBody"></div>`;
+    el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
+    const B = $('regBody');
+    if (sec === 'events') return renderEvents(B);
+    if (sec === 'news') return renderNews(B);
+    if (sec === 'team') return renderTeam(B);
+    await regSection(sec, B, el, reg.data, staffRole === 'founder', redo);
+    B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
+    return;
+  }
   if (reg.fresh && reg.data) { keep = true; reg.fresh = false; }
   if (!keep || !reg.data) {
     el.innerHTML = escLoad('Loading the Register');
@@ -1348,37 +1365,43 @@ async function renderRegistry(el, keep) {
     catch (e) { el.innerHTML = `<div class="panel"><p style="margin:0">${/Unknown request/.test(e.message) ? 'The Registry needs the latest HOF script. Ask Njanu to deploy the new version.' : esc(e.message)}</p></div>`; return; }
   }
   const d = reg.data, founder = d.me.role === 'founder';
-  const n = { pending: d.pending.length, dues: d.dues.length, tops: d.tops.length, alerts: d.alerts.length };
-  const secs = [['pending', 'Sign-ups'], ['bookings', 'Bookings'], ['dues', 'Dues'], ['tops', 'Staff tops'], ['credits', 'Credits'], ['alerts', 'Alerts'], ['members', 'Members'], ['accounts', 'App accounts']];
+  // One inbox: every list that is waiting on someone, stacked, each with its own action buttons
+  const parts = [['pending', 'New sign-ups', d.pending.length], ['tops', 'Staff tops to confirm', d.tops.length], ['dues', 'Dues to verify', d.dues.length], ['alerts', 'Alerts', d.alerts.length]];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
-    <div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${reg.sec === k ? 'on' : ''}">${l}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</div><div id="regBody"></div>`;
-  $('regRe').onclick = () => renderRegistry(el);
-  el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.sec = b.dataset.s; renderRegistry(el, true); });
-  const B = $('regBody'), empty = t => `<div class="panel"><p class="muted" style="margin:0">${t}</p></div>`;
+    <div id="tdBk"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
+    ${parts.some(x => x[2]) ? '' : '<div class="panel"><p class="muted" style="margin:0">All clear. Nothing is waiting on you.</p></div>'}`;
+  $('regRe').onclick = () => redo();
+  sb.rpc('staff_bookings', { p_event: null }).then(({ data }) => { const n = (data || []).filter(b => b.status === 'submitted').length, x = $('tdBk'); if (!x || !n) return;
+    x.innerHTML = `<button class="panel td-bk" id="tdBkGo"><span><b>${n} booking${n > 1 ? 's' : ''} to confirm paid</b><small>Open Events › Bookings</small></span><i>›</i></button>`;
+    $('tdBkGo').onclick = () => { reg.group = 'events'; reg.secs.events = 'bookings'; reg.ev = ''; staffSub = 'events'; renderStaff(); }; });
+  for (const [k, , n] of parts) if (n) { const B = $('td_' + k); await regSection(k, B, el, d, founder, redo); B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy)); }
+}
+async function regSection(sec, B, el, d, founder, redo) {
+  const empty = t => `<div class="panel"><p class="muted" style="margin:0">${t}</p></div>`;
   const rcpt = u => u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">View receipt</a>` : '<span class="hint">No receipt attached</span>';
-  if (reg.sec === 'pending') {
+  if (sec === 'pending') {
     B.innerHTML = d.pending.length ? d.pending.map(m => `<div class="panel reg-card"><div class="row sp"><b>${esc(m.name)}</b><span class="chip pend">PENDING</span></div>
       <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
       <div class="reg-kv"><button class="link" data-copy="${esc(m.whatsapp)}">${esc(m.whatsapp)}</button>${m.email ? `<span>${esc(m.email)}</span>` : ''}</div>
       ${m.notes ? `<p class="hint" style="white-space:pre-line">${esc(m.notes)}</p>` : ''}
       <div class="row" style="margin-top:10px">${rcpt(m.proof)}<button class="btn sm" data-ed="${esc(m.id)}">Edit details</button>${/VOLUNTEER|EXEC/.test(m.type) ? `<span data-acct="${esc(m.id)}" data-ty="${esc(m.type)}"></span>` : ''}${m.type === 'VOLUNTEER' ? `<span class="hint">Goes ACTIVE once their staff top is marked paid.</span>${founder ? `<button class="btn sm" data-ap="${esc(m.id)}">Approve anyway</button>` : ''}` : founder ? `<button class="btn go sm" data-ap="${esc(m.id)}">Approve</button>` : '<span class="hint">Waiting on Njanu\'s approval</span>'}</div></div>`).join('') : empty('No sign-ups waiting.');
-    B.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editMember(d.pending.find(m => m.id === b.dataset.ed), () => renderRegistry(el)));
+    B.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editMember(d.pending.find(m => m.id === b.dataset.ed), () => redo()));
     if (B.querySelector('[data-acct]')) peopleList().then(pl => B.querySelectorAll('[data-acct]').forEach(x => { const a = pl.find(p => p.hof_id === x.dataset.acct); if (!a) { x.innerHTML = '<span class="hint">No app account linked yet</span>'; return; }
       if (a.role) { x.innerHTML = `<span class="hint">@${esc(a.handle)} · ${ROLE[a.role] || a.role}</span>`; return; }
       x.innerHTML = `<button class="btn sm" data-at="${esc(a.handle)}">Add @${esc(a.handle)} to app team</button>`;
-      x.querySelector('button').onclick = async () => { if (await setRole(a.handle, 'team', x.dataset.ty === 'VOLUNTEER' ? 'Volunteer' : '')) { reg.people = null; renderRegistry(el, true); } }; }));
-    B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await renderRegistry(el); alertNext(r.next, r.welcome); }));
-  } else if (reg.sec === 'dues') {
+      x.querySelector('button').onclick = async () => { if (await setRole(a.handle, 'team', x.dataset.ty === 'VOLUNTEER' ? 'Volunteer' : '')) { reg.people = null; redo(true); } }; }));
+    B.querySelectorAll('[data-ap]').forEach(b => twoTap(b, 'Tap again to set ACTIVE', async () => { const r = await regCall('regAct', { act: 'approve', id: b.dataset.ap }); toast(r.member.name + ' is ACTIVE'); await redo(); alertNext(r.next, r.welcome); }));
+  } else if (sec === 'dues') {
     B.innerHTML = d.dues.length ? d.dues.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.member)}</span></div>
       <div class="muted">${esc(x.paidFor)}${x.expected ? ' · expected TT$' + esc(x.expected) : ''}${x.submitted ? ' · ' + x.submitted : ''}</div>
       <div class="row" style="margin-top:10px">${rcpt(x.proof)}<button class="btn go sm" data-dv="${x.row}">Verify</button></div></div>`).join('') : empty('No dues payments waiting.');
-    B.querySelectorAll('[data-dv]').forEach(b => twoTap(b, 'Receipt matches? Tap again', async () => { const r = await regCall('regDuesVerify', { row: b.dataset.dv }); toast(r.message); renderRegistry(el); }));
-  } else if (reg.sec === 'tops') {
+    B.querySelectorAll('[data-dv]').forEach(b => twoTap(b, 'Receipt matches? Tap again', async () => { const r = await regCall('regDuesVerify', { row: b.dataset.dv }); toast(r.message); redo(); }));
+  } else if (sec === 'tops') {
     B.innerHTML = d.tops.length ? d.tops.map(x => `<div class="panel reg-card"><div class="row sp"><b>${esc(x.name)}</b><span class="muted">${esc(x.num)}</span></div>
       <div class="muted">${esc(x.role)} · ${esc(x.style)} ${esc(x.size)}${x.due ? ' · TT$' + esc(x.due) : ''}</div>
       <div class="row" style="margin-top:10px">${rcpt(x.proof)}${founder ? `<button class="btn go sm" data-tp="${x.row}">Mark paid</button>` : '<span class="hint">Njanu confirms payment</span>'}</div></div>`).join('') : empty('No unpaid staff tops.');
-    B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); await renderRegistry(el); alertNext(r.message, r.welcome); }));
-  } else if (reg.sec === 'bookings') {
+    B.querySelectorAll('[data-tp]').forEach(b => twoTap(b, 'Money received? Tap again', async () => { const r = await regCall('regTopPaid', { row: b.dataset.tp }); await redo(); alertNext(r.message, r.welcome); }));
+  } else if (sec === 'bookings') {
     const evs = (await sb.from('events').select('id,name,date').order('date')).data || [];
     if (!reg.ev) { const t = new Date().toISOString().slice(0, 10); reg.ev = (evs.find(e => e.date >= t) || evs[evs.length - 1] || {}).id || ''; }
     B.innerHTML = `<div class="panel"><div class="row"><select id="bkEv" style="flex:2"><option value="">Roam Passes and all</option>${evs.map(e => `<option value="${e.id}" ${reg.ev === e.id ? 'selected' : ''}>${esc((e.name || '').split('·').pop().trim())} · ${e.date}</option>`).join('')}</select><button class="btn sm" id="bkList">Hike list</button></div></div><div id="bkL">${escLoad()}</div>`;
@@ -1408,7 +1431,7 @@ async function renderRegistry(el, keep) {
         + '\n\nEmergency contacts:\n' + live.map(b => `- ${b.full_name}: ${b.emergency}`).join('\n');
       openSheet(`<h2>Hike list</h2><p class="muted">For the team on the day. Health details stay private: don't post this in group chats.</p><pre class="bk-pre">${esc(txt)}</pre><button class="btn go" id="bkCopy" style="width:100%">Copy</button>`); $('bkCopy').onclick = () => copyTxt(txt); };
     drawB();
-  } else if (reg.sec === 'credits') {
+  } else if (sec === 'credits') {
     B.innerHTML = `<div class="panel"><label class="f" for="rcQ" style="margin-top:0">Code from a booking</label><div class="row"><input id="rcQ" placeholder="ESC-XXXX" autocapitalize="characters" style="flex:2"><button class="btn sm" id="rcF">Find</button></div><p class="hint">Check the code on the booking, then confirm once their reduced payment is verified.</p></div><div id="rcL">${escLoad()}</div>`;
     const draw = async () => { const { data, error } = await sb.rpc('staff_redemptions'); const L = $('rcL'); if (!L) return;
       if (error) return L.innerHTML = `<div class="panel"><p style="margin:0">${/staff_redemptions/.test(error.message) ? 'Run patch-5.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
@@ -1418,12 +1441,12 @@ async function renderRegistry(el, keep) {
         ${x.status === 'held' ? `<div class="row" style="margin-top:10px"><button class="btn go sm" data-rs="redeem" data-c="${esc(x.code)}">Used</button><button class="btn sm" data-rs="release" data-c="${esc(x.code)}">Give credits back</button><button class="btn sm" data-rs="forfeit" data-c="${esc(x.code)}">No-show</button></div>` : ''}</div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">No rewards found.</p></div>';
       L.querySelectorAll('[data-rs]').forEach(b => twoTap(b, 'Tap again', async () => { const { error } = await sb.rpc('staff_settle_redemption', { p_code: b.dataset.c, p_action: b.dataset.rs }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast(b.dataset.c + ' updated'); draw(); })); };
     $('rcF').onclick = draw; $('rcQ').oninput = () => { clearTimeout(reg.t); reg.t = setTimeout(draw, 300); }; draw();
-  } else if (reg.sec === 'alerts') {
+  } else if (sec === 'alerts') {
     B.innerHTML = d.alerts.length ? d.alerts.map(a => `<div class="panel reg-card"><div class="row sp"><b>${esc(a.title)}</b><span class="muted">${a.when}</span></div>
       ${a.who ? `<div class="muted">For: ${esc(a.who)}</div>` : ''}<p style="white-space:pre-line;margin:8px 0 0">${esc(a.body)}</p>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-ad="${a.row}">Mark done</button></div></div>`).join('') : empty('No open alerts.');
-    B.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; try { await regCall('regAlertDone', { row: b.dataset.ad }); renderRegistry(el); } catch (e) { toast(e.message); b.disabled = false; } });
-  } else if (reg.sec === 'members') {
+    B.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; try { await regCall('regAlertDone', { row: b.dataset.ad }); redo(); } catch (e) { toast(e.message); b.disabled = false; } });
+  } else if (sec === 'members') {
     B.innerHTML = `<div class="panel"><div class="row"><input type="search" id="rmQ" placeholder="Name, number, WhatsApp or email" value="${esc(reg.q)}" style="flex:2">
       <select id="rmS" style="flex:1"><option value="">All</option><option>ACTIVE</option><option>PENDING</option><option>INACTIVE</option></select></div>
       <div class="reg-types">${[['', 'Everyone'], ['members', 'Members'], ['VOLUNTEER', 'Volunteers'], ['EXEC', 'Execs']].map(([k, l]) => `<button data-ty="${k}" class="${(reg.ty || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="rmL"><p class="hint">Search or pick a status.</p></div></div>`;
@@ -1440,16 +1463,15 @@ async function renderRegistry(el, keep) {
     $('rmQ').oninput = () => { clearTimeout(tq); tq = setTimeout(run, 400); }; $('rmS').onchange = run;
     B.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { reg.ty = b.dataset.ty; B.querySelectorAll('[data-ty]').forEach(x => x.classList.toggle('on', x === b)); run(); });
     run();
-  } else if (reg.sec === 'accounts') {
+  } else if (sec === 'accounts') {
     B.innerHTML = `<div class="panel"><div class="row"><input type="search" id="raQ" placeholder="Name or username" style="flex:2"><select id="raF" style="flex:1"><option value="">Everyone</option><option value="team">On the team</option><option value="hof">HOF card linked</option><option value="none">Not linked</option></select></div><div id="raL">${escLoad()}</div></div>`;
     const pl = await peopleList(true), draw = () => { const q = $('raQ').value.trim().toLowerCase(), f = $('raF').value;
       const rows = pl.filter(p => (!q || (p.handle + ' ' + p.display_name).toLowerCase().includes(q)) && (!f || (f === 'team' ? p.role : f === 'hof' ? p.hof_id : !p.hof_id)));
       $('raL').innerHTML = `<p class="hint">${rows.length} of ${pl.length} accounts</p>` + rows.slice(0, 200).map(p => `<div class="reg-m"><div class="row sp"><span><b>${esc(p.display_name)}</b><small>@${esc(p.handle)} · joined ${new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${p.minor ? ' · under 18' : ''}</small></span>${p.role ? `<span class="chip active">${p.role === 'team' ? 'TEAM · PENDING' : p.role === 'scanner' ? 'TEAM' : 'EXEC'}</span>` : p.hof_id ? '<span class="chip">HOF</span>' : ''}</div>
         ${p.role !== 'founder' ? `<div class="row" style="margin-top:6px"><button class="link" data-man="${esc(p.handle)}">${p.role ? 'Change team access' : 'Add to team'}</button></div>` : ''}</div>`).join('');
-      $('raL').querySelectorAll('[data-man]').forEach(b => b.onclick = () => { staffSub = 'team'; renderStaff(); setTimeout(() => { if ($('tmU')) { $('tmU').value = b.dataset.man; $('tmU').focus(); } }, 80); }); };
+      $('raL').querySelectorAll('[data-man]').forEach(b => b.onclick = () => { reg.secs.people = 'team'; redo(true); setTimeout(() => { if ($('tmU')) { $('tmU').value = b.dataset.man; $('tmU').focus(); } }, 120); }); };
     $('raQ').oninput = draw; $('raF').onchange = draw; draw();
   }
-  B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
 }
 /* Staff fix mistakes after a form was sent: bookings (Supabase) and HOF sign-ups (Register) */
 function fixForm(title, sub, fields, save) {
@@ -1638,7 +1660,7 @@ const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === n
 const ATTN = {
   bk: { tab: 'me', el: '#meBk', cls: 'has-dot' },       // a booking changed since they last looked
   hof: { tab: 'hof' },                                   // a HOF team step is waiting on them
-  staff: { tab: 'staff', el: '#stDot_registry' }         // Registry has things to check
+  staff: { tab: 'staff', el: '#stDot_todo' }         // Registry has things to check
 };
 const attn = {};
 function attnSet(k, on) {
