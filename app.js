@@ -501,7 +501,7 @@ async function renderUse(el, bal) {
       <select id="uEv">${events.map(e => `<option value="${e.id}">${esc(title(e))} · ${e.date}</option>`).join('')}</select>
       <label class="f" for="uT">Reward</label><select id="uT">${tiers.slice().reverse().map(([c, p]) => `<option value="${p}">${p}% off · uses ${c} credits</option>`).join('')}</select>
       <div id="uPrice"></div>
-      <p class="hint">One reward per hike, on the hike ticket only (counted on up to TT$175). Transport isn't included and it doesn't combine with bundles or other discounts. Cancel before the hike day to get your credits back; a no-show uses them up.</p>
+      <p class="hint">One reward per hike, on the hike ticket only (counted on up to TT$175). Transport isn't included and it doesn't combine with bundles or other discounts. Cancel at least 72 hours before the hike to get your credits back. Later cancellations and no-shows use them up.</p>
       <button class="btn go" id="uGo" style="width:100%">Hold my reward</button><div class="err" id="uErr"></div></div>`}`;
   el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyTxt(b.dataset.cp));
   el.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { document.querySelector('.full .full-x').click(); setTimeout(() => openBooking(b.dataset.bk), 300); });
