@@ -102,7 +102,7 @@ function nameFit(n, r) { // font size (in cqw) so the name fills its space in at
   return Math.min(9.4, W / (k * L), (2 * W) / (k * N) * .96).toFixed(2); }
 function tileHTML(d, opts = {}) {
   if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=4';
-  if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) { d.art_url = 'art/' + d.id + '-cut.png?v=1'; d.mask_url = 'art/' + d.id + '-mask.png?v=1'; }
+  if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) { d.art_url = 'art/' + d.id + '-cut.png?v=1'; d.mask_url = 'art/' + d.id + '-mask.png?v=2'; }
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
   const sil = d.rarity === 'Holo' && !locked && !opts.flat;
