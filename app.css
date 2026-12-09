@@ -806,3 +806,14 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .tile.Legendary .pl,.tile.Rare .pl{padding-left:19%;padding-right:19%}
 .tile .pl .ft>*{flex:none}.tile .pl .ft{font-size:clamp(9px,4.9cqw,12px)!important;gap:1cqw;justify-content:center}.tile .pl .ft .rw{margin-right:.3em}
 .tile.Uncommon .pl{padding-left:16%;padding-right:16%}.tile.Uncommon .pl .ft{font-size:clamp(8px,4.3cqw,11px)!important;gap:.8cqw}
+
+/* art window matches the 3:2 paintings: header to 19.8%, art 27.7..85.2, footer below with generous inner padding */
+.tile .pl{top:60.9%;bottom:0;justify-content:center;padding:1.5cqw 19% 9%;gap:.6cqw}
+.tile.Legendary .pl,.tile.Rare .pl{padding:1.5cqw 21% 10%}
+.tile.Uncommon .pl{padding:1.5cqw 22% 13%}
+.tile .pl b{font-size:clamp(9px,5.8cqw,15px)!important;line-height:1.08;text-align:center;overflow-wrap:anywhere}
+.tile .pl i{display:block!important;font-size:clamp(8px,4.6cqw,12px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile .pl .ft{font-size:clamp(8px,4.2cqw,11px)!important;gap:.8cqw;max-width:100%}
+.tile.Uncommon .pl .ft{font-size:clamp(7px,3.8cqw,10px)!important}
+.tile.locked .pl{top:60.9%}
+.tile.sil .pl{top:73.2%;bottom:5%;padding:1.2cqw 10% 0}
