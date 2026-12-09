@@ -99,6 +99,7 @@ const SHARDS = (() => { let r = 7; const rnd = () => (r = (r * 16807) % 21474836
   return out; })();
 function tileHTML(d, opts = {}) {
   if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=3';
+  if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) d.art_url = 'art/' + d.id + '-cut.png?v=1';
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
   const sil = d.rarity === 'Holo' && !locked && !opts.flat;
