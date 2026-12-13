@@ -1111,39 +1111,90 @@ function detail(id) {
   if ($('dtTrade')) $('dtTrade').onclick = () => { $('sheet').hidden = true; openTrade('offer', d.id); };
 }
 
+/* ---------- packs: foil pack design + rarity-driven opening ---------- */
+const PK_KIND = { event: 'Wild Card pack', bonus: 'Bonus pack', win: 'Winner pack' };
+// rarity light: what leaks from the seams and bursts out (best card decides)
+const RLIGHT = { Common: ['#F4FFAE', '#ffffff'], Uncommon: ['#8ef0b4', '#F4FFAE'], Rare: ['#dfeaf0', '#9fd8ff', '#ffffff'], Legendary: ['#ffd56a', '#ffb02e', '#fff3c4'], Holo: ['#ffb3ec', '#9ff5e6', '#fff1a8', '#b5c8ff', '#f3b0ff'] };
+function zig(n, y, h, up) { let p = []; for (let i = 0; i <= n; i++) p.push(`${(i / n * 100).toFixed(2)}% ${(y + (i % 2 ? (up ? -h : h) : 0)).toFixed(2)}%`); return p; }
+function packHTML(kind, n, big) {
+  const top = zig(18, 0, 2.6, false), bot = zig(18, 100, 2.6, true).reverse();
+  const tear = zig(26, 17, 1.2, false);
+  const clipTop = [...top, '100% 17%', ...tear.slice().reverse()].join(','), clipMain = [...tear, ...bot].join(',');
+  const face = `<div class="pf-band"></div><div class="pf-sheen"></div><small class="pf-brand">ESCAPAID</small>
+    <b class="pf-title">WILD<br>CARDS</b><em class="pf-sub">Born to Roam · Season 1</em>
+    <div class="pf-realms"><i style="--c:#2a9d8f"></i><i style="--c:#5d8a2a"></i><i style="--c:#c0392b"></i><i style="--c:#7b5ea7"></i><i style="--c:#d68a2e"></i></div>
+    <span class="pf-count">${n} card${n === 1 ? '' : 's'}${kind !== 'event' ? ' · ' + PK_KIND[kind].split(' ')[0] : ''}</span><div class="pf-band b"></div>`;
+  return `<div class="pfoil k-${kind}${big ? ' big' : ''}"><div class="pf-main" style="clip-path:polygon(${clipMain})">${face}</div><div class="pf-top" style="clip-path:polygon(${clipTop})">${face}</div><div class="pf-seam"></div></div>`;
+}
 function renderPacks() {
-  const un = packs.filter(p => !p.opened_at), kind = { event: 'Wild Card pack', bonus: 'Bonus pack', win: 'Winner pack' };
+  const un = packs.filter(p => !p.opened_at);
   $('v-packs').innerHTML = `<h2>Packs</h2><p class="muted" style="margin-top:0">Staff scan you in at Escapaid events and your packs land here. What's inside is already decided, so open them whenever you like.</p>
-  ${un.length ? `<div class="packs">${un.map(p => `<button class="pk ${p.kind}" data-pack="${p.id}"><b>${kind[p.kind] || 'Pack'}</b><span>${(p.contents || []).length} Wild Cards · tap to open</span></button>`).join('')}</div>`
+  ${un.length ? `<div class="packs">${un.map(p => `<button class="pkbtn" data-pack="${p.id}" aria-label="Open ${PK_KIND[p.kind] || 'pack'}">${packHTML(p.kind || 'event', (p.contents || []).length)}<span>${PK_KIND[p.kind] || 'Pack'} · tap to open</span></button>`).join('')}</div>`
     : `<div class="panel"><h3>No packs right now</h3><p class="muted" style="margin:0">Your next pack lands when you're checked in at an Escapaid event.</p></div>`}
   ${packs.some(p => p.opened_at) ? `<p class="hint" style="margin-top:18px">${packs.filter(p => p.opened_at).length} pack(s) opened this season.</p>` : ''}`;
 }
 $('v-packs').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (b) openPack(b.dataset.pack); });
 
+function sparks(host, x, y, cols, n, spread = 1) {
+  if (RM) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'); s.className = 'po-spark'; const c = cols[i % cols.length], a = Math.random() * Math.PI * 2, d = (90 + Math.random() * 220) * spread, sz = 4 + Math.random() * 7;
+    s.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${c};box-shadow:0 0 10px ${c}`;
+    host.appendChild(s);
+    s.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d + 60}px)) scale(.2)`, opacity: 0 }],
+      { duration: 700 + Math.random() * 700, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }).onfinish = () => s.remove();
+  }
+}
+function flash(host, col, ms = 380, o = .85) { if (RM) return; const f = document.createElement('div'); f.className = 'po-flash'; f.style.background = `radial-gradient(circle, ${col} 0%, transparent 70%)`; host.appendChild(f); f.animate([{ opacity: o }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => f.remove(); }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
 async function openPack(pid) {
-  const p = packs.find(x => x.id === pid); if (!p) return; const ov = $('packov');
-  const kind = { event: 'Wild Card pack', bonus: 'Bonus pack', win: 'Winner pack' }[p.kind] || 'Pack';
-  ov.innerHTML = `<div class="wrap" id="pw"><div class="pk ${p.kind}"><b>${kind}</b><span>Born to Roam S1</span></div></div><p>Tap the pack to open it</p>`; ov.hidden = false;
+  const p = packs.find(x => x.id === pid); if (!p) return; const ov = $('packov'), kind = p.kind || 'event';
+  ov.className = 'packov po'; ov.innerHTML = `<div class="po-rays" id="poRays"></div><div class="po-stage" id="poStage"><div class="po-pack" id="poPack">${packHTML(kind, (p.contents || []).length || 3, true)}<div class="po-leak" id="poLeak"></div></div></div><p class="po-hint" id="poHint">Opening your pack…</p><button class="po-x" id="poX" aria-label="Close">×</button>`;
+  ov.hidden = false; $('poX').onclick = () => { ov.hidden = true; ov.innerHTML = ''; };
   let contents;
   try { const { data, error } = await sb.rpc('open_pack', { p_pack: pid }); if (error) throw error; contents = data; } catch (err) { ov.hidden = true; return toast(friendly(err)); }
-  // new vs duplicate: designs owned from any other pack or trade before this one
   const before = new Set((window.__inst || []).filter(i => i.pack_id !== pid).map(i => i.design_id));
-  const cards = (contents || []).map(c => { const d = designs.find(x => x.id === c.design); const isNew = d && !before.has(d.id); if (d) before.add(d.id); return { d, isNew }; }).filter(c => c.d);
-  const go = () => {
-    $('pw').classList.add('tear');
-    setTimeout(() => {
-      ov.innerHTML = `<div class="reveal">${cards.map((c, i) => `<div class="c ${RANK[c.d.rarity] >= 2 ? 'hot' : ''}" data-i="${i}"><div class="in"><div class="back">ESCAPAID</div><div class="face">${tileHTML(c.d, { reveal: true })}</div></div><div class="tag ${c.isNew ? 'new' : ''}"></div></div>`).join('')}</div><p id="rvHint">Tap each card to flip it</p><button class="btn go" id="rvDone" hidden>Add to my album</button>`;
-      const all = [...ov.querySelectorAll('.c')]; let flipped = 0;
-      const flip = el => { if (el.classList.contains('flip')) return; el.classList.add('flip'); const c = cards[+el.dataset.i];
-        el.querySelector('.tag').textContent = (c.isNew ? 'NEW · ' : 'DUPLICATE · ') + c.d.rarity.toUpperCase();
-        if (navigator.vibrate && RANK[c.d.rarity] >= 2) navigator.vibrate(30);
-        if (++flipped === all.length) { $('rvDone').hidden = false; $('rvHint').textContent = cards.filter(c => c.isNew).length + ' new for your album'; } };
-      all.forEach(el => el.onclick = () => flip(el));
-      if (RM) all.forEach(flip);
-      $('rvDone').onclick = async () => { ov.hidden = true; ov.innerHTML = ''; await refresh(); setView('album'); };
-    }, RM ? 0 : 450);
+  const cards = (contents || []).map(c => { const d = designs.find(x => x.id === c.design); const isNew = d && !before.has(d.id); if (d) before.add(d.id); return { d, isNew }; }).filter(c => c.d)
+    .sort((a, b) => RANK[a.d.rarity] - RANK[b.d.rarity]);   // best card is revealed last
+  const best = cards.length ? cards[cards.length - 1].d.rarity : 'Common', L = RLIGHT[best], R = RANK[best];
+  ov.style.setProperty('--glow', L[0]); ov.style.setProperty('--glow2', L[1] || L[0]); ov.dataset.best = best;
+  $('poHint').textContent = 'Tap the pack to tear it open';
+  // tilt with the finger / mouse
+  const pk = $('poPack');
+  ov.onpointermove = e => { const r = pk.getBoundingClientRect(); pk.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 22 + 'deg'); pk.style.setProperty('--rx', -((e.clientY - r.top) / r.height - .5) * 16 + 'deg'); };
+  let busy = false;
+  pk.onclick = async () => {
+    if (busy) return; busy = true; $('poHint').textContent = '';
+    const wait = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+    // 1. anticipation: shake builds, the seam starts leaking the best card's light
+    pk.classList.add('charge'); ov.classList.add('r' + R); buzz(R >= 3 ? [20, 40, 20, 40, 30] : 15);
+    await wait(R >= 3 ? 1300 : R === 2 ? 1000 : 750);
+    // 2. tear: top flies off, light bursts out
+    pk.classList.remove('charge'); pk.classList.add('torn');
+    const r = pk.getBoundingClientRect(), st = $('poStage').getBoundingClientRect();
+    const bx = r.left + r.width / 2 - st.left, by = r.top + r.height * .17 - st.top;
+    flash($('poStage'), L[0], R >= 3 ? 700 : 420, R >= 3 ? 1 : .7); sparks($('poStage'), bx, by, L, 18 + R * 10, 1 + R * .15);
+    $('poRays').classList.add('on'); buzz(R >= 3 ? [60, 30, 90] : 35);
+    await wait(R >= 3 ? 900 : 650);
+    // 3. cards rise out of the pack and fan into a row
+    $('poStage').innerHTML = `<div class="po-row">${cards.map((c, i) => `<div class="po-c r${RANK[c.d.rarity]}" data-i="${i}" style="--d:${i * 110}ms"><div class="po-aura"></div><div class="in"><div class="back"><span>ESCAPAID</span><small>Wild Card</small></div><div class="face">${tileHTML(c.d, { reveal: true })}</div></div><div class="tag"></div></div>`).join('')}</div>`;
+    $('poHint').textContent = 'Tap each card to reveal it';
+    const all = [...ov.querySelectorAll('.po-c')]; let n = 0;
+    const done = () => { $('poHint').innerHTML = `<b>${cards.filter(c => c.isNew).length} new</b> for your album`; const b = document.createElement('button'); b.className = 'btn go'; b.textContent = 'Add to my album'; b.onclick = async () => { ov.hidden = true; ov.innerHTML = ''; ov.className = 'packov'; await refresh(); setView('album'); }; ov.appendChild(b); };
+    const reveal = async el => {
+      if (el.classList.contains('flip') || el.classList.contains('go')) return; el.classList.add('go');
+      const c = cards[+el.dataset.i], k = RANK[c.d.rarity], cr = el.getBoundingClientRect(), sr = ov.getBoundingClientRect(), x = cr.left + cr.width / 2 - sr.left, y = cr.top + cr.height / 2 - sr.top, col = RLIGHT[c.d.rarity];
+      if (k >= 3) { ov.classList.add('dim'); el.classList.add('build'); buzz([25, 60, 25, 60, 25]); await wait(k === 4 ? 1100 : 800); el.classList.remove('build'); }
+      el.classList.add('flip'); if (k >= 1) flash(ov, col[0], 300 + k * 120, .35 + k * .15);
+      setTimeout(() => { sparks(ov, x, y, col, [0, 8, 16, 28, 44][k], .6 + k * .2); if (k >= 2) buzz(k >= 3 ? [50, 40, 120] : 25); }, RM ? 0 : 260 + k * 60);
+      setTimeout(() => ov.classList.remove('dim'), RM ? 0 : 1400);
+      el.querySelector('.tag').innerHTML = `<b>${c.isNew ? 'NEW' : 'DUPLICATE'}</b> · ${c.d.rarity.toUpperCase()}`;
+      if (++n === all.length) setTimeout(done, RM ? 0 : 600);
+    };
+    all.forEach(el => el.onclick = () => reveal(el));
+    if (RM) all.forEach(reveal);
   };
-  $('pw').onclick = go;
 }
 
 /* ---------- me / settings ---------- */

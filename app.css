@@ -844,3 +844,82 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .tile.Uncommon .pl{padding-bottom:14%}.tile.Uncommon .pl .ft{font-size:clamp(7px,4.3cqw,13px)!important}
 .tile.sil .pl b{font-size:clamp(10px,calc(var(--nf,8) * .95cqw),30px)!important}
 .tile.Uncommon .pl{padding-bottom:17%}.tile.Legendary .pl,.tile.Rare .pl{padding-bottom:12%}
+
+/* ===== Wild Card packs: foil pack + opening sequence (13 Dec) ===== */
+.packs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pkbtn{background:none;border:0;padding:6px 4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink);font:600 13px Inter}
+.pkbtn .pfoil{width:100%;animation:pkIdle 3.2s ease-in-out infinite}
+.pkbtn:nth-child(2n) .pfoil{animation-delay:-1.4s}
+@keyframes pkIdle{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-5px) rotate(1.2deg)}}
+.pfoil{--f1:#738a24;--f2:#3c4a10;--f3:#d9f27a;--ac:#FF9900;position:relative;aspect-ratio:5/7;container-type:inline-size;filter:drop-shadow(0 10px 14px #0007)}
+.pfoil.k-bonus{--f1:#e8892f;--f2:#7a2f12;--f3:#ffd98a;--ac:#F4FFAE}
+.pfoil.k-win{--f1:#c99a2e;--f2:#2a2108;--f3:#fff0b0;--ac:#F4FFAE}
+.pf-main,.pf-top{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;color:#FBF4E2;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 42%,#ffffff2e,transparent 60%),repeating-linear-gradient(115deg,#ffffff00 0 9px,#ffffff10 9px 10px),linear-gradient(160deg,var(--f1) 0%,var(--f2) 62%,#11160a 100%)}
+.pf-band{position:absolute;left:0;right:0;top:0;height:9%;background:repeating-linear-gradient(90deg,#00000040 0 2px,#ffffff22 2px 4px),linear-gradient(var(--f3),var(--f1));opacity:.85}
+.pf-band.b{top:auto;bottom:0}
+.pf-sheen{position:absolute;inset:-20%;background:linear-gradient(100deg,transparent 38%,#ffffff18 44%,#ffffff66 50%,#ffffff18 56%,transparent 62%);background-size:260% 100%;animation:pfSheen 4.6s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes pfSheen{0%,25%{background-position:130% 0}75%,100%{background-position:-30% 0}}
+.pf-brand{margin-top:22cqw;font:800 6.4cqw/1 Inter;letter-spacing:.32em;color:var(--f3)}
+.pf-title{margin-top:5cqw;font:900 27cqw/.82 'Big Shoulders Display',Anton,sans-serif;letter-spacing:.01em;text-shadow:0 .8cqw 0 #0005,0 0 6cqw #ffffff30;background:linear-gradient(180deg,#fffbe6,var(--f3) 60%,var(--ac));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pf-sub{margin-top:5cqw;font:600 5.2cqw Inter;font-style:normal;color:#FBF4E2cc;letter-spacing:.04em}
+.pf-realms{display:flex;gap:2.6cqw;margin-top:6cqw}.pf-realms i{width:5cqw;height:5cqw;border-radius:50%;background:var(--c);box-shadow:0 0 0 .8cqw #FBF4E255}
+.pf-count{position:absolute;bottom:13cqw;left:0;right:0;font:800 5.6cqw Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
+.pf-seam{position:absolute;left:0;right:0;top:16%;height:2.4%;background:repeating-linear-gradient(90deg,#ffffff55 0 3px,transparent 3px 7px);opacity:.5;pointer-events:none}
+
+/* overlay */
+.packov.po{background:radial-gradient(120% 80% at 50% 40%,#2f3a0b,#0b0d05 70%);overflow:hidden;transition:background .5s}
+.packov.po.dim{background:radial-gradient(120% 80% at 50% 45%,#141808,#020301 70%)}
+.po-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffff14;color:#FBF4E2;font-size:24px;cursor:pointer;z-index:5}
+.po-hint{min-height:22px;font:600 15px Inter;color:#d9d6b0;z-index:3}.po-hint b{color:var(--mango,#FF9900)}
+.po-stage{position:relative;width:100%;display:grid;place-items:center;min-height:56vh;z-index:2}
+.po-pack{width:min(240px,62vw);perspective:900px;cursor:pointer;position:relative;transform:rotateX(var(--rx,0)) rotateY(var(--ry,0));transform-style:preserve-3d;transition:transform .25s ease-out}
+.po-pack .pfoil{animation:pkIdle 3s ease-in-out infinite}
+.po-pack.charge .pfoil{animation:pkShake .09s linear infinite}
+.po.r3 .po-pack.charge .pfoil,.po.r4 .po-pack.charge .pfoil{animation:pkShake .06s linear infinite}
+@keyframes pkShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-1.4deg)}50%{transform:translate(2px,-2px) rotate(1deg)}75%{transform:translate(-1px,2px) rotate(-.6deg)}100%{transform:translate(3px,0) rotate(1.4deg)}}
+.po-leak{position:absolute;left:-8%;right:-8%;top:13%;height:8%;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:0;filter:blur(4px);pointer-events:none;mix-blend-mode:screen}
+.po-pack.charge .po-leak{animation:leak 1.3s ease-in forwards}
+@keyframes leak{from{opacity:0;transform:scaleX(.4)}to{opacity:1;transform:scaleX(1.15)}}
+.po-pack.charge .pf-seam{opacity:1;background:repeating-linear-gradient(90deg,var(--glow) 0 3px,transparent 3px 7px);box-shadow:0 0 18px var(--glow)}
+.po-pack.torn .pf-top{animation:topOff .7s cubic-bezier(.2,.7,.3,1) forwards}
+.po-pack.torn .pf-main{animation:mainDrop .9s .25s ease-in forwards}
+.po-pack.torn .po-leak{opacity:1;animation:burst .7s ease-out forwards}
+@keyframes topOff{to{transform:translate(-30%,-140%) rotate(-28deg);opacity:0}}
+@keyframes mainDrop{to{transform:translateY(60%) scale(.9);opacity:0}}
+@keyframes burst{0%{transform:scale(1);opacity:1}100%{transform:scale(6,14);opacity:0}}
+.po-rays{position:absolute;left:50%;top:44%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;opacity:0;pointer-events:none;z-index:1;
+  background:repeating-conic-gradient(from 0deg,var(--glow) 0 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,#0008 18%,transparent 48%);mask:radial-gradient(circle,#000 0,#0008 18%,transparent 48%);transition:opacity .6s}
+.po-rays.on{opacity:.22;animation:spin 14s linear infinite}
+.po.r3 .po-rays.on{opacity:.4}
+.po.r4 .po-rays{background:repeating-conic-gradient(from 0deg,#ffb3ec 0 4deg,transparent 4deg 12deg,#9ff5e6 12deg 16deg,transparent 16deg 24deg,#fff1a8 24deg 28deg,transparent 28deg 36deg)}
+.po.r4 .po-rays.on{opacity:.45;animation-duration:9s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.po-flash{position:absolute;inset:-20%;pointer-events:none;z-index:6;mix-blend-mode:screen}
+.po-spark{position:absolute;border-radius:50%;pointer-events:none;z-index:7}
+/* cards */
+.po-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-width:600px;padding:0 6px;box-sizing:border-box}
+.po-c{width:min(160px,27vw);perspective:1000px;position:relative;opacity:0;animation:rise .6s var(--d) cubic-bezier(.2,.8,.3,1.2) forwards;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(40%) scale(.7)}to{opacity:1;transform:none}}
+.po-c .in{position:relative;aspect-ratio:100/140;transition:transform .55s cubic-bezier(.3,.8,.3,1);transform-style:preserve-3d}
+.po-c.r2 .in{transition-duration:.7s}.po-c.r3 .in{transition-duration:.85s}.po-c.r4 .in{transition-duration:1.1s}
+.po-c.flip .in{transform:rotateY(180deg)}.po-c.r4.flip .in{transform:rotateY(540deg)}
+.po-c .face,.po-c .back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.po-c .face{transform:rotateY(180deg)}
+.po-c .back{border-radius:12px;border:3px solid #F4FFAE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#F4FFAE;
+  background:radial-gradient(circle at 50% 40%,#ffffff22,transparent 60%),repeating-linear-gradient(45deg,#ffffff08 0 6px,transparent 6px 12px),linear-gradient(160deg,#5d6b2a,#1d2308)}
+.po-c .back span{font:900 22px 'Big Shoulders Display',Anton;letter-spacing:.06em}.po-c .back small{font:600 10px Inter;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+/* the back hints at what's coming: nothing for Common, a soft glow for Rare, a strong pulse for Legendary/Holo */
+.po-aura{position:absolute;left:-22%;top:-16%;width:144%;aspect-ratio:100/130;pointer-events:none;opacity:0;background:radial-gradient(closest-side,var(--ac,#fff) 58%,transparent 100%)}
+.po-c.r2 .po-aura{--ac:#bfe3ff;opacity:.45;animation:aura 2s ease-in-out infinite}
+.po-c.r3 .po-aura{--ac:#ffd56a;opacity:.75;animation:aura 1.3s ease-in-out infinite}
+.po-c.r4 .po-aura{--ac:#ffb3ec;opacity:.85;animation:aura 1s ease-in-out infinite,hue 3s linear infinite}
+@keyframes aura{50%{transform:scale(1.04);opacity:1}}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.po-c.build .in{animation:pkShake .07s linear infinite}
+.po-c.build .po-aura{opacity:1;transform:scale(1.25)}
+.po-c.flip .po-aura{animation:none;opacity:0;transition:opacity 1.2s}
+.po-c.r2.flip .po-aura,.po-c.r3.flip .po-aura,.po-c.r4.flip .po-aura{opacity:.35}
+.po-c .tag{text-align:center;font:700 11px Inter;letter-spacing:.08em;margin-top:8px;min-height:15px;color:#d9d6b0}
+.po-c .tag b{color:var(--mango,#FF9900)}
+@media (prefers-reduced-motion:reduce){.pfoil,.pf-sheen,.po-rays,.po-c,.po-aura{animation:none!important}.po-c{opacity:1}}
