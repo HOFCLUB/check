@@ -304,7 +304,7 @@ function renderCal(animate) {
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${f.place && f.place.mission ? `<dt>Mission</dt><dd>${esc(f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
+      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
@@ -805,6 +805,8 @@ function openEventEditor(e, done) {
       <div class="row"><div style="flex:1"><label class="f" for="eDate">Date</label><input id="eDate" type="date" value="${e.date || ''}"></div><div style="flex:1"><label class="f" for="eStart">Start time</label><input id="eStart" value="${esc(e.starts || '')}" placeholder="7:00 AM"></div></div>
       <label class="f" for="ePlace">Where</label><input id="ePlace" value="${esc(e.place || '')}" placeholder="e.g. Blanchisseuse">
       <label class="f" for="eInfo">What's included / short note</label><textarea id="eInfo" rows="3">${esc(e.info || '')}</textarea>
+      <label class="f" for="eMis">Mission (optional)</label><textarea id="eMis" rows="2" maxlength="160" placeholder="e.g. Get your shot of the cove, post it and tag @official.escapaid on Instagram.">${esc(e.mission || '')}</textarea>
+      <p class="hint">Shows on the event and on the Born to Roam map. Reward it with a win pack in Staff › Hike day.</p>
       <label class="chk"><input type="checkbox" id="eBtr" ${e.season_id ? 'checked' : ''}><span>Born to Roam Season 1 hike (Trail Card stamp and Wild Card packs at check-in)</span></label>
       <label class="chk"><input type="checkbox" id="ePub" ${e.published !== false ? 'checked' : ''}><span>Show in the Calendar and Book</span></label></div>
     <div class="bk-sec"><h3><span>2</span>Price</h3>
@@ -844,7 +846,8 @@ function openEventEditor(e, done) {
     if (p.paid && !p.price_public) return $('eErr').textContent = 'Add the standard price, or untick Paid event.';
     $('eSave').disabled = true;
     const { data: savedId, error } = await sb.rpc('staff_save_event', { p });
-    if (!error && (savedId || e.id)) { const tr = await sb.rpc('staff_save_event_team', { p_id: savedId || e.id, p_price: +$('eTP').value || 50, p_cap: +$('eTC').value || 0 }); if (tr.error && !/staff_save_event_team/.test(tr.error.message)) toast(tr.error.message); }
+    if (!error && (savedId || e.id)) { const tr = await sb.rpc('staff_save_event_team', { p_id: savedId || e.id, p_price: +$('eTP').value || 50, p_cap: +$('eTC').value || 0 }); if (tr.error && !/staff_save_event_team/.test(tr.error.message)) toast(tr.error.message);
+      const mr = await sb.rpc('staff_save_event_mission', { p_id: savedId || e.id, p_mission: $('eMis').value.trim() }); if (mr.error) toast(/staff_save_event_mission/.test(mr.error.message) ? 'Mission not saved: run patch-15.sql in Supabase.' : mr.error.message); }
     if (error) { $('eErr').textContent = /staff_save_event/.test(error.message) ? 'Run patch-7.sql in Supabase to turn this on.' : error.message.replace(/^.*?:\s/, ''); $('eSave').disabled = false; return; }
     toast('Event saved'); o.querySelector('.full-x').click();
     sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(x => x.published !== false); });
@@ -1709,6 +1712,7 @@ async function showWho() {
 }
 
 /* ---------- map ---------- */
+const placeMission = p => { const e = (calEvents || []).find(x => x.mission && x.name && x.name.includes(p.name)); return e ? e.mission : p.mission; };
 const PLACES = [
   { seq: 1, name: 'Three Pools', area: 'Blanchisseuse, Trinidad', date: 'Sun 13 Dec', lon: -61.31, lat: 10.785, la: 'middle', lx: 0, ly: -16, mission: 'Make it to the third pool and get the group shot.' },
   { seq: 2, name: 'Peechon Cove', area: 'La Vache Bay, Trinidad', date: 'Sun 20 Dec', lon: -61.46, lat: 10.765, la: 'end', lx: -14, ly: -10, mission: 'Get your shot of the cove, post it and tag @official.escapaid on Instagram.' },
@@ -1721,7 +1725,7 @@ let mapReady = false, msvg, gW, gP, zoom, cur = d3.zoomIdentity, homeK = 200, se
 const proj = d3.geoMercator().scale(160).translate([0, 0]), path = d3.geoPath(proj);
 const TRI = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-61.97, 10.0], [-61.97, 10.9], [-60.88, 10.9], [-60.88, 10.0], [-61.97, 10.0]]] } };
 function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box.clientHeight, [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad; if (f === TRI) homeK = k; msvg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k)); }
-function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(p.mission)}</p>`; }
+function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 async function initMap() {
   if (mapReady) { setMapLive(false); setTimeout(() => fitTo(TRI, .92, 0), 0); placeCard(); return; } mapReady = true;
   const box = $('map'); msvg = d3.select(box).insert('svg', ':first-child'); gW = msvg.append('g'); gP = msvg.append('g');
