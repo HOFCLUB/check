@@ -1711,7 +1711,7 @@ async function showWho() {
 /* ---------- map ---------- */
 const PLACES = [
   { seq: 1, name: 'Three Pools', area: 'Blanchisseuse, Trinidad', date: 'Sun 13 Dec', lon: -61.31, lat: 10.785, la: 'middle', lx: 0, ly: -16, mission: 'Make it to the third pool and get the group shot.' },
-  { seq: 2, name: 'Peechon Cove', area: 'La Vache Bay, Trinidad', date: 'Sun 20 Dec', lon: -61.46, lat: 10.765, la: 'end', lx: -14, ly: -10, mission: 'Find the cove and plant the Escapaid flag on the sand.' },
+  { seq: 2, name: 'Peechon Cove', area: 'La Vache Bay, Trinidad', date: 'Sun 20 Dec', lon: -61.46, lat: 10.765, la: 'end', lx: -14, ly: -10, mission: 'Get your shot of the cove, post it and tag @official.escapaid on Instagram.' },
   { seq: 0, name: 'Mount Tabor', area: 'Northern Range, Trinidad', date: '', lon: -61.36, lat: 10.70, la: 'middle', lx: 0, ly: 26, mission: 'Coming later.' },
   { seq: 0, name: 'Toco Coast Trek', area: 'Rio Seco · La Foret · Saline', date: '', lon: -60.97, lat: 10.81, la: 'end', lx: -6, ly: 26, mission: 'Coming later.' }];
 const pst = p => p.seq && stamps.some(s => s.events.seq === p.seq) ? 'done' : (p.seq && p.seq === Math.min(...PLACES.filter(q => q.seq && !stamps.some(s => s.events.seq === q.seq)).map(q => q.seq)) ? 'next' : 'lock');
