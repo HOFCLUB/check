@@ -472,7 +472,7 @@ const ESC_BOARDS = [
 ];
 const loadEscBoard = async k => { const { data, error } = await sb.rpc('leaderboard', { p_kind: k });
   if (error) throw new Error(/leaderboard/.test(error.message) ? 'Leaderboards switch on soon.' : friendly(error));
-  return (data || []).map(r => ({ handle: r.handle, name: r.display_name, sub: r.is_staff ? 'Escapaid team' : '@' + r.handle, photo: r.avatar_url, n: r.n, staff: r.is_staff, me: r.is_me })); };
+  return (data || []).map(r => ({ handle: r.handle, name: r.display_name, sub: r.is_staff ? 'Escapaid team' : r.handle ? '@' + r.handle : 'Roamer', photo: r.avatar_url, n: r.n, staff: r.is_staff, me: r.is_me })); };
 const HOF_BOARDS = [
   { key: 'sessions', label: 'Sessions this month', unit: 'sessions', empty: 'No sessions logged this month yet.' },
   { key: 'heat', label: 'Heat · last month', unit: 'heat', empty: 'Heat shows here once the first Specs are published.' },
