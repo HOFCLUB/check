@@ -669,12 +669,14 @@ async function openBooking(preEvent) {
   const S = { team: onTeam ? 'duty' : '', kind: 'hike', event: (all.find(e => e.id === preEvent) || all.find(open) || all[0]).id, option: 'hike', pct: '', mode: 'solo', file: null };
   const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', shirt: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
   const E = () => all.find(x => x.id === S.event) || {};
+  const rideFor = (e, t) => t === 0 && e.ride_only != null ? +e.ride_only : ((member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0); // ride on its own (no ticket) uses the ride-only price (patch 16)
   function price() {
     const e = E(), paid = e.paid !== false;
     let t = 0, rd = 0, disc = 0;
     if (S.kind === 'hike') { if (paid) t = (member ? (e.price_member ?? e.price_public) : e.price_public) || 0; if (S.option === 'ride') rd = (member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0;
       const h = (held.data || []).find(x => x.event_id === S.event); const pct = h ? h.pct : +S.pct || 0; if (e.credit_ok !== false) disc = Math.round(Math.min(t, 175) * pct) / 100;
-      if (S.team && paid) { t = teamExec || S.team === 'duty' ? 0 : Math.min(t, e.team_price ?? 50); disc = 0; } }
+      if (S.team && paid) { t = teamExec || S.team === 'duty' ? 0 : Math.min(t, e.team_price ?? 60); disc = 0; }
+      if (S.option === 'ride') rd = rideFor(e, t); }
     else if (S.kind === 'pass') t = pass ? (member ? pass.member : pass.public) : 0;
     return { e, t, rd, disc, total: Math.max(t + rd - disc, 0) };
   }
@@ -702,7 +704,7 @@ async function openBooking(preEvent) {
         <p class="hint">${S.team === 'duty' ? 'Working this hike (sweep, check-in, first aid, photos). Entry is free' + (teamExec ? '.' : ' and it counts toward your events this month.') : teamExec ? 'Execs come free either way.' : 'Coming for yourself at the team price.'} Rides are paid as normal. Team prices are never shown to the public.</p></div>` : ''}
       ${e.pass_ok && pass && !wait ? `<div class="bk-kinds">${[['hike', 'Single ticket'], ['pass', 'Roam Pass'], ['guest', 'Roam Pass guest']].map(([k, l]) => `<button data-k="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         ${S.kind === 'pass' ? `<p class="hint">4 hikes for you, or 1 hike for you plus ${pass.friends} friends. Rides included. Using all 4? Pick the first one you're coming to.</p>` : S.kind === 'guest' ? '<p class="hint">A friend bought a Roam Pass and added you. No payment needed.</p>' : ''}` : ''}
-      ${S.kind === 'hike' && has('pickup') && !wait ? `<div class="bk-opts">${[['hike', e.kind === 'hike' ? 'Hike only' : 'Ticket only', pr.t || 0], ['ride', 'With pickup ride', (pr.t || 0) + ((member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${e.paid === false && !v ? 'Free' : money(v)}</em></button>`).join('')}</div>` : ''}
+      ${S.kind === 'hike' && has('pickup') && !wait ? `<div class="bk-opts">${[['hike', e.kind === 'hike' ? 'Hike only' : 'Ticket only', pr.t || 0], ['ride', 'With pickup ride', (pr.t || 0) + rideFor(e, pr.t || 0)]].map(([k, l, v]) => `<button data-o="${k}" class="${S.option === k ? 'on' : ''}"><b>${l}</b><em>${e.paid === false && !v ? 'Free' : money(v)}</em></button>`).join('')}</div>` : ''}
       ${S.kind === 'pass' ? `<div class="bk-opts">${[['solo', 'Just me', '4 hikes'], ['friends', 'Me + friends', `1 hike, up to ${pass.friends} friends`]].map(([k, l, v]) => `<button data-m="${k}" class="${S.mode === k ? 'on' : ''}"><b>${l}</b><em>${v}</em></button>`).join('')}</div>
         ${S.mode === 'friends' ? `<label class="f" for="bFriends">Your friends' names</label><input id="bFriends" value="${esc(P.friends)}" placeholder="Each friend books in the app as a Roam Pass guest">` : ''}` : ''}
       ${S.kind === 'guest' ? `<label class="f" for="bHolder">Pass holder's full name</label><input id="bHolder" value="${esc(P.pass_holder)}" placeholder="The friend who bought the Roam Pass">` : ''}
@@ -817,13 +819,14 @@ function openEventEditor(e, done) {
     <div class="bk-sec"><h3><span>3</span>Getting there</h3>
       <label class="chk"><input type="checkbox" id="eRide" ${q.includes('pickup') ? 'checked' : ''}><span>Offer a pickup ride</span></label>
       <div id="eRideBox"><div class="row"><div style="flex:1"><label class="f" for="eR1">Ride, standard (TT$)</label><input id="eR1" inputmode="decimal" value="${e.ride_public ?? ''}"></div><div style="flex:1"><label class="f" for="eR2">Ride, members (TT$)</label><input id="eR2" inputmode="decimal" value="${e.ride_member ?? ''}"></div></div>
+      <label class="f" for="eR3">Ride only, no ticket (TT$)</label><input id="eR3" inputmode="decimal" value="${e.ride_only ?? 100}"><p class="hint">What anyone who only takes the ride pays, like execs and volunteers on duty.</p>
       <label class="f" for="ePick">Pickup points (one per line)</label><textarea id="ePick" rows="4">${esc((e.pickups || []).join('\n'))}</textarea></div></div>
     <div class="bk-sec"><h3><span>4</span>Places and closing</h3>
       <label class="f" for="eClose">Bookings close</label><input id="eClose" type="datetime-local" value="${local(e.closes_at)}">
       <div class="row"><div style="flex:1"><label class="f" for="eCap">Places (blank = no limit)</label><input id="eCap" inputmode="numeric" value="${e.capacity ?? ''}"></div></div>
       <label class="chk"><input type="checkbox" id="eWait" ${e.waitlist !== false ? 'checked' : ''}><span>Waitlist when full</span></label>
-      <div class="row"><div style="flex:1"><label class="f" for="eTP">Team price, off duty (TT$)</label><input id="eTP" inputmode="decimal" value="${e.team_price ?? 50}"></div><div style="flex:1"><label class="f" for="eTC">Team duty spots (blank = open)</label><input id="eTC" inputmode="numeric" value="${e.team_cap ?? ''}"></div></div>
-      <p class="hint">Only the team sees these. Execs come free; volunteers come free on duty and pay the team price as guests. Rides are paid as normal.</p></div>
+      <div class="row"><div style="flex:1"><label class="f" for="eTP">Team price, off duty (TT$)</label><input id="eTP" inputmode="decimal" value="${e.team_price ?? 60}"></div><div style="flex:1"><label class="f" for="eTC">Team duty spots (blank = open)</label><input id="eTC" inputmode="numeric" value="${e.team_cap ?? ''}"></div></div>
+      <p class="hint">Only the team sees these. Execs come free; volunteers come free on duty and pay the team price as guests. Anyone with no ticket pays the ride-only price.</p></div>
     <div class="bk-sec"><h3><span>5</span>Questions to ask</h3>${['emergency', 'swim', 'food', 'health', 'shirt'].map(k => `<label class="chk"><input type="checkbox" data-q="${k}" ${q.includes(k) ? 'checked' : ''}><span>${QS[k]}</span></label>`).join('')}
       <p class="hint">Name, WhatsApp, email, the declaration, terms and photo consent are always asked.</p></div>
     <div class="bk-sec"><h3><span>6</span>Messages</h3>
@@ -846,7 +849,8 @@ function openEventEditor(e, done) {
     if (p.paid && !p.price_public) return $('eErr').textContent = 'Add the standard price, or untick Paid event.';
     $('eSave').disabled = true;
     const { data: savedId, error } = await sb.rpc('staff_save_event', { p });
-    if (!error && (savedId || e.id)) { const tr = await sb.rpc('staff_save_event_team', { p_id: savedId || e.id, p_price: +$('eTP').value || 50, p_cap: +$('eTC').value || 0 }); if (tr.error && !/staff_save_event_team/.test(tr.error.message)) toast(tr.error.message);
+    if (!error && (savedId || e.id)) { const tr = await sb.rpc('staff_save_event_team', { p_id: savedId || e.id, p_price: +$('eTP').value || 60, p_cap: +$('eTC').value || 0 }); if (tr.error && !/staff_save_event_team/.test(tr.error.message)) toast(tr.error.message);
+      if ($('eRide').checked) { const rr = await sb.rpc('staff_save_event_ride', { p_id: savedId || e.id, p_price: $('eR3').value.trim() === '' ? null : +$('eR3').value }); if (rr.error) toast(/staff_save_event_ride/.test(rr.error.message) ? 'Ride-only price not saved: run patch-16.sql in Supabase.' : rr.error.message); }
       const mr = await sb.rpc('staff_save_event_mission', { p_id: savedId || e.id, p_mission: $('eMis').value.trim() }); if (mr.error) toast(/staff_save_event_mission/.test(mr.error.message) ? 'Mission not saved: run patch-15.sql in Supabase.' : mr.error.message); }
     if (error) { $('eErr').textContent = /staff_save_event/.test(error.message) ? 'Run patch-7.sql in Supabase to turn this on.' : error.message.replace(/^.*?:\s/, ''); $('eSave').disabled = false; return; }
     toast('Event saved'); o.querySelector('.full-x').click();
