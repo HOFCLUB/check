@@ -1143,3 +1143,4 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .su-card.has-dot .row.sp{padding-right:20px}
 .su-later{display:block;margin:12px auto 0;background:none;border:0;color:var(--mute);font:600 14px Inter;text-decoration:underline;cursor:pointer}
 .su-rw{border:1px solid #FFCF5C40}
+.dc-note{margin:0;text-align:center;color:#cfd3a4;font-size:14px}

@@ -927,6 +927,7 @@ const bdDeco = k => (BD_DECO[k] || BD_DECO.cake)[1], bdK = k => BD_DECO[k] ? k :
 const TWIN_LINES = ['Same day, same cake. Go say hi.', 'Born on the same day. Coincidence? We think not.', 'Cosmic. You two share a birthday.', 'Your birthday twin is out here roaming. Follow them?', 'Double the cake, double the energy.'];
 let bdTwins = null;
 async function loadTwins() { if (bdTwins) return bdTwins; const { data, error } = await sb.rpc('birthday_twins'); bdTwins = error ? [] : data || []; return bdTwins; }
+const viewerMinor = () => !!(profile && profile.dob && age(profile.dob) < 18);
 const bdHead = (k, t) => `<div class="bd-dh"><small>${k}</small><h2>${t}</h2></div>`;
 const dayHead = (day, extra) => { const d = new Date(day + 'T12:00:00'); return bdHead(d.toLocaleDateString('en-GB', { weekday: 'long' }) + (extra ? ' · ' + extra : ''), d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })); };
 const WISHES = { bday: 'Happy birthday, Roamer!', trails: "Here's to a year of new adventures.", summit: "Can't wait to move with you this year.", roam: 'Keep roaming. Have the best day.', proud: 'Proud to roam with you.' };
@@ -1052,11 +1053,12 @@ async function decorateCalBdays(box, y, m) {
 }
 function bdRow(r) {
   const today = r.bday === ttToday(), act = r.is_me ? '<button class="btn sm go" data-me="1">Celebrate</button>'
+    : r.minor || viewerMinor() ? ''
     : r.twin && !r.following ? `<button class="btn sm go" data-fol="${r.id}">Follow</button>`
     : today ? `<button class="btn sm ${r.wished ? '' : 'go'}" data-wish="${r.id}" ${r.wished ? 'disabled' : ''}>${r.wished ? 'Wished ✓' : 'Send a wish'}</button>`
     : r.following ? '<span class="bd-tag">Following</span>' : `<button class="btn sm" data-fol="${r.id}">Follow</button>`;
-  return `<li style="--bd:${bdayCol(r.style)}" class="${r.is_me ? 'me' : ''}"><span class="lb-a bd-ring tap" data-h="${esc(r.handle)}">${bdAv(r.avatar_url, r.display_name)}<b class="bd-mini">${bdDeco(r.deco)}</b></span>
-    <span class="bd-dn tap" data-h="${esc(r.handle)}"><b>${r.is_me ? 'You' : esc(r.display_name)}</b><small>@${esc(r.handle)}${today && !r.twin ? ' · birthday today' : ''}</small></span>${act}</li>`;
+  return `<li style="--bd:${bdayCol(r.style)}" class="${r.is_me ? 'me' : ''}"><span class="lb-a bd-ring${r.handle ? ' tap" data-h="' + esc(r.handle) : ''}">${bdAv(r.avatar_url, r.display_name)}<b class="bd-mini">${bdDeco(r.deco)}</b></span>
+    <span class="bd-dn${r.handle ? ' tap" data-h="' + esc(r.handle) : ''}"><b>${r.is_me ? 'You' : esc(r.display_name)}</b><small>${r.handle ? '@' + esc(r.handle) : 'Roamer'}${today && !r.twin ? ' · birthday today' : ''}</small></span>${act}</li>`;
 }
 function wireBdRows(root, rows, again) {
   root.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { $('sheet').hidden = true; openProfile(x.dataset.h); });
@@ -1132,11 +1134,11 @@ function openDayCard(day, from) {
   const nice = when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const bdCard = r => { const twin = !r.is_me && myMD && bdayIn('2000-' + myMD, +day.slice(0, 4)) === day && profile.bday_cal !== false;
     const act = r.is_me ? `<button class="btn go" data-dc="celebrate">Celebrate in motion</button><button class="btn dc-ghost" data-dc="tile">Personalise my tile</button>`
-      : `${today ? `<button class="btn go" data-dc="wish" data-id="${r.id}" ${r.wished ? 'disabled' : ''}>${r.wished ? 'Wished ✓' : 'Send a wish'}</button>` : ''}${!r.following ? `<button class="btn ${today ? 'dc-ghost' : 'go'}" data-dc="follow" data-id="${r.id}">${twin ? 'Follow your twin' : 'Follow'}</button>` : ''}<button class="btn dc-ghost" data-dc="profile" data-h="${esc(r.handle)}">View profile</button>`;
+      : r.minor ? `<p class="dc-note">${today ? 'Say happy birthday at the next Escapaid event.' : 'Their day is coming up. Celebrate them at the next Escapaid event.'}</p>` : viewerMinor() ? (r.handle ? `<button class="btn dc-ghost" data-dc="profile" data-h="${esc(r.handle)}">View profile</button>` : '') : `${today ? `<button class="btn go" data-dc="wish" data-id="${r.id}" ${r.wished ? 'disabled' : ''}>${r.wished ? 'Wished ✓' : 'Send a wish'}</button>` : ''}${!r.following ? `<button class="btn ${today ? 'dc-ghost' : 'go'}" data-dc="follow" data-id="${r.id}">${twin ? 'Follow your twin' : 'Follow'}</button>` : ''}<button class="btn dc-ghost" data-dc="profile" data-h="${esc(r.handle)}">View profile</button>`;
     return `<article class="dc-card dc-bd${r.is_me ? ' me' : ''}"><div class="dc-scene sc-${bdScene(r.scene)}" aria-hidden="true">${sceneHTML(r.scene)}</div>
       <div class="dc-top"><span class="dc-chip">${r.is_me ? "It's you" : twin ? 'Birthday twin' : 'Birthday'}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
       <div class="dc-hero"><span class="dc-av">${bdAv(r.avatar_url, r.display_name)}</span><b class="dc-deco bd-deco k-${bdK(r.deco)}">${bdDeco(r.deco)}</b></div>
-      <h3 class="dc-name">${esc(r.display_name)}</h3><p class="dc-h">@${esc(r.handle)}</p>
+      <h3 class="dc-name">${esc(r.display_name)}</h3>${r.handle ? `<p class="dc-h">@${esc(r.handle)}</p>` : ''}
       ${BD_MOODS[r.mood] ? `<p class="dc-mood">“${esc(BD_MOODS[r.mood])}”</p>` : ''}
       <div class="dc-tags">${r.follows_me ? '<span>Follows you</span>' : ''}${r.following && !r.is_me ? '<span>Following</span>' : ''}${twin ? '<span>Same day as you</span>' : ''}</div>
       <div class="dc-act">${act}</div></article>`; };
@@ -1192,13 +1194,13 @@ function renderBdayPanel() {
     <p class="f" style="margin:18px 0 8px">Birthday mood</p>
     <div class="bd-md" role="radiogroup" aria-label="Birthday mood">${Object.entries(BD_MOODS).map(([k, v]) => `<button role="radio" data-bmd="${k}" aria-checked="${profile.bday_mood === k}">${esc(v)}</button>`).join('')}</div>
     <div id="meTwins"></div>
-    <label class="chk"><input type="checkbox" id="bdCal" ${profile.bday_cal !== false && !minor ? 'checked' : ''} ${minor ? 'disabled' : ''}><span>Show my birthday on the Escapaid calendar. Roamers see the day, never the year, and can send a wish on the day.${minor ? ' Under-18 birthdays stay private. Only you see yours.' : profile.visibility === 'private' ? ' Your profile is private, so only followers you approve see it.' : ''}</span></label>
+    <label class="chk"><input type="checkbox" id="bdCal" ${profile.bday_cal !== false ? 'checked' : ''}><span>Show my birthday on the Escapaid calendar. ${minor ? 'Roamers see the day with your first name, last initial and photo, never the year.' : 'Roamers see the day, never the year, and can send a wish on the day.' + (profile.visibility === 'private' ? ' Your profile is private, so only followers you approve see it.' : '')}</span></label>
     <label class="chk"><input type="checkbox" id="bdOn" ${profile.bday_on !== false ? 'checked' : ''}><span>Celebrate my birthday: a birthday moment, a yearly badge and a card to share, on the day.</span></label>
     <button class="btn sm" id="bdPrev" style="margin-top:14px">Preview my birthday</button>`;
   const save = async (k, v, box) => { box.disabled = true; const { error } = await sb.from('profiles').update({ [k]: v }).eq('id', user.id); box.disabled = false;
     if (error) { box.checked = !v; return toast(/bday_/.test(error.message) ? 'Birthdays switch on soon.' : friendly(error)); } profile[k] = v; calBd = {}; bdTwins = null; toast('Saved'); renderBdayPanel(); };
   $('bdOn').onchange = e => save('bday_on', e.target.checked, e.target);
-  if (!minor) $('bdCal').onchange = e => save('bday_cal', e.target.checked, e.target);
+  $('bdCal').onchange = e => save('bday_cal', e.target.checked, e.target);
   const pick = async upd => { const was = {}; Object.keys(upd).forEach(k => was[k] = profile[k]); Object.assign(profile, upd); renderBdayPanel();
     const { error } = await sb.from('profiles').update(upd).eq('id', user.id);
     if (error) { Object.assign(profile, was); renderBdayPanel(); return toast(/bday_/.test(error.message) ? 'Birthdays switch on soon.' : friendly(error)); }
@@ -1207,7 +1209,7 @@ function renderBdayPanel() {
   el.querySelectorAll('[data-bsc]').forEach(b => b.onclick = () => pick({ bday_scene: b.dataset.bsc }));
   el.querySelectorAll('[data-bmd]').forEach(b => b.onclick = () => pick({ bday_mood: profile.bday_mood === b.dataset.bmd ? null : b.dataset.bmd }));
   $('bdPrev').onclick = () => checkBirthday(true);
-  if (!minor && profile.bday_cal !== false) loadTwins().then(t => { const box = $('meTwins'); if (!box || !t.length) return;
+  if (profile.bday_cal !== false) loadTwins().then(t => { const box = $('meTwins'); if (!box || !t.length) return;
     const rows = t.map(r => ({ ...r, bday: bdayIn(profile.dob, +ttToday().slice(0, 4)) })); box.innerHTML = twinsBlock(rows.slice(0, 5), 'in-me'); wireBdRows(box, rows, () => renderBdayPanel()); });
 }
 /* Crew: birthdays of people you follow, today and this week */
