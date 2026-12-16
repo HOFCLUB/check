@@ -306,6 +306,9 @@ function renderCal(animate) {
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
+  calInfo = info;
+  box.querySelectorAll('.cal-c[data-ev], .cal-row[data-ev]').forEach(b => { const e = calEvents.find(x => x.id === b.dataset.ev); if (e) b.onclick = () => openDayCard(e.date, b.classList.contains('cal-c') ? b : null); });
+  decorateCalBdays(box, calY, calM);
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
@@ -902,23 +905,437 @@ function handleGo(q) {
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
 }
+/* ---------- Birthdays (16 Dec, v2): on the calendar by default (opt out), a birthday moment, a yearly badge,
+   a story card, tap-to-send wishes, a Staff list, and "Set up your account".
+   Preview: team only until the founder approves (flip BDAY_LIVE). No credits, packs or discounts. ---------- */
+const BDAY_LIVE = false;
+const bdayOK = () => BDAY_LIVE || onTeam;
+const BD_ROSE = '#FFCF5C'; // birthday gold: birthdays have one fixed colour on the calendar; mango stays for Escapaid events
+const bdayCol = () => BD_ROSE;
+let calInfo = null;
+const BD_DECO = {
+  cake: ['Cake', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3.6" width="2" height="5" rx=".8" fill="currentColor"/><path d="M12 .6c1.3 1.5 1.3 2.8 0 3.4-1.3-.6-1.3-1.9 0-3.4z" fill="#F4FFAE"/><rect x="5.5" y="9" width="13" height="5.4" rx="1.6" fill="currentColor"/><rect x="3" y="14" width="18" height="7.4" rx="1.8" fill="currentColor"/><path d="M3 16.2c1.5 0 1.5 1.4 3 1.4s1.5-1.4 3-1.4 1.5 1.4 3 1.4 1.5-1.4 3-1.4 1.5 1.4 3 1.4 1.5-1.4 3-1.4" stroke="#262C02" stroke-opacity=".45" stroke-width="1.4" fill="none"/><path d="M5.5 11.2c1.1 0 1.1 1.1 2.2 1.1s1.1-1.1 2.2-1.1 1.1 1.1 2.1 1.1 1.1-1.1 2.2-1.1 1.1 1.1 2.2 1.1 1.1-1.1 2.1-1.1" stroke="#262C02" stroke-opacity=".45" stroke-width="1.2" fill="none"/></svg>'],
+  gift: ['Gift', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.4C10.2 3.2 6.2 3.4 6.6 6c.3 1.6 3 1.6 5.4 1.4zm0 0c1.8-4.2 5.8-4 5.4-1.4-.3 1.6-3 1.6-5.4 1.4z" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="7.6" width="18" height="4.6" rx="1.2" fill="currentColor"/><rect x="4.4" y="12.2" width="15.2" height="9.2" rx="1.4" fill="currentColor"/><rect x="10.8" y="7.6" width="2.4" height="13.8" fill="#262C02" fill-opacity=".45"/></svg>'],
+  balloon: ['Balloon', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6c3.9 0 6.4 3 6.4 6.6 0 4.2-3.3 7.6-6.4 8.2-3.1-.6-6.4-4-6.4-8.2 0-3.6 2.5-6.6 6.4-6.6z" fill="currentColor"/><path d="M10.6 16.2h2.8L12 18z" fill="currentColor"/><path d="M12 18c-1.6 1.6 1.4 2.4-.3 4.4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M8.8 5.6c.6-1 1.5-1.6 2.6-1.8" stroke="#F4FFAE" stroke-opacity=".8" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>'],
+  cupcake: ['Cupcake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c1.2 1.4 1.2 2.6 0 3.2-1.2-.6-1.2-1.8 0-3.2z" fill="#F4FFAE"/><path d="M5 12.2c0-3.6 3-6 7-6s7 2.4 7 6z" fill="currentColor"/><path d="M5.6 13h12.8l-1.8 8.4H7.4z" fill="currentColor" fill-opacity=".75"/><path d="M9.4 13.4l.6 7.6M14.6 13.4l-.6 7.6M12 13.4v7.6" stroke="#262C02" stroke-opacity=".4" stroke-width="1.1"/></svg>'],
+  candle: ['Candle', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6c2.2 2.6 2.2 5 0 6.2-2.2-1.2-2.2-3.6 0-6.2z" fill="currentColor"/><path d="M12 4.4c.9 1.1.9 2.2 0 2.7-.9-.5-.9-1.6 0-2.7z" fill="#F4FFAE"/><rect x="9" y="9" width="6" height="12.6" rx="1.4" fill="currentColor"/><path d="M9 12.4l6-2.2M9 16.4l6-2.2M9 20.4l6-2.2" stroke="#262C02" stroke-opacity=".4" stroke-width="1.2"/></svg>'],
+  crown: ['Crown', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.4l4.6 4L12 5.2l4.4 7.2L21 8.4l-1.8 10H4.8z" fill="currentColor"/><rect x="4.8" y="18.6" width="14.4" height="2.6" rx="1" fill="currentColor"/><circle cx="12" cy="4.4" r="1.4" fill="#F4FFAE"/><circle cx="3" cy="7.6" r="1.2" fill="currentColor"/><circle cx="21" cy="7.6" r="1.2" fill="currentColor"/><circle cx="12" cy="14.6" r="1.4" fill="#262C02" fill-opacity=".45"/></svg>'],
+  confetti: ['Confetti', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="2.2" rx=".6" transform="rotate(-25 5 5)" fill="currentColor"/><rect x="15" y="3" width="4" height="2.2" rx=".6" transform="rotate(30 17 4)" fill="currentColor"/><rect x="9.6" y="10" width="4" height="2.2" rx=".6" transform="rotate(60 11.6 11)" fill="currentColor"/><rect x="4" y="15.6" width="4" height="2.2" rx=".6" transform="rotate(15 6 16.7)" fill="currentColor"/><rect x="16" y="15" width="4" height="2.2" rx=".6" transform="rotate(-40 18 16)" fill="currentColor"/><circle cx="12" cy="4" r="1.3" fill="#F4FFAE"/><circle cx="20" cy="10" r="1.2" fill="#F4FFAE"/><circle cx="3.6" cy="11" r="1.1" fill="currentColor"/><circle cx="11.6" cy="20" r="1.3" fill="currentColor"/></svg>'],
+  sparkle: ['Sparkle', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.4l1.9 6.1 6.1 1.9-6.1 1.9L10 18.4l-1.9-6.1L2 10.4l6.1-1.9z" fill="currentColor"/><path d="M18.4 13.6l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/><circle cx="18.6" cy="4.6" r="1.4" fill="currentColor"/></svg>']
+};
+const bdDeco = k => (BD_DECO[k] || BD_DECO.cake)[1], bdK = k => BD_DECO[k] ? k : 'cake';
+const TWIN_LINES = ['Same day, same cake. Go say hi.', 'Born on the same day. Coincidence? We think not.', 'Cosmic. You two share a birthday.', 'Your birthday twin is out here roaming. Follow them?', 'Double the cake, double the energy.'];
+let bdTwins = null;
+async function loadTwins() { if (bdTwins) return bdTwins; const { data, error } = await sb.rpc('birthday_twins'); bdTwins = error ? [] : data || []; return bdTwins; }
+const bdHead = (k, t) => `<div class="bd-dh"><small>${k}</small><h2>${t}</h2></div>`;
+const dayHead = (day, extra) => { const d = new Date(day + 'T12:00:00'); return bdHead(d.toLocaleDateString('en-GB', { weekday: 'long' }) + (extra ? ' · ' + extra : ''), d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })); };
+const WISHES = { bday: 'Happy birthday, Roamer!', trails: "Here's to a year of new adventures.", summit: "Can't wait to move with you this year.", roam: 'Keep roaming. Have the best day.', proud: 'Proud to roam with you.' };
+const ttToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' });
+const ttPlus = n => { const d = new Date(ttToday() + 'T12:00:00'); d.setDate(d.getDate() + n); return d; };
+const leap = y => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+function bdayIn(dob, y) { const [, m, d] = dob.split('-').map(Number); return m === 2 && d === 29 && !leap(y) ? `${y}-02-28` : `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+const isBdayToday = dob => !!dob && bdayIn(dob, +ttToday().slice(0, 4)) === ttToday();
+const firstName = () => esc(String(profile.display_name || 'Roamer').trim().split(/\s+/)[0]);
+const bdIni = t => esc(String(t || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase());
+const bdAv = (url, name) => url ? `<img src="${esc(url)}" alt="" loading="lazy">` : bdIni(name);
+function bdayBadge(y) { const k = 'bday_' + y; if (!BADGES[k]) BADGES[k] = { name: 'Birthday ' + y, how: 'Roamed into ' + y, line: 'Another year in motion. This one is yours.' }; return k; }
+/* The birthday badge: a starburst seal with ribbons and a lit cake, unlike every other badge */
+function bdaySVG(k, cls) {
+  const yr = k.slice(5), pts = []; for (let i = 0; i < 48; i++) { const a = Math.PI * i / 24 - Math.PI / 2, r = i % 2 ? 44 : 50; pts.push((60 + r * Math.cos(a)).toFixed(1) + ' ' + (56 + r * Math.sin(a)).toFixed(1)); }
+  return `<svg class="bdg bdg-bday ${cls}" viewBox="0 0 120 124" aria-hidden="true"><defs>
+    <linearGradient id="bdG${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".45" stop-color="#FFB547"/><stop offset="1" stop-color="#FF9900"/></linearGradient>
+    <radialGradient id="bdC${k}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#55631a"/><stop offset="1" stop-color="#171b02"/></radialGradient></defs>
+    <path d="M44 84 33 121l12-6 9 9 7-34z" fill="#C8442B"/><path d="M76 84l11 37-12-6-9 9-7-34z" fill="#FF9900"/>
+    <path d="M${pts.join('L')}Z" fill="url(#bdG${k})"/><circle cx="60" cy="56" r="38" fill="url(#bdC${k})"/>
+    <circle cx="60" cy="56" r="38" fill="none" stroke="#FFE7A3" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="1 4"/>
+    <g fill="#F4FFAE"><circle cx="34" cy="40" r="1.6"/><circle cx="86" cy="36" r="1.3"/><circle cx="88" cy="58" r="1.6"/><circle cx="31" cy="62" r="1.2"/></g>
+    <g fill="#FF9900"><rect x="38" y="30" width="4" height="2" transform="rotate(30 40 31)"/><rect x="78" y="46" width="4" height="2" transform="rotate(-25 80 47)"/></g>
+    <rect x="39" y="61" width="42" height="14" rx="3" fill="#F4FFAE"/><rect x="45" y="50" width="30" height="12" rx="3" fill="#FFE7A3"/>
+    <path d="M45 54c3 0 3 4 6 4s3-4 6-4 3 4 6 4 3-4 6-4 3 4 6 4v-4H45z" fill="#FF9900"/><path d="M39 65c3.5 0 3.5 3.5 7 3.5s3.5-3.5 7-3.5 3.5 3.5 7 3.5 3.5-3.5 7-3.5 3.5 3.5 7 3.5 3.5-3.5 7-3.5v-3H39z" fill="#C8442B" opacity=".85"/>
+    <g fill="#F4FFAE"><rect x="51" y="40" width="3" height="10" rx="1"/><rect x="58.5" y="38" width="3" height="12" rx="1"/><rect x="66" y="40" width="3" height="10" rx="1"/></g>
+    <g class="bd-fl"><path d="M52.5 33c2 2.5 2 5-.1 6.3-2-1.3-2-3.8.1-6.3z" fill="#FF9900"/><path d="M60 30.5c2 2.5 2 5-.1 6.3-2-1.3-2-3.8.1-6.3z" fill="#FFB547"/><path d="M67.5 33c2 2.5 2 5-.1 6.3-2-1.3-2-3.8.1-6.3z" fill="#FF9900"/></g>
+    <path d="M30 80h60l-5 9 5 9H30l5-9z" fill="#FF9900"/><text x="60" y="92.6" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="10" letter-spacing="2.4" fill="#262C02">${esc(yr)}</text></svg>`;
+}
+function yearInMotion() {
+  const since = new Date(); since.setFullYear(since.getFullYear() - 1); const s = since.toISOString();
+  const st = stamps.filter(x => (x.created_at || '') >= s);
+  return { hikes: st.length, places: new Set(st.map(x => (x.events.name || '').split('·').pop().trim())).size,
+    cards: (window.__inst || []).filter(i => (i.created_at || '') >= s).length, badges: myBadges.length };
+}
+async function checkBirthday(force) {
+  if (!profile || !bdayOK()) return;
+  if (!force && (profile.bday_on === false || !isBdayToday(profile.dob))) return;
+  const seen = 'bday_seen_' + user.id + '_' + ttToday();
+  if (!force && ls.get(seen, 0)) return;
+  if (!force && document.querySelector('#tour, .full, .bdg-cel')) return setTimeout(() => checkBirthday(), 4000);
+  const { data, error } = await sb.rpc('my_birthday');
+  if (error && !force) return;
+  const d = error ? { wishes: [], year: +ttToday().slice(0, 4) } : data;
+  if (!force && !d.is_today) return;
+  if (!force) ls.set(seen, 1);
+  openBirthday(d, force && !d.is_today);
+}
+function openBirthday(d, preview) {
+  const k = bdayBadge(d.year || +ttToday().slice(0, 4)), y = yearInMotion(), w = d.wishes || [];
+  const conf = RM ? '' : Array.from({ length: 30 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.35}s;--r:${(i * 53) % 360}deg;--c:${['#FF9900', '#F4FFAE', '#7FD1C7', '#FFB547', '#FF7A59'][i % 5]}"></i>`).join('');
+  const tile = (n, l) => `<div class="bd-t"><b>${n}</b><small>${l}</small></div>`;
+  const o = openFull(`<div class="bd">${conf ? `<div class="bd-conf" aria-hidden="true">${conf}</div>` : ''}
+    <small class="bd-k">${preview ? 'Preview · ' : ''}It's your day</small>
+    <h2 class="bd-h">Happy birthday,<span>${firstName()}</span></h2>
+    <p class="bd-l">Whoever remembered today, we did. Escapaid is glad you're here. Here's to another year in motion.</p>
+    <div class="bd-bdg">${bdaySVG(k, 'big')}<small>${preview ? 'Your birthday badge lands on the day' : 'Birthday badge unlocked'}</small></div>
+    <h3 class="bd-s">Your year in motion</h3>
+    ${y.hikes ? `<div class="bd-g">${tile(y.hikes, y.hikes === 1 ? 'hike' : 'hikes')}${tile(y.places, y.places === 1 ? 'place' : 'places')}${tile(y.cards, 'Wild Cards')}${tile(y.badges, y.badges === 1 ? 'badge' : 'badges')}</div>`
+      : '<p class="bd-l">Your first move is waiting. Make this your most active year yet.</p>'}
+    <h3 class="bd-s">Birthday wishes</h3>
+    ${w.length ? `<ul class="bd-w">${w.map(x => `<li style="--bd:${bdayCol(x.style)}"><span class="lb-a bd-ring">${bdAv(x.avatar_url, x.name)}</span><span><b>${esc(x.name)}</b><small>${esc(WISHES[x.wish] || '')}</small></span></li>`).join('')}</ul>`
+      : `<p class="bd-l">${profile.bday_cal === false ? 'Your birthday is hidden from the calendar, so Roamers can\'t wish you. Turn it on in Me, under Birthday.' : 'Wishes from Roamers land here through the day.'}</p>`}
+    <div id="bdTw"></div>
+    <div class="bd-cta"><button class="btn go" id="bdShare">Share my birthday card</button><button class="btn bd-ghost" id="bdCal">Celebrate in motion</button></div></div>`, 'bday');
+  o.querySelector('#bdShare').onclick = () => shareBdayCard(y, d.year);
+  loadTwins().then(t => { const box = o.querySelector('#bdTw'); if (!box || !t.length) return; const rows = t.slice(0, 6).map(r => ({ ...r, bday: ttToday() }));
+    box.innerHTML = twinsBlock(rows, 'in-moment'); wireBdRows(box, rows, () => { $('sheet').hidden = true; box.innerHTML = twinsBlock(rows, 'in-moment'); wireBdRows(box, rows); }); });
+  o.querySelector('#bdCal').onclick = () => { o.querySelector('.full-x').click(); setView('cal'); setTimeout(() => openBdaySheet(), 350); };
+  const x = o.querySelector('.full-x'), close = x.onclick; x.onclick = () => { close(); if (!preview) loadBadges(); };
+}
+async function shareBdayCard(y, yr) {
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all([document.fonts.load('200px Anton'), document.fonts.load('600 40px Osw')]); } catch (e) {}
+  const bg = g.createRadialGradient(W / 2, 760, 80, W / 2, 900, 1300); bg.addColorStop(0, '#4D5A12'); bg.addColorStop(1, '#141802'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(244,255,174,.12)'; g.lineWidth = 6; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(W + 60, -60, 260 + i * 70, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(-60, H + 60, 260 + i * 70, 0, Math.PI * 2); g.stroke(); }
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { g.fillStyle = ['#FF9900', '#F4FFAE', '#7FD1C7', '#FFB547', '#FF7A59'][i % 5]; g.globalAlpha = .55 + rnd() * .45; g.save(); g.translate(rnd() * W, 60 + rnd() * 560); g.rotate(rnd() * 6.3); g.fillRect(-10, -4, 20, 8); g.restore(); } g.globalAlpha = 1;
+  g.textAlign = 'center'; g.fillStyle = '#A9B27A'; g.font = '600 40px Osw, sans-serif'; g.fillText('ESCAPAID · ' + yr, W / 2, 720);
+  g.fillStyle = '#F4FFAE'; g.font = '210px Anton, Impact, sans-serif'; g.fillText('HAPPY', W / 2, 950); g.fillText('BIRTHDAY', W / 2, 1160);
+  const nm = String(profile.display_name || '').trim().split(/\s+/)[0].toUpperCase(); let fs = 150; g.font = `${fs}px Anton, Impact, sans-serif`; while (g.measureText(nm).width > W - 160 && fs > 60) g.font = `${fs -= 8}px Anton, Impact, sans-serif`;
+  g.fillStyle = bdayCol(profile.bday_style); g.fillText(nm, W / 2, 1340);
+  g.fillStyle = '#F4FFAE'; g.font = '600 46px Osw, sans-serif'; g.fillText('ANOTHER YEAR IN MOTION', W / 2, 1450);
+  if (y.hikes) { const cols = [[y.hikes, y.hikes === 1 ? 'HIKE' : 'HIKES'], [y.places, y.places === 1 ? 'PLACE' : 'PLACES'], [y.cards, 'WILD CARDS']];
+    cols.forEach(([n, l], i) => { const x = W / 2 + (i - 1) * 300; g.fillStyle = '#FF9900'; g.font = '110px Anton, Impact, sans-serif'; g.fillText(String(n), x, 1610); g.fillStyle = '#A9B27A'; g.font = '600 34px Osw, sans-serif'; g.fillText(l, x, 1660); }); }
+  g.fillStyle = '#A9B27A'; g.font = '600 38px Osw, sans-serif'; g.fillText('@' + String(profile.handle || '').toUpperCase() + ' · ESCAPAID.APP', W / 2, 1820);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([blob], 'escapaid-birthday.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: 'Another year in motion. escapaid.app' }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved');
+}
+/* Calendar: every shared birthday on the calendar. Days with several birthdays cycle through their tiles; yours glows and says You. */
+let calBd = {}, calBdTimer = null;
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+async function decorateCalBdays(box, y, m) {
+  clearInterval(calBdTimer); if (!bdayOK() || !profile) return;
+  const key = y + '-' + m;
+  if (!calBd[key]) { const { data, error } = await sb.rpc('calendar_birthdays', { p_from: isoD(new Date(y, m, 1)), p_to: isoD(new Date(y, m + 1, 0)) });
+    if (error) { const own = profile.dob && profile.bday_on !== false ? bdayIn(profile.dob, y) : ''; // before patch 18 runs: just your own
+      calBd[key] = own && +own.slice(5, 7) === m + 1 ? [{ id: user.id, display_name: profile.display_name, handle: profile.handle, avatar_url: profile.avatar_url, bday: own, style: profile.bday_style, is_me: true }] : []; }
+    else calBd[key] = data || []; }
+  if (!box.isConnected || calY !== y || calM !== m) return;
+  const rows = calBd[key], byDay = {}; rows.forEach(r => (byDay[r.bday] = byDay[r.bday] || []).push(r));
+  const cells = box.querySelectorAll('.cal-c:not(.pad)'), multi = [];
+  Object.entries(byDay).forEach(([day, list]) => {
+    const cell = cells[+day.slice(8) - 1]; if (!cell) return;
+    const me = list.some(r => r.is_me), cols = list.map(r => bdayCol(r.style)), decos = list.map(r => r.deco);
+    cell.classList.add('bdc'); if (me) cell.classList.add('mine'); cell.style.setProperty('--bd', cols[0]);
+    cell.insertAdjacentHTML('beforeend', `<b class="bd-deco k-${bdK(decos[0])}">${bdDeco(decos[0])}</b>${me ? '<s class="bd-sp a"></s><s class="bd-sp b"></s>' : ''}${list.length > 1 ? `<u class="bd-ct">${list.length}</u>` : ''}`);
+    cell.setAttribute('aria-label', cell.getAttribute('aria-label') + (me ? ', your birthday' : '') + `, ${list.length} birthday${list.length > 1 ? 's' : ''}`);
+    cell.removeAttribute('tabindex'); cell.onclick = () => openDayCard(day, cell);
+    if (cols.length > 1) multi.push({ el: cell, cols, decos, i: 0 });
+  });
+  if (multi.length && !RM) calBdTimer = setInterval(() => { if (!box.isConnected) return clearInterval(calBdTimer);
+    multi.forEach(c => { c.i = (c.i + 1) % c.cols.length; c.el.style.setProperty('--bd', c.cols[c.i]); const dk = c.el.querySelector('.bd-deco'); dk.innerHTML = bdDeco(c.decos[c.i]); dk.className = 'bd-deco k-' + bdK(c.decos[c.i]); c.el.classList.remove('sw'); void c.el.offsetWidth; c.el.classList.add('sw'); setTimeout(() => c.el.classList.remove('sw'), 600); }); }, 2600);
+  const list = box.querySelector('.cal-list'); if (!list) return;
+  const mine = rows.find(r => r.is_me), others = rows.filter(r => !r.is_me);
+  if (mine || others.length) { const none = list.querySelector('.cal-none'); if (none) none.remove(); }
+  if (mine) { const dt = new Date(mine.bday + 'T12:00:00'), r = document.createElement('button'); r.className = 'cal-row bd-row'; r.style.setProperty('--bd', bdayCol(mine.style));
+    r.innerHTML = `<span class="cal-db"><small>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()]}</small><b>${mine.bday.slice(8)}</b></span><span class="cal-rx"><b>Your birthday</b><small>Celebrate in motion</small></span><span class="cal-chip">${bdDeco(mine.deco)}</span>`;
+    r.onclick = () => openDayCard(mine.bday, null); const after = [...list.querySelectorAll('.cal-row')].find(x => { const b = x.querySelector('.cal-db b'); return b && +b.textContent > +mine.bday.slice(8); }); list.insertBefore(r, after || null); }
+  if (others.length) { const r = document.createElement('button'); r.className = 'cal-row bd-row bd-all';
+    r.innerHTML = `<span class="cal-db bd-stack">${others.slice(0, 3).map(o => `<i style="--bd:${bdayCol(o.style)}">${bdAv(o.avatar_url, o.display_name)}</i>`).join('')}</span><span class="cal-rx"><b>Roamer birthdays</b><small>${others.length} this month · tap to see who</small></span><span class="cal-chip">${BD_DECO.gift[1]}</span>`;
+    r.onclick = openMonthBdays; list.appendChild(r); }
+}
+function bdRow(r) {
+  const today = r.bday === ttToday(), act = r.is_me ? '<button class="btn sm go" data-me="1">Celebrate</button>'
+    : r.twin && !r.following ? `<button class="btn sm go" data-fol="${r.id}">Follow</button>`
+    : today ? `<button class="btn sm ${r.wished ? '' : 'go'}" data-wish="${r.id}" ${r.wished ? 'disabled' : ''}>${r.wished ? 'Wished ✓' : 'Send a wish'}</button>`
+    : r.following ? '<span class="bd-tag">Following</span>' : `<button class="btn sm" data-fol="${r.id}">Follow</button>`;
+  return `<li style="--bd:${bdayCol(r.style)}" class="${r.is_me ? 'me' : ''}"><span class="lb-a bd-ring tap" data-h="${esc(r.handle)}">${bdAv(r.avatar_url, r.display_name)}<b class="bd-mini">${bdDeco(r.deco)}</b></span>
+    <span class="bd-dn tap" data-h="${esc(r.handle)}"><b>${r.is_me ? 'You' : esc(r.display_name)}</b><small>@${esc(r.handle)}${today && !r.twin ? ' · birthday today' : ''}</small></span>${act}</li>`;
+}
+function wireBdRows(root, rows, again) {
+  root.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { $('sheet').hidden = true; openProfile(x.dataset.h); });
+  root.querySelectorAll('[data-me]').forEach(x => x.onclick = openBdaySheet);
+  root.querySelectorAll('[data-fol]').forEach(b => b.onclick = async () => { b.disabled = true;
+    const { error } = await sb.from('follows').insert({ follower: user.id, followee: b.dataset.fol }); if (error) { b.disabled = false; return toast(friendly(error)); }
+    const { data: fr } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', b.dataset.fol).maybeSingle();
+    const r = rows.find(x => x.id === b.dataset.fol); if (r) r.following = !(fr && fr.accepted === false); b.outerHTML = `<span class="bd-tag">${fr && fr.accepted === false ? 'Requested' : 'Following'}</span>`; setupFollow = true; });
+  root.querySelectorAll('[data-wish]').forEach(b => b.onclick = () => openWishSheet(rows.find(x => x.id === b.dataset.wish), again));
+}
+function twinsBlock(rows, cls) {
+  if (!rows.length) return '';
+  return `<div class="bd-twins ${cls || ''}"><h3 class="bd-tw-h">${rows.length > 1 ? 'Your birthday twins' : 'Your birthday twin'}</h3><p class="bd-tw-l">${TWIN_LINES[Math.floor(Math.random() * TWIN_LINES.length)]}</p><ul class="bd-day">${rows.map(r => bdRow({ ...r, twin: true })).join('')}</ul></div>`;
+}
+function openDaySheet(day) {
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), mine = rows.some(r => r.is_me);
+  const n = rows.length, tag = n > 1 ? n + ' birthdays' : n ? 'Birthday' : '';
+  openSheet(`${dayHead(day, tag)}
+    ${mine ? `<ul class="bd-day">${rows.filter(r => r.is_me).map(bdRow).join('')}</ul>${twinsBlock(rows.filter(r => !r.is_me))}` : n ? `<ul class="bd-day">${rows.map(bdRow).join('')}</ul>` : ''}
+    ${evs.length ? `<h3 class="td-h">On the calendar</h3><ul class="list">${evs.map(e => `<li><button data-evo="${e.id}">${esc((e.name || '').split('·').pop().trim())} <span>Open ›</span></button></li>`).join('')}</ul>` : ''}`);
+  wireBdRows($('sheetBody'), rows, () => openDaySheet(day));
+  $('sheetBody').querySelectorAll('[data-evo]').forEach(b => b.onclick = () => { const r = document.querySelector(`#v-cal .cal-row[data-ev="${b.dataset.evo}"]`); if (r) r.click(); });
+}
+function openMonthBdays() {
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => !r.is_me), days = [...new Set(rows.map(r => r.bday))];
+  openSheet(`${bdHead(esc(EscCal.MONTHS[calM]) + ' · ' + rows.length + ' birthday' + (rows.length > 1 ? 's' : ''), 'Roamer birthdays')}<p class="muted" style="margin:0 0 6px">Follow someone new, and on the day, send a wish.</p>
+    ${days.map(d => `<h3 class="bd-tw-h">${new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${d === ttToday() ? ' · Today' : ''}</h3><ul class="bd-day">${rows.filter(r => r.bday === d).map(bdRow).join('')}</ul>`).join('')}`);
+  wireBdRows($('sheetBody'), rows, openMonthBdays);
+}
+function openWishSheet(r, back) {
+  $('sheet').style.zIndex = document.querySelector('.full-bday, .dc') ? 90 : '';
+  openSheet(`${bdHead('Birthday wish', 'Wish ' + esc(String(r.display_name || '').split(/\s+/)[0]) + ' a happy one')}<p class="muted" style="margin:0 0 12px">Tap one. It lands on their birthday wall.</p>
+    <div class="bd-ch">${Object.entries(WISHES).map(([k, t]) => `<button class="btn" data-w="${k}">${esc(t)}</button>`).join('')}</div>`);
+  $('sheetBody').querySelectorAll('[data-w]').forEach(w => w.onclick = async () => { w.disabled = true;
+    const { error } = await sb.rpc('send_birthday_wish', { p_to: r.id, p_wish: w.dataset.w }); w.disabled = false;
+    if (error) return toast(error.message.replace(/^.*?:\s/, '')); r.wished = true; toast('Wish sent'); if (back) back(); else $('sheet').hidden = true; });
+}
+function openBdaySheet() {
+  if (!profile.dob) return;
+  const yr = bdayIn(profile.dob, calY) < ttToday() ? calY + 1 : calY, day = bdayIn(profile.dob, yr), b = new Date(day + 'T12:00:00');
+  const lo = new Date(b); lo.setDate(lo.getDate() - 3); const hi = new Date(b); hi.setDate(hi.getDate() + 14);
+  const near = calEvents.filter(e => e.date >= isoD(lo) && e.date <= isoD(hi) && e.date >= ttToday());
+  const nice = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  openSheet(`${bdHead('Your birthday · ' + b.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), 'Celebrate in motion')}
+    <p class="muted" style="margin:0 0 12px">Spend it outside with your Crew.</p>
+    ${near.length ? `<ul class="list">${near.map(e => `<li><button data-bk="${e.id}">${esc((e.name || '').split('·').pop().trim())} · ${nice(e.date)} <span>Book ›</span></button></li>`).join('')}</ul>`
+      : '<p class="hint">Nothing on the calendar around your birthday yet. New dates land often, so check back.</p>'}
+    <button class="btn go" id="bdInv" style="width:100%;margin-top:12px">Invite my Crew</button>
+    ${onTeam ? '<button class="btn" id="bdPv" style="width:100%;margin-top:8px">Preview my birthday moment</button>' : ''}`);
+  $('sheetBody').querySelectorAll('[data-bk]').forEach(x => x.onclick = () => { $('sheet').hidden = true; openBooking(x.dataset.bk); });
+  if ($('bdPv')) $('bdPv').onclick = () => { $('sheet').hidden = true; checkBirthday(true); };
+  $('bdInv').onclick = async () => { const e = near[0], t = e ? `My birthday's coming up. Celebrate in motion with me: ${(e.name || '').split('·').pop().trim()} on ${nice(e.date)}. Book on Escapaid.` : `My birthday's coming up. Come roam with me on Escapaid, find me as @${profile.handle}.`;
+    const dd = { title: 'Escapaid', text: t, url: e ? `https://escapaid.app/?go=book&ev=${e.id}` : 'https://escapaid.app' };
+    try { if (navigator.share) return await navigator.share(dd); } catch (x) { if (x.name === 'AbortError') return; } copyTxt(dd.text + ' ' + dd.url); };
+}
+/* ---------- Day card: tap any calendar day with something on it. Birthdays and events expand into swipeable cards. ---------- */
+const BD_SCENES = { peaks: 'Peaks', waves: 'Waves', confetti: 'Confetti', stars: 'Night sky', sunrise: 'Sunrise' };
+const BD_MOODS = { trail: 'Out moving, somewhere new', beach: 'Beach day, no question', cake: 'Cake first, trails later', quiet: 'Keeping it low-key', crew: 'Out with my Crew', new: 'Trying something new this year' };
+const bdScene = k => BD_SCENES[k] ? k : 'peaks';
+function sceneHTML(k) {
+  k = bdScene(k);
+  if (k === 'peaks') return `<i class="sc-sun"></i><svg class="sc-m1" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="M0 160 70 70l40 38 60-78 80 90 50-50 100 90z"/></svg><svg class="sc-m2" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 120 90 40l60 50 70-60 90 70 90-40v60z"/></svg>`;
+  if (k === 'waves') return [0, 1, 2].map(i => `<svg class="sc-w w${i}" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0 30c100-30 100 30 200 0s100 30 200 0 100 30 200 0 100 30 200 0v30H0z"/></svg>`).join('');
+  if (k === 'confetti') return Array.from({ length: 26 }, (_, i) => `<i class="sc-c" style="--x:${(i * 41) % 100}%;--d:${(i % 9) * 0.5}s;--t:${3.4 + (i % 5) * 0.5}s;--r:${(i * 67) % 360}deg;--c:${['#FFCF5C', '#F4FFAE', '#FF9900', '#A9B27A'][i % 4]}"></i>`).join('');
+  if (k === 'stars') return Array.from({ length: 34 }, (_, i) => `<i class="sc-s" style="--x:${(i * 53) % 100}%;--y:${(i * 37) % 62}%;--d:${(i % 7) * 0.4}s;--z:${1 + (i % 3)}px"></i>`).join('') + '<i class="sc-moon"></i>';
+  return '<i class="sc-rays"></i><i class="sc-orb"></i>';
+}
+let dcOpen = null;
+function openDayCard(day, from) {
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day);
+  if (!rows.length && !evs.length) return;
+  const myMD = profile.dob ? profile.dob.slice(5) : '', when = new Date(day + 'T12:00:00'), today = day === ttToday();
+  const nice = when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const bdCard = r => { const twin = !r.is_me && myMD && bdayIn('2000-' + myMD, +day.slice(0, 4)) === day && profile.bday_cal !== false;
+    const act = r.is_me ? `<button class="btn go" data-dc="celebrate">Celebrate in motion</button><button class="btn dc-ghost" data-dc="tile">Personalise my tile</button>`
+      : `${today ? `<button class="btn go" data-dc="wish" data-id="${r.id}" ${r.wished ? 'disabled' : ''}>${r.wished ? 'Wished ✓' : 'Send a wish'}</button>` : ''}${!r.following ? `<button class="btn ${today ? 'dc-ghost' : 'go'}" data-dc="follow" data-id="${r.id}">${twin ? 'Follow your twin' : 'Follow'}</button>` : ''}<button class="btn dc-ghost" data-dc="profile" data-h="${esc(r.handle)}">View profile</button>`;
+    return `<article class="dc-card dc-bd${r.is_me ? ' me' : ''}"><div class="dc-scene sc-${bdScene(r.scene)}" aria-hidden="true">${sceneHTML(r.scene)}</div>
+      <div class="dc-top"><span class="dc-chip">${r.is_me ? "It's you" : twin ? 'Birthday twin' : 'Birthday'}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
+      <div class="dc-hero"><span class="dc-av">${bdAv(r.avatar_url, r.display_name)}</span><b class="dc-deco bd-deco k-${bdK(r.deco)}">${bdDeco(r.deco)}</b></div>
+      <h3 class="dc-name">${esc(r.display_name)}</h3><p class="dc-h">@${esc(r.handle)}</p>
+      ${BD_MOODS[r.mood] ? `<p class="dc-mood">“${esc(BD_MOODS[r.mood])}”</p>` : ''}
+      <div class="dc-tags">${r.follows_me ? '<span>Follows you</span>' : ''}${r.following && !r.is_me ? '<span>Following</span>' : ''}${twin ? '<span>Same day as you</span>' : ''}</div>
+      <div class="dc-act">${act}</div></article>`; };
+  const evCard = e => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
+    return `<article class="dc-card dc-ev"><div class="dc-scene sc-event" aria-hidden="true">${sceneHTML('peaks')}</div>
+      <div class="dc-top"><span class="dc-chip">${done ? 'Roamed ✓' : esc(f.tag)}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
+      <h3 class="dc-name dc-evt">${esc(f.title)}</h3>${f.detail ? `<p class="dc-h">${esc(f.detail)}</p>` : ''}
+      <dl class="dc-kv">${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>
+      <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : ''}</div></article>`; };
+  const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
+  const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard)];
+  const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  if (dcOpen) dcOpen.remove();
+  const o = document.createElement('div'); o.className = 'dc'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }));
+  o.innerHTML = `<div class="dc-bg"></div><div class="dc-in"><div class="dc-hd"><div><small>${when.toLocaleDateString('en-GB', { weekday: 'long' })}${tag ? ' · ' + tag : ''}</small><h2>${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</h2></div><button class="dc-x" aria-label="Close">×</button></div>
+    <div class="dc-track">${cards.join('')}</div>${cards.length > 1 ? `<div class="dc-dots">${cards.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>`;
+  document.body.appendChild(o); document.body.classList.add('noscroll'); dcOpen = o;
+  const tr = o.querySelector('.dc-track'), first = o.querySelector('.dc-card');
+  if (from && !RM) { const a = from.getBoundingClientRect(), b = first.getBoundingClientRect();
+    tr.style.transform = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px,${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${Math.max(.12, a.width / b.width)})`; tr.style.opacity = '0'; }
+  requestAnimationFrame(() => requestAnimationFrame(() => { o.classList.add('open'); tr.style.transform = ''; tr.style.opacity = ''; }));
+  const close = () => { if (!o.isConnected) return; o.classList.remove('open'); o.classList.add('out'); document.body.classList.remove('noscroll'); setTimeout(() => { o.remove(); if (dcOpen === o) dcOpen = null; }, RM ? 0 : 280); };
+  o.querySelector('.dc-x').onclick = close; o.querySelector('.dc-bg').onclick = close;
+  o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); o.querySelector('.dc-x').focus();
+  const dots = o.querySelectorAll('.dc-dots i');
+  if (dots.length) tr.addEventListener('scroll', () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
+  o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
+    if (k === 'book') { close(); return openBooking(b.dataset.id); }
+    if (k === 'celebrate') { close(); return openBdaySheet(); }
+    if (k === 'tile') { close(); setView('me'); return setTimeout(() => { const el = $('meBday'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }
+    if (k === 'profile') { close(); return openProfile(b.dataset.h); }
+    if (k === 'wish') return openWishSheet(r, () => { $('sheet').hidden = true; b.textContent = 'Wished ✓'; b.disabled = true; });
+    if (k === 'follow') { b.disabled = true; const { error } = await sb.from('follows').insert({ follower: user.id, followee: r.id }); if (error) { b.disabled = false; return toast(friendly(error)); }
+      const { data: fr } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', r.id).maybeSingle(); const req = fr && fr.accepted === false;
+      r.following = !req; setupFollow = true; b.textContent = req ? 'Requested' : 'Following ✓'; toast(req ? 'Request sent' : `You follow ${String(r.display_name).split(/\s+/)[0]}`); }
+  });
+}
+/* Me: birthday settings and tile */
+function renderBdayPanel() {
+  const el = $('meBday'); if (!el) return; if (!bdayOK()) { el.hidden = true; return; }
+  const minor = profile.dob && age(profile.dob) < 18, d = profile.dob ? +bdayIn(profile.dob, 2026).slice(8) : 1, deco = bdK(profile.bday_deco), scene = bdScene(profile.bday_scene);
+  const when = profile.dob ? new Date(bdayIn(profile.dob, 2026) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '';
+  el.innerHTML = `<div class="row sp"><b>Your birthday tile</b>${BDAY_LIVE ? '' : '<span class="chip">Team preview</span>'}</div>
+    <p class="hint" style="margin:6px 0 12px">This is what Roamers see when they tap your day on the calendar.</p>
+    <div class="dc-card dc-bd me dc-mini"><div class="dc-scene sc-${scene}" aria-hidden="true">${sceneHTML(scene)}</div>
+      <div class="dc-top"><span class="dc-chip">Birthday</span><span class="dc-date">${esc(when)}</span></div>
+      <div class="dc-hero"><span class="dc-av">${bdAv(profile.avatar_url, profile.display_name)}</span><b class="dc-deco bd-deco k-${deco}">${bdDeco(deco)}</b></div>
+      <h3 class="dc-name">${esc(profile.display_name)}</h3><p class="dc-h">@${esc(profile.handle)}</p>${BD_MOODS[profile.bday_mood] ? `<p class="dc-mood">“${esc(BD_MOODS[profile.bday_mood])}”</p>` : ''}</div>
+    <p class="f" style="margin:18px 0 8px">Decoration</p>
+    <div class="bd-sw" role="radiogroup" aria-label="Decoration">${Object.entries(BD_DECO).map(([k, v]) => `<button role="radio" data-bdc="${k}" aria-checked="${deco === k && !!profile.bday_deco}" aria-label="${v[0]}"><i>${d}</i><b class="bd-deco k-${k}">${v[1]}</b></button>`).join('')}</div>
+    <p class="f" style="margin:18px 0 8px">Card scene</p>
+    <div class="bd-sc" role="radiogroup" aria-label="Card scene">${Object.entries(BD_SCENES).map(([k, v]) => `<button role="radio" data-bsc="${k}" aria-checked="${scene === k && !!profile.bday_scene}"><span class="dc-scene sc-${k}" aria-hidden="true">${sceneHTML(k)}</span><small>${v}</small></button>`).join('')}</div>
+    <p class="f" style="margin:18px 0 8px">Birthday mood</p>
+    <div class="bd-md" role="radiogroup" aria-label="Birthday mood">${Object.entries(BD_MOODS).map(([k, v]) => `<button role="radio" data-bmd="${k}" aria-checked="${profile.bday_mood === k}">${esc(v)}</button>`).join('')}</div>
+    <div id="meTwins"></div>
+    <label class="chk"><input type="checkbox" id="bdCal" ${profile.bday_cal !== false && !minor ? 'checked' : ''} ${minor ? 'disabled' : ''}><span>Show my birthday on the Escapaid calendar. Roamers see the day, never the year, and can send a wish on the day.${minor ? ' Under-18 birthdays stay private. Only you see yours.' : profile.visibility === 'private' ? ' Your profile is private, so only followers you approve see it.' : ''}</span></label>
+    <label class="chk"><input type="checkbox" id="bdOn" ${profile.bday_on !== false ? 'checked' : ''}><span>Celebrate my birthday: a birthday moment, a yearly badge and a card to share, on the day.</span></label>
+    <button class="btn sm" id="bdPrev" style="margin-top:14px">Preview my birthday</button>`;
+  const save = async (k, v, box) => { box.disabled = true; const { error } = await sb.from('profiles').update({ [k]: v }).eq('id', user.id); box.disabled = false;
+    if (error) { box.checked = !v; return toast(/bday_/.test(error.message) ? 'Birthdays switch on soon.' : friendly(error)); } profile[k] = v; calBd = {}; bdTwins = null; toast('Saved'); renderBdayPanel(); };
+  $('bdOn').onchange = e => save('bday_on', e.target.checked, e.target);
+  if (!minor) $('bdCal').onchange = e => save('bday_cal', e.target.checked, e.target);
+  const pick = async upd => { const was = {}; Object.keys(upd).forEach(k => was[k] = profile[k]); Object.assign(profile, upd); renderBdayPanel();
+    const { error } = await sb.from('profiles').update(upd).eq('id', user.id);
+    if (error) { Object.assign(profile, was); renderBdayPanel(); return toast(/bday_/.test(error.message) ? 'Birthdays switch on soon.' : friendly(error)); }
+    calBd = {}; renderSetupCard(); };
+  el.querySelectorAll('[data-bdc]').forEach(b => b.onclick = () => pick({ bday_deco: b.dataset.bdc }));
+  el.querySelectorAll('[data-bsc]').forEach(b => b.onclick = () => pick({ bday_scene: b.dataset.bsc }));
+  el.querySelectorAll('[data-bmd]').forEach(b => b.onclick = () => pick({ bday_mood: profile.bday_mood === b.dataset.bmd ? null : b.dataset.bmd }));
+  $('bdPrev').onclick = () => checkBirthday(true);
+  if (!minor && profile.bday_cal !== false) loadTwins().then(t => { const box = $('meTwins'); if (!box || !t.length) return;
+    const rows = t.map(r => ({ ...r, bday: bdayIn(profile.dob, +ttToday().slice(0, 4)) })); box.innerHTML = twinsBlock(rows.slice(0, 5), 'in-me'); wireBdRows(box, rows, () => renderBdayPanel()); });
+}
+/* Crew: birthdays of people you follow, today and this week */
+async function loadCrewBdays() {
+  const el = $('crewBday'); if (!el || !bdayOK()) return;
+  const { data, error } = await sb.rpc('crew_birthdays'); if (error || !(data || []).length) { el.innerHTML = ''; return; }
+  const rows = data.map(r => ({ ...r, bday: isoD(ttPlus(r.days)), following: true }));
+  const draw = () => { el.innerHTML = `<p class="crew-sub">Birthdays in your Crew</p><ul class="bd-day">${rows.map(bdRow).join('')}</ul>`; wireBdRows(el, rows, () => { $('sheet').hidden = true; draw(); }); };
+  draw();
+}
+/* Staff: birthdays this week (founder and admins) */
+async function renderStaffBdays(el) {
+  if (!el) return; const { data, error } = await sb.rpc('staff_birthdays_week');
+  if (error) { el.innerHTML = `<p class="hint">${/staff_birthdays_week/.test(error.message) ? 'Switches on with patch 18.' : esc(friendly(error))}</p>`; return; }
+  el.innerHTML = (data || []).length ? `<ul class="list">${data.map(r => `<li><button data-h="${esc(r.handle)}">${esc(r.display_name)}${r.on_team ? ' · Team' : ''}${r.minor ? ' · Under 18, keep it private' : ''} <span>${r.days === 0 ? 'Today' : ttPlus(r.days).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></button></li>`).join('')}</ul>`
+    : '<p class="hint">No birthdays in the next 7 days.</p>';
+  el.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h));
+}
+/* ---------- Set up your account: photo, bio, birthday tile, then the optional extras ---------- */
+let setupFollow = null;
+async function setupSteps() {
+  const minor = profile.dob && age(profile.dob) < 18, so = profile.socials || {};
+  if (setupFollow === null && !minor) { const { count } = await sb.from('follows').select('followee', { count: 'exact', head: true }).eq('follower', user.id); setupFollow = (count || 0) > 0; }
+  let push = false; try { push = typeof Notification !== 'undefined' && Notification.permission === 'granted' && !!(await mySub()); } catch (e) {}
+  return [
+    { k: 'photo', t: 'Add a profile photo', d: "So your Crew knows it's you.", done: !!profile.avatar_url },
+    { k: 'bio', t: 'Write a short bio', d: 'Who you are and how you like to move.', done: (profile.bio || '').trim().length >= 10 },
+    { k: 'tile', t: 'Personalise your birthday tile', d: 'Pick a decoration, a card scene and your birthday mood.', done: !!BD_DECO[profile.bday_deco] },
+    { k: 'push', t: 'Turn on notifications', d: 'Bookings, packs, hike reminders and birthday wishes.', done: push, opt: true },
+    { k: 'socials', t: 'Add your Instagram or TikTok', d: 'Lets Roamers find you elsewhere.', done: !!(so.instagram || so.tiktok), opt: true },
+    ...(minor ? [] : [{ k: 'follow', t: 'Follow a Roamer', d: 'Start your Crew.', done: !!setupFollow, opt: true }])];
+}
+const setupHTML = s => `<ol class="su-l">${s.map(x => `<li class="${x.done ? 'done' : ''}"><button data-su="${x.k}" ${x.done ? 'disabled' : ''}><i>${x.done ? '✓' : ''}</i><span><b>${x.t}${x.opt ? ' <em>Optional</em>' : ''}</b><small>${x.d}</small></span>${x.done ? '' : '<u>›</u>'}</button></li>`).join('')}</ol>`;
+function goSetup(k) {
+  const f = document.querySelector('.full.full-esc.su-full'); if (f) f.querySelector('.full-x').click();
+  if (k === 'follow') { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
+  setView('me');
+  if (k === 'photo') { const i = $('avIn'); if (i) i.click(); return; }
+  const id = { bio: 'meBio', tile: 'meBday', push: 'mePush', socials: 'meIg' }[k];
+  setTimeout(() => { const el = $(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (/^(meBio|meIg)$/.test(id)) setTimeout(() => el.focus(), 400); }, 250);
+}
+async function renderSetupCard() {
+  const el = $('meSetup'); if (!el) return; if (!bdayOK()) { el.innerHTML = ''; return; }
+  const s = await setupSteps(), need = s.filter(x => !x.opt), done = s.filter(x => x.done).length;
+  if (need.every(x => x.done)) { el.innerHTML = ''; attnSet('setup', false); claimProfileBadge(); return; }
+  if (setupSnoozed()) { el.innerHTML = ''; attnSet('setup', false); return; }
+  el.innerHTML = `<div class="panel su su-card" id="meSetupCard"><div class="row sp"><b>Set up your account</b><span class="muted">${done} of ${s.length}</span></div>
+    <div class="su-bar"><i style="width:${Math.round(done / s.length * 100)}%"></i></div>${setupHTML(s)}${trHint()}<button class="link su-later" id="suCardLater">Remind me later</button></div>`;
+  attnSet('setup', true);
+  $('suCardLater').onclick = () => { snoozeSetup(); toast(`We'll remind you in ${SETUP_SNOOZE_DAYS} days`); };
+  el.querySelectorAll('[data-su]').forEach(b => b.onclick = () => goSetup(b.dataset.su));
+}
+const trHint = () => myBadges.some(b => b.badge === 'profile_complete') ? '' : `<div class="su-rw">${profileCompleteSVG('')}<span><b>Unlock the Fully Kitted badge</b><small>Add your photo, a bio and your birthday tile.</small></span></div>`;
+let pcClaiming = false;
+async function claimProfileBadge() {
+  if (pcClaiming || !bdayOK() || myBadges.some(b => b.badge === 'profile_complete')) return; pcClaiming = true;
+  const { data, error } = await sb.rpc('claim_profile_badge'); pcClaiming = false;
+  if (!error && data) loadBadges();
+}
+/* What's new: shown once per release to everyone already in the app (team only while BDAY_LIVE is false) */
+const WHATS_NEW = { id: 'birthdays-dec-2026', items: [
+  { ic: () => `<b class="wn-ic">${BD_DECO.cake[1]}</b>`, t: 'Birthdays on the calendar', d: 'Roamer birthdays now show in gold, the day only, never the year. Yours glows.' },
+  { ic: () => `<b class="wn-ic">${BD_DECO.gift[1]}</b>`, t: 'Tap any day', d: 'Birthdays and events open into cards. Send a wish on the day, or follow someone new.' },
+  { ic: () => `<b class="wn-ic">${BD_DECO.crown[1]}</b>`, t: 'Make your tile yours', d: 'Pick a decoration, a card scene and your birthday mood in Me.' },
+  { ic: () => `<b class="wn-ic">${BD_DECO.sparkle[1]}</b>`, t: 'Meet your birthday twins', d: 'See who shares your day. Same day, same cake.' },
+  { ic: () => `<span class="wn-bdg">${profileCompleteSVG('')}</span>`, t: 'Get Fully Kitted', d: 'Add your photo, a bio and your birthday tile to earn the Fully Kitted badge.' }] };
+async function checkWhatsNew(n = 0) {
+  if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0)) return;
+  if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
+  ls.set(key, 1);
+  const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">Birthdays are here</h2>
+    <p class="bd-l">Your day, celebrated by your Crew. Here is what's new.</p>
+    <ul class="wn-l">${WHATS_NEW.items.map((x, i) => `<li style="--n:${i}">${x.ic()}<span><b>${x.t}</b><small>${x.d}</small></span></li>`).join('')}</ul>
+    <div class="bd-cta"><button class="btn go" id="wnTile">Personalise my tile</button><button class="btn bd-ghost" id="wnCal">See the calendar</button></div></div>`, 'bday');
+  o.querySelector('#wnTile').onclick = () => { o.querySelector('.full-x').click(); setView('me'); setTimeout(() => { const el = $('meBday'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); };
+  o.querySelector('#wnCal').onclick = () => { o.querySelector('.full-x').click(); setView('cal'); };
+}
+const SETUP_SNOOZE_DAYS = 4;
+const setupSnoozed = () => (ls.get('setup_later_' + user.id, '') || '') > ttToday();
+const snoozeSetup = () => { ls.set('setup_later_' + user.id, isoD(ttPlus(SETUP_SNOOZE_DAYS))); attnSet('setup', false); renderSetupCard(); };
+async function checkSetup(n = 0) {
+  if (!profile || !bdayOK() || setupSnoozed() || ls.get('setup_pop_' + user.id, '') === ttToday()) return;
+  if (document.querySelector('#tour, .full, .bdg-cel, .sheet:not([hidden])')) return n < 8 && setTimeout(() => checkSetup(n + 1), 5000);
+  const s = await setupSteps(); if (s.filter(x => !x.opt).every(x => x.done)) return claimProfileBadge();
+  const done = s.filter(x => x.done).length;
+  const o = openFull(`<div class="full-hd"><small>Welcome, ${firstName()}</small><h2>Set up your account</h2></div>
+    <p class="muted" style="margin:-6px 0 14px">Takes a minute. Complete profiles get found, followed and wished on their birthday.</p>
+    <div class="panel su"><div class="row sp"><b>${done} of ${s.length} done</b></div><div class="su-bar"><i style="width:${Math.round(done / s.length * 100)}%"></i></div>${setupHTML(s)}${trHint()}</div>
+    <button class="btn" id="suLater" style="width:100%;margin-top:6px">Remind me later</button>`, 'esc');
+  o.classList.add('su-full');
+  o.querySelectorAll('[data-su]').forEach(b => b.onclick = () => goSetup(b.dataset.su));
+  o.querySelector('#suLater').onclick = () => { snoozeSetup(); o.querySelector('.full-x').click(); toast(`We'll remind you in ${SETUP_SNOOZE_DAYS} days`); };
+  const x = o.querySelector('.full-x'), close = x.onclick; x.onclick = () => { ls.set('setup_pop_' + user.id, ttToday()); close(); };
+}
 /* ---------- Badges: given by the database only; each one plays its unlock moment once ---------- */
 const BADGES = {
-  new_roamer: { name: 'New Roamer', how: 'Made an Escapaid account', line: 'You made your Escapaid account. Welcome to Escapaid.' }
+  new_roamer: { name: 'New Roamer', how: 'Made an Escapaid account', line: 'You made your Escapaid account. Welcome to Escapaid.' },
+  profile_complete: { name: 'Fully Kitted', how: 'Completed your profile', line: "Photo, bio and birthday tile, all set. You're Fully Kitted." }
 };
+function profileCompleteSVG(cls) {
+  return `<svg class="bdg bdg-tr ${cls}" viewBox="0 0 120 124" aria-hidden="true"><defs>
+    <linearGradient id="trG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4FFAE"/><stop offset=".5" stop-color="#C9D870"/><stop offset="1" stop-color="#7C8A22"/></linearGradient>
+    <radialGradient id="trC" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#4D5A12"/><stop offset="1" stop-color="#141802"/></radialGradient>
+    <linearGradient id="trS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="trK"><polygon points="106.2,77.1 79.1,104.2 40.9,104.2 13.8,77.1 13.8,38.9 40.9,11.8 79.1,11.8 106.2,38.9"/></clipPath></defs>
+    <polygon points="106.2,77.1 79.1,104.2 40.9,104.2 13.8,77.1 13.8,38.9 40.9,11.8 79.1,11.8 106.2,38.9" fill="url(#trG)"/><polygon points="106.2,77.1 79.1,104.2 40.9,104.2 13.8,77.1 13.8,38.9 40.9,11.8 79.1,11.8 106.2,38.9" fill="none" stroke="#262C02" stroke-opacity=".35" stroke-width="1"/>
+    <polygon points="97.0,73.3 75.3,95.0 44.7,95.0 23.0,73.3 23.0,42.7 44.7,21.0 75.3,21.0 97.0,42.7" fill="url(#trC)"/>
+    <g stroke="#262C02" stroke-opacity=".3" stroke-width="1"><line x1="97.0" y1="73.3" x2="106.2" y2="77.1"/><line x1="75.3" y1="95.0" x2="79.1" y2="104.2"/><line x1="44.7" y1="95.0" x2="40.9" y2="104.2"/><line x1="23.0" y1="73.3" x2="13.8" y2="77.1"/><line x1="23.0" y1="42.7" x2="13.8" y2="38.9"/><line x1="44.7" y1="21.0" x2="40.9" y2="11.8"/><line x1="75.3" y1="21.0" x2="79.1" y2="11.8"/><line x1="97.0" y1="42.7" x2="106.2" y2="38.9"/></g><g fill="#F4FFAE"><path d="M38 33l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/><path d="M84 37l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/><path d="M80 69l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></g>
+    <circle cx="60" cy="56" r="21" fill="#FF9900"/><circle cx="60" cy="56" r="21" fill="none" stroke="#F4FFAE" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 3.2"/><path d="M50 56.5l7 7 13.5-14" fill="none" stroke="#262C02" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <g clip-path="url(#trK)"><rect class="tr-shine" x="-40" y="-10" width="26" height="150" fill="url(#trS)" transform="rotate(20 60 60)"/></g>
+    <path d="M8 88h104l-7 10 7 10H8l7-10z" fill="#FF9900"/><path d="M8 88l7 10-7 10" fill="#C8442B" opacity=".5"/><path d="M112 88l-7 10 7 10" fill="#C8442B" opacity=".5"/>
+    <text x="60" y="101.2" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="8.6" letter-spacing="1.3" fill="#262C02">FULLY KITTED</text></svg>`;
+}
 function badgeSVG(k, cls = '') {
+  if (/^bday_\d{4}$/.test(k)) return bdaySVG(k, cls);
+  if (k === 'profile_complete') return profileCompleteSVG(cls);
   return `<svg class="bdg ${cls}" viewBox="0 0 120 120" aria-hidden="true"><defs>
     <linearGradient id="bgR${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset=".5" stop-color="#F4FFAE"/><stop offset="1" stop-color="#FF9900"/></linearGradient>
     <radialGradient id="bgC${k}" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#4D5A12"/><stop offset="1" stop-color="#1B2002"/></radialGradient></defs>
     <circle cx="60" cy="60" r="56" fill="url(#bgR${k})"/><circle cx="60" cy="60" r="47" fill="url(#bgC${k})"/>
     <circle cx="60" cy="60" r="47" fill="none" stroke="#F4FFAE" stroke-opacity=".35" stroke-dasharray="2 5"/>
     <circle cx="78" cy="42" r="8" fill="#FF9900"/><path d="M24 82 48 50l12 15 9-10 27 27z" fill="#F4FFAE"/><path d="M48 50l5 7-5-1.5-4 3.5z" fill="#262C02"/>
-    <path d="M14 84h92l-6 14H20z" fill="#FF9900"/><text x="60" y="94.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="10.5" letter-spacing="1.6" fill="#262C02">${esc(BADGES[k].name.toUpperCase())}</text></svg>`;
+    <path d="M14 84h92l-6 14H20z" fill="#FF9900"/><text x="60" y="94.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="${BADGES[k].name.length > 11 ? 8.6 : 10.5}" letter-spacing="${BADGES[k].name.length > 11 ? 1 : 1.6}" fill="#262C02">${esc(BADGES[k].name.toUpperCase())}</text></svg>`;
 }
 let myBadges = [];
 async function loadBadges() {
   const { data, error } = await sb.from('user_badges').select('badge,earned_at,seen_at').order('earned_at'); if (error) return;
-  myBadges = (data || []).filter(b => BADGES[b.badge]); renderBadgesPanel();
+  (data || []).forEach(b => { const m = /^bday_(\d{4})$/.exec(b.badge); if (m) bdayBadge(m[1]); }); myBadges = (data || []).filter(b => BADGES[b.badge]); renderBadgesPanel();
   const tourDue = !ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1; // first-timers see the app guide first; the badge follows when it closes
   if (!document.querySelector('#tour') && !tourDue) celebrateBadges();
 }
@@ -1029,7 +1446,7 @@ async function renderCrew() {
   const el = $('crew'); if (!el || !profile) return;
   if (profile.dob && age(profile.dob) < 18) { el.innerHTML = '<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div></div><p class="muted" style="margin:6px 0 0">Following other Roamers opens at 18. Your Trail Card, Wild Cards and hikes work as normal.</p>'; return; }
   el.innerHTML = `<div class="crew-hd"><div><small>Your Crew</small><h3>Find Roamers</h3></div><span class="crew-ct" id="crewCt"></span></div>
-    <button class="crew-req" id="crewReq" hidden></button>
+    <button class="crew-req" id="crewReq" hidden></button><div id="crewBday"></div>
     <input type="search" id="crewQ" placeholder="Search by name or @username" autocomplete="off" autocapitalize="off">
     <p class="crew-sub" id="crewSub">Suggested for you</p><ul class="crew-l" id="crewL"><li>${escLoad()}</li></ul>
     <button class="btn crew-inv" id="crewInv">Invite friends to Escapaid</button>`;
@@ -1055,7 +1472,7 @@ async function renderCrew() {
   $('crewInv').onclick = async () => { const d = { title: 'Escapaid', text: `Come roam with me on Escapaid. Find me as @${profile.handle}`, url: 'https://escapaid.app' };
     try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } copyTxt(d.text + ' ' + d.url); };
   $('crewReq').onclick = followRequests;
-  counts(); list('');
+  counts(); list(''); loadCrewBdays();
 }
 function renderSocial() {
   const scene = {
@@ -1215,7 +1632,7 @@ async function checkVolunteer() {
   return (volOK = ok);
 }
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -1223,12 +1640,14 @@ function renderMe() {
   <div class="passcard" style="margin-bottom:16px"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Escapaid Roamer</div></div></div>
     <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
   ${installed() ? '' : installBanner()}
+  <div id="meSetup"></div>
   <div id="meVol"></div>
   <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
   <div id="mePush"></div>
   <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
   <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
   <div class="panel me-badges" id="meBadges"></div>
+  <div class="panel" id="meBday"></div>
   <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
   <div class="panel me-look" id="meLook"></div>
   <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
@@ -1388,8 +1807,8 @@ async function renderStaff() {
   if (['todo', 'people', 'events'].includes(staffSub)) { reg.group = staffSub; if (staffSub === 'todo') attnSet('staff', attn.staff); return renderRegistry(body); }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
-    <div id="stArea"></div><div id="stWho"></div></div><h3 class="td-h">Forms</h3><div id="stForms"></div>`;
-  renderStaffForms($('stForms'));
+    <div id="stArea"></div><div id="stWho"></div></div><h3 class="td-h">Forms</h3><div id="stForms"></div>${lead && bdayOK() ? '<h3 class="td-h">Birthdays this week</h3><div id="stBday"></div>' : ''}`;
+  renderStaffForms($('stForms')); if ($('stBday')) renderStaffBdays($('stBday'));
   $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
   $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
   showWho();
@@ -1764,7 +2183,7 @@ async function boot() {
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
-  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges();
+  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges(); setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
   if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
@@ -1809,7 +2228,8 @@ const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === n
 const ATTN = {
   bk: { tab: 'me', el: '#meBk', cls: 'has-dot' },       // a booking changed since they last looked
   hof: { tab: 'hof' },                                   // a HOF team step is waiting on them
-  staff: { tab: 'staff', el: '#stDot_todo' }         // Registry has things to check
+  staff: { tab: 'staff', el: '#stDot_todo' },        // Registry has things to check
+  setup: { tab: 'me', el: '#meSetupCard', cls: 'has-dot' } // profile setup not finished (snoozed with Later)
 };
 const attn = {};
 function attnSet(k, on) {
