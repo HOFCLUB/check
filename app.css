@@ -1144,3 +1144,8 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .su-later{display:block;margin:12px auto 0;background:none;border:0;color:var(--mute);font:600 14px Inter;text-decoration:underline;cursor:pointer}
 .su-rw{border:1px solid #FFCF5C40}
 .dc-note{margin:0;text-align:center;color:#cfd3a4;font-size:14px}
+.bd-mi{position:relative}.bd-mi input{padding-right:58px}
+.bd-mi span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 12px Inter;color:var(--mute)}
+.bd-md{margin-top:10px}.bd-md button{font-size:13px;padding:7px 11px}
+.st-mood{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 12px;font-size:14px;color:var(--mute)}
+.st-mood .link{flex:none;background:none;border:0;color:var(--err);font:600 13px Inter;text-decoration:underline;cursor:pointer}

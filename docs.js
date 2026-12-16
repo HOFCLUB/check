@@ -9,7 +9,7 @@ window.ESC_DOCS = (() => {
 <table><tr><th>What</th><th>Why</th></tr>
 <tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
 <tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
-<tr><td>Your birthday (the day and month from your date of birth), your birthday tile choices and birthday wishes</td><td>To show your birthday on the Escapaid calendar and let Roamers celebrate you. On unless you turn it off in Me, under Your birthday tile. Your birth year and age are never shown</td></tr>
+<tr><td>Your birthday (the day and month from your date of birth), your birthday tile choices, the birthday mood you write and birthday wishes</td><td>To show your birthday on the Escapaid calendar and let Roamers celebrate you. On unless you turn it off in Me, under Your birthday tile. Your birth year and age are never shown</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>

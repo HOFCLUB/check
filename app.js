@@ -908,8 +908,8 @@ function handleGo(q) {
 /* ---------- Birthdays (16 Dec, v2): on the calendar by default (opt out), a birthday moment, a yearly badge,
    a story card, tap-to-send wishes, a Staff list, and "Set up your account".
    Preview: team only until the founder approves (flip BDAY_LIVE). No credits, packs or discounts. ---------- */
-const BDAY_LIVE = false;
-const bdayOK = () => BDAY_LIVE || onTeam;
+const BDAY_LIVE = true; // switched on for everyone 16 Dec (Njanu)
+const bdayOK = () => onTeam || (BDAY_LIVE && !!profile && 'bday_cal' in profile); // members only once the birthday patch has run
 const BD_ROSE = '#FFCF5C'; // birthday gold: birthdays have one fixed colour on the calendar; mango stays for Escapaid events
 const bdayCol = () => BD_ROSE;
 let calInfo = null;
@@ -1116,7 +1116,8 @@ function openBdaySheet() {
 }
 /* ---------- Day card: tap any calendar day with something on it. Birthdays and events expand into swipeable cards. ---------- */
 const BD_SCENES = { peaks: 'Peaks', waves: 'Waves', confetti: 'Confetti', stars: 'Night sky', sunrise: 'Sunrise' };
-const BD_MOODS = { trail: 'Out moving, somewhere new', beach: 'Beach day, no question', cake: 'Cake first, trails later', quiet: 'Keeping it low-key', crew: 'Out with my Crew', new: 'Trying something new this year' };
+const BD_MOOD_IDEAS = ['Out moving, somewhere new', 'Beach day, no question', 'Cake first, then a long walk', 'Keeping it low-key', 'Out with my Crew', 'Trying something new this year'];
+const moodBad = m => /(https?:\/\/|www\.|\.(com|net|org|tt|io|me|app|ly)\b)/i.test(m) ? 'Links can\'t go in your birthday mood.' : /@[A-Za-z0-9_.]{2,}/.test(m) ? 'Emails and @handles can\'t go in your birthday mood.' : /[0-9]{7,}/.test(m.replace(/[^0-9]/g, '')) ? 'Phone numbers can\'t go in your birthday mood.' : '';
 const bdScene = k => BD_SCENES[k] ? k : 'peaks';
 function sceneHTML(k) {
   k = bdScene(k);
@@ -1139,7 +1140,7 @@ function openDayCard(day, from) {
       <div class="dc-top"><span class="dc-chip">${r.is_me ? "It's you" : twin ? 'Birthday twin' : 'Birthday'}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
       <div class="dc-hero"><span class="dc-av">${bdAv(r.avatar_url, r.display_name)}</span><b class="dc-deco bd-deco k-${bdK(r.deco)}">${bdDeco(r.deco)}</b></div>
       <h3 class="dc-name">${esc(r.display_name)}</h3>${r.handle ? `<p class="dc-h">@${esc(r.handle)}</p>` : ''}
-      ${BD_MOODS[r.mood] ? `<p class="dc-mood">“${esc(BD_MOODS[r.mood])}”</p>` : ''}
+      ${r.mood ? `<p class="dc-mood">“${esc(r.mood)}”</p>` : ''}
       <div class="dc-tags">${r.follows_me ? '<span>Follows you</span>' : ''}${r.following && !r.is_me ? '<span>Following</span>' : ''}${twin ? '<span>Same day as you</span>' : ''}</div>
       <div class="dc-act">${act}</div></article>`; };
   const evCard = e => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
@@ -1186,13 +1187,17 @@ function renderBdayPanel() {
     <div class="dc-card dc-bd me dc-mini"><div class="dc-scene sc-${scene}" aria-hidden="true">${sceneHTML(scene)}</div>
       <div class="dc-top"><span class="dc-chip">Birthday</span><span class="dc-date">${esc(when)}</span></div>
       <div class="dc-hero"><span class="dc-av">${bdAv(profile.avatar_url, profile.display_name)}</span><b class="dc-deco bd-deco k-${deco}">${bdDeco(deco)}</b></div>
-      <h3 class="dc-name">${esc(profile.display_name)}</h3><p class="dc-h">@${esc(profile.handle)}</p>${BD_MOODS[profile.bday_mood] ? `<p class="dc-mood">“${esc(BD_MOODS[profile.bday_mood])}”</p>` : ''}</div>
+      <h3 class="dc-name">${esc(profile.display_name)}</h3><p class="dc-h">@${esc(profile.handle)}</p><p class="dc-mood" id="bdMoodPrev"${profile.bday_mood ? '' : ' hidden'}>“${esc(profile.bday_mood || '')}”</p></div>
     <p class="f" style="margin:18px 0 8px">Decoration</p>
     <div class="bd-sw" role="radiogroup" aria-label="Decoration">${Object.entries(BD_DECO).map(([k, v]) => `<button role="radio" data-bdc="${k}" aria-checked="${deco === k && !!profile.bday_deco}" aria-label="${v[0]}"><i>${d}</i><b class="bd-deco k-${k}">${v[1]}</b></button>`).join('')}</div>
     <p class="f" style="margin:18px 0 8px">Card scene</p>
     <div class="bd-sc" role="radiogroup" aria-label="Card scene">${Object.entries(BD_SCENES).map(([k, v]) => `<button role="radio" data-bsc="${k}" aria-checked="${scene === k && !!profile.bday_scene}"><span class="dc-scene sc-${k}" aria-hidden="true">${sceneHTML(k)}</span><small>${v}</small></button>`).join('')}</div>
     <p class="f" style="margin:18px 0 8px">Birthday mood</p>
-    <div class="bd-md" role="radiogroup" aria-label="Birthday mood">${Object.entries(BD_MOODS).map(([k, v]) => `<button role="radio" data-bmd="${k}" aria-checked="${profile.bday_mood === k}">${esc(v)}</button>`).join('')}</div>
+    <p class="hint" style="margin:-2px 0 8px">Say anything for your day. Everyone who taps your birthday sees it.</p>
+    <div class="bd-mi"><input type="text" id="bdMood" maxlength="60" placeholder="e.g. Out moving, somewhere new" value="${esc(profile.bday_mood || '')}"><span id="bdMoodN">${(profile.bday_mood || '').length}/60</span></div>
+    <div class="bd-md">${BD_MOOD_IDEAS.map(v => `<button data-idea="${esc(v)}">${esc(v)}</button>`).join('')}</div>
+    <div class="err" id="bdMoodErr" role="alert"></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm go" id="bdMoodSave">Save mood</button>${profile.bday_mood ? '<button class="btn sm" id="bdMoodClear">Clear</button>' : ''}</div>
     <div id="meTwins"></div>
     <label class="chk"><input type="checkbox" id="bdCal" ${profile.bday_cal !== false ? 'checked' : ''}><span>Show my birthday on the Escapaid calendar. ${minor ? 'Roamers see the day with your first name, last initial and photo, never the year.' : 'Roamers see the day, never the year, and can send a wish on the day.' + (profile.visibility === 'private' ? ' Your profile is private, so only followers you approve see it.' : '')}</span></label>
     <label class="chk"><input type="checkbox" id="bdOn" ${profile.bday_on !== false ? 'checked' : ''}><span>Celebrate my birthday: a birthday moment, a yearly badge and a card to share, on the day.</span></label>
@@ -1207,7 +1212,16 @@ function renderBdayPanel() {
     calBd = {}; renderSetupCard(); };
   el.querySelectorAll('[data-bdc]').forEach(b => b.onclick = () => pick({ bday_deco: b.dataset.bdc }));
   el.querySelectorAll('[data-bsc]').forEach(b => b.onclick = () => pick({ bday_scene: b.dataset.bsc }));
-  el.querySelectorAll('[data-bmd]').forEach(b => b.onclick = () => pick({ bday_mood: profile.bday_mood === b.dataset.bmd ? null : b.dataset.bmd }));
+  const mi = $('bdMood'), mprev = $('bdMoodPrev'), merr = $('bdMoodErr');
+  const live = () => { const v = mi.value.trim(); $('bdMoodN').textContent = mi.value.length + '/60'; mprev.hidden = !v; mprev.textContent = '“' + v + '”'; merr.textContent = v ? moodBad(v) : ''; };
+  mi.oninput = live;
+  el.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { mi.value = b.dataset.idea; live(); mi.focus(); });
+  const saveMood = async v => { const bad = v && moodBad(v); if (bad) return merr.textContent = bad;
+    $('bdMoodSave').disabled = true; const { error } = await sb.from('profiles').update({ bday_mood: v || null }).eq('id', user.id); $('bdMoodSave').disabled = false;
+    if (error) return merr.textContent = /bday_/.test(error.message) ? 'Birthdays switch on soon.' : error.message.replace(/^.*?:\s/, '');
+    profile.bday_mood = v || null; calBd = {}; toast(v ? 'Mood saved' : 'Mood cleared'); renderBdayPanel(); };
+  $('bdMoodSave').onclick = () => saveMood(mi.value.trim().replace(/\s+/g, ' '));
+  if ($('bdMoodClear')) $('bdMoodClear').onclick = () => saveMood('');
   $('bdPrev').onclick = () => checkBirthday(true);
   if (profile.bday_cal !== false) loadTwins().then(t => { const box = $('meTwins'); if (!box || !t.length) return;
     const rows = t.map(r => ({ ...r, bday: bdayIn(profile.dob, +ttToday().slice(0, 4)) })); box.innerHTML = twinsBlock(rows.slice(0, 5), 'in-me'); wireBdRows(box, rows, () => renderBdayPanel()); });
@@ -1223,10 +1237,11 @@ async function loadCrewBdays() {
 /* Staff: birthdays this week (founder and admins) */
 async function renderStaffBdays(el) {
   if (!el) return; const { data, error } = await sb.rpc('staff_birthdays_week');
-  if (error) { el.innerHTML = `<p class="hint">${/staff_birthdays_week/.test(error.message) ? 'Switches on with patch 18.' : esc(friendly(error))}</p>`; return; }
-  el.innerHTML = (data || []).length ? `<ul class="list">${data.map(r => `<li><button data-h="${esc(r.handle)}">${esc(r.display_name)}${r.on_team ? ' · Team' : ''}${r.minor ? ' · Under 18, keep it private' : ''} <span>${r.days === 0 ? 'Today' : ttPlus(r.days).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></button></li>`).join('')}</ul>`
+  if (error) { el.innerHTML = `<p class="hint">${/staff_birthdays_week/.test(error.message) ? 'Switches on with the birthday patch.' : esc(friendly(error))}</p>`; return; }
+  el.innerHTML = (data || []).length ? `<ul class="list">${data.map(r => `<li><button data-h="${esc(r.handle)}">${esc(r.display_name)}${r.on_team ? ' · Team' : ''}${r.minor ? ' · Under 18, keep it private' : ''} <span>${r.days === 0 ? 'Today' : ttPlus(r.days).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></button>${r.mood ? `<div class="st-mood"><span>“${esc(r.mood)}”</span><button class="link" data-clr="${r.id}">Clear mood</button></div>` : ''}</li>`).join('')}</ul>`
     : '<p class="hint">No birthdays in the next 7 days.</p>';
   el.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h));
+  el.querySelectorAll('[data-clr]').forEach(b => b.onclick = async () => { b.disabled = true; const { error: e2 } = await sb.rpc('staff_clear_bday_mood', { p_id: b.dataset.clr }); if (e2) { b.disabled = false; return toast(friendly(e2)); } toast('Mood cleared'); calBd = {}; renderStaffBdays(el); });
 }
 /* ---------- Set up your account: photo, bio, birthday tile, then the optional extras ---------- */
 let setupFollow = null;
@@ -1273,7 +1288,7 @@ async function claimProfileBadge() {
 const WHATS_NEW = { id: 'birthdays-dec-2026', items: [
   { ic: () => `<b class="wn-ic">${BD_DECO.cake[1]}</b>`, t: 'Birthdays on the calendar', d: 'Roamer birthdays now show in gold, the day only, never the year. Yours glows. Turn yours off any time in Me.' },
   { ic: () => `<b class="wn-ic">${BD_DECO.gift[1]}</b>`, t: 'Tap any day', d: 'Birthdays and events open into cards. Send a wish on the day, or follow someone new.' },
-  { ic: () => `<b class="wn-ic">${BD_DECO.crown[1]}</b>`, t: 'Make your tile yours', d: 'Pick a decoration, a card scene and your birthday mood in Me.' },
+  { ic: () => `<b class="wn-ic">${BD_DECO.crown[1]}</b>`, t: 'Make your tile yours', d: 'Pick a decoration and a card scene, and write your own birthday mood, in Me.' },
   { ic: () => `<b class="wn-ic">${BD_DECO.sparkle[1]}</b>`, t: 'Meet your birthday twins', d: 'See who shares your day. Same day, same cake.' },
   { ic: () => `<span class="wn-bdg">${profileCompleteSVG('')}</span>`, t: 'Get Fully Kitted', d: 'Add your photo, a bio and your birthday tile to earn the Fully Kitted badge.' }] };
 async function checkWhatsNew(n = 0) {
