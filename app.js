@@ -1271,7 +1271,7 @@ async function claimProfileBadge() {
 }
 /* What's new: shown once per release to everyone already in the app (team only while BDAY_LIVE is false) */
 const WHATS_NEW = { id: 'birthdays-dec-2026', items: [
-  { ic: () => `<b class="wn-ic">${BD_DECO.cake[1]}</b>`, t: 'Birthdays on the calendar', d: 'Roamer birthdays now show in gold, the day only, never the year. Yours glows.' },
+  { ic: () => `<b class="wn-ic">${BD_DECO.cake[1]}</b>`, t: 'Birthdays on the calendar', d: 'Roamer birthdays now show in gold, the day only, never the year. Yours glows. Turn yours off any time in Me.' },
   { ic: () => `<b class="wn-ic">${BD_DECO.gift[1]}</b>`, t: 'Tap any day', d: 'Birthdays and events open into cards. Send a wish on the day, or follow someone new.' },
   { ic: () => `<b class="wn-ic">${BD_DECO.crown[1]}</b>`, t: 'Make your tile yours', d: 'Pick a decoration, a card scene and your birthday mood in Me.' },
   { ic: () => `<b class="wn-ic">${BD_DECO.sparkle[1]}</b>`, t: 'Meet your birthday twins', d: 'See who shares your day. Same day, same cake.' },

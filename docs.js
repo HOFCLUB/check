@@ -1,4 +1,4 @@
-/* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026) */
+/* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026; birthdays added 16 Dec 2026) */
 window.ESC_DOCS = (() => {
   const CONTACT = 'escapaid.tt@gmail.com or @official.escapaid on Instagram';
   const contact = CONTACT ? `Contact: ${CONTACT}.` : 'Contact details will be added here before public launch.';
@@ -9,6 +9,7 @@ window.ESC_DOCS = (() => {
 <table><tr><th>What</th><th>Why</th></tr>
 <tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
 <tr><td>Profile photo, banner, bio, social handles</td><td>To show your Roamer profile, if you choose to add them</td></tr>
+<tr><td>Your birthday (the day and month from your date of birth), your birthday tile choices and birthday wishes</td><td>To show your birthday on the Escapaid calendar and let Roamers celebrate you. On unless you turn it off in Me, under Your birthday tile. Your birth year and age are never shown</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
@@ -19,6 +20,7 @@ window.ESC_DOCS = (() => {
 <li>We never show your phone number, check-in QR code or exact private locations publicly, including on share cards.</li><li>We don't use your data for outside advertising.</li></ul>
 <h3>Who can see what</h3>
 <ul><li>You choose whether your profile, posts, map and achievements are public, followers-only or private. You can change this any time in Settings.</li>
+<li>Your birthday shows on the Escapaid calendar as the day and month only, unless you turn it off. If your profile is private (18 and over), only followers you approve see it. Wishes are preset taps between Roamers 18 and over.</li>
 <li>Escapaid staff can see your account and activity only to run events, verify check-ins, handle reports and keep the app safe.</li>
 <li>Our app is hosted with a cloud provider (Supabase) that stores the data for us under contract.</li></ul>
 <h3>Photos and posts</h3>
@@ -31,8 +33,8 @@ window.ESC_DOCS = (() => {
 <p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
 <h3>Age rule</h3>
 <ul><li><b>Under 13:</b> no account. Children can still join Escapaid activities with a parent or guardian under that adult's booking.</li>
-<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Activities still need a signed guardian consent form.</li>
-<li><b>18 and over:</b> full account.</li><li>Date of birth is asked once at sign-up, used only to apply these rules and never shown on your profile.</li></ul>`;
+<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Their birthday shows on the Escapaid calendar with first name, last initial and photo only, unless turned off. They can't be followed and can't send or receive birthday wishes. Activities still need a signed guardian consent form.</li>
+<li><b>18 and over:</b> full account.</li><li>Date of birth is asked once at sign-up and used to apply these rules and to show your birthday on the calendar. Your birth year and age are never shown, and you can turn the birthday off.</li></ul>`;
   const rules = `
 <h2>Community rules</h2>
 <ol><li>Be kind. No harassment, hate or bullying.</li><li>Keep it outdoors and real: hikes, nature, fitness, travel.</li>
