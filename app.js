@@ -1788,7 +1788,7 @@ function renderMe() {
   const nb = myBadges.length, thName = { system: 'Device setting', light: 'Light', dark: 'Dark' }[th];
   $('v-me').innerHTML = `
   <div class="me-hub" ${meSub ? 'hidden' : ''}>
-  <div class="passcard me-pass"><div class="mp-l">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)}</div><small class="mp-n">Your check-in Pass</small></div></div>
+  <div class="passcard me-pass"><div class="mp-l">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)}</div><button class="mp-vp" id="meViewP">View my profile <i aria-hidden="true">›</i></button></div></div>
     <button class="mp-qr" id="mePassQr" aria-label="Show my Pass QR code">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<small>Tap to enlarge</small></button></div>
   ${installed() ? '' : installBanner()}
   <div id="meSetup"></div>
@@ -1843,6 +1843,8 @@ function renderMe() {
     <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
     <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
   $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
+  const vp = () => profile.handle ? openProfile(profile.handle) : toast('Add a username first');
+  $('meViewP').onclick = vp; const av = document.querySelector('.me-pass .mp-l > :first-child'); if (av) { av.style.cursor = 'pointer'; av.onclick = vp; } // the photo opens it too
   $('mePassQr').onclick = () => { const o = openFull(`<div class="pass-big"><div class="pb-card"><small class="bd-k">My Pass</small><h2>${esc(profile.display_name)}</h2><p class="pb-h">@${esc(profile.handle)}</p><div class="qrbox big">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><p class="qrnote">Show this to Escapaid staff at check-in.<br>Keep it private.</p></div></div>`, 'pass'); };
   $('v-me').querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.state && history.state.mePg ? history.back() : meGo(''));
   $('meVis').value = profile.visibility === 'public' ? 'public' : 'private'; renderLook();

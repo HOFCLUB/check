@@ -1297,3 +1297,8 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 /* Follow buttons back to sentence case (17 Dec): "Follow", "Following", "Follow back" */
 [data-fu],[data-fol],[data-dc="follow"],#rpF{text-transform:none;letter-spacing:0}
 .crew-r .btn.sm,.crew-r .chip,.bd-day [data-fol],.bd-w [data-fol]{font:600 13px/1 Inter,sans-serif;letter-spacing:0}
+
+/* Me: View my profile, right on the pass card */
+.mp-vp{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;white-space:nowrap;margin-top:8px;padding:6px 12px;border:1px solid #F4FFAE40;border-radius:999px;background:#F4FFAE14;color:#F4FFAE;font:600 12.5px/1.2 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mp-vp i{font-style:normal;color:#FF9900;font-size:16px;line-height:1}
+.mp-vp:active{background:#F4FFAE29}
