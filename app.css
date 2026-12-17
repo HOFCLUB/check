@@ -1285,3 +1285,11 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .dc-ox.cx .dc-oxb{background:#4d5a12;color:#F4FFAE}.dc-ox.cx .dc-date{color:#F4FFAE}
 .dc-act .dc-int[aria-pressed="true"]{background:#F4FFAE1f;border-color:#F4FFAE;color:#F4FFAE}
 .dc-fine{margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}
+
+/* Follow buttons in lists (Find Roamers, follower lists, birthday lists): compact, one fixed width so the column lines up */
+.crew-r{padding:8px 0;gap:12px}
+.crew-r .lb-a{width:38px;height:38px;font-size:13px}
+.crew-n b{font-size:15px;line-height:1.25}.crew-n small{font-size:12.5px;line-height:1.3}
+.crew-r .btn.sm,.crew-r .chip,.bd-day [data-fol],.bd-w [data-fol]{min-height:30px;height:30px;min-width:86px;padding:0 12px;font:700 11.5px/1 Inter,sans-serif;letter-spacing:.07em;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.crew-r .chip{min-width:0;padding:0 10px}
+#rpF{letter-spacing:.06em}
