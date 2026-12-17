@@ -1293,3 +1293,7 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .crew-r .btn.sm,.crew-r .chip,.bd-day [data-fol],.bd-w [data-fol]{min-height:30px;height:30px;min-width:86px;padding:0 12px;font:700 11.5px/1 Inter,sans-serif;letter-spacing:.07em;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .crew-r .chip{min-width:0;padding:0 10px}
 #rpF{letter-spacing:.06em}
+
+/* Follow buttons back to sentence case (17 Dec): "Follow", "Following", "Follow back" */
+[data-fu],[data-fol],[data-dc="follow"],#rpF{text-transform:none;letter-spacing:0}
+.crew-r .btn.sm,.crew-r .chip,.bd-day [data-fol],.bd-w [data-fol]{font:600 13px/1 Inter,sans-serif;letter-spacing:0}
