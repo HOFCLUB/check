@@ -905,6 +905,8 @@ function handleGo(q) {
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
+  if (go === 'cal' && p.get('day') === 'today') { // from a birthday notification: open today's card once the calendar has loaded
+    let n = 0; const t = setInterval(() => { const k = calY + '-' + calM; if (calBd[k] || ++n > 30) { clearInterval(t); if (calBd[k]) openDayCard(ttToday(), null); } }, 150); }
 }
 /* ---------- Birthdays (16 Dec, v2): on the calendar by default (opt out), a birthday moment, a yearly badge,
    a story card, tap-to-send wishes, a Staff list, and "Set up your account".
