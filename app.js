@@ -246,6 +246,7 @@ async function refresh() { await loadMine(); renderAll(); }
 function setView(v) {
   const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs', map: 'map' };
   if (SUB[v]) { sub = SUB[v]; v = 'roam'; }
+  if (v === 'me' && meSub && typeof meGo === 'function') meGo('', true);
   view = v;
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
@@ -811,7 +812,7 @@ function openEventEditor(e, done) {
       <label class="f" for="ePlace">Where</label><input id="ePlace" value="${esc(e.place || '')}" placeholder="e.g. Blanchisseuse">
       <label class="f" for="eInfo">What's included / short note</label><textarea id="eInfo" rows="3">${esc(e.info || '')}</textarea>
       <label class="f" for="eMis">Mission (optional)</label><textarea id="eMis" rows="2" maxlength="160" placeholder="e.g. Get your shot of the cove, post it and tag @official.escapaid on Instagram.">${esc(e.mission || '')}</textarea>
-      <p class="hint">Shows on the event and on the Born to Roam map. Reward it with a win pack in Staff › Hike day.</p>
+      <p class="hint">Shows on the event and on the Born to Roam map. Reward it with a win pack in Staff › Check-in.</p>
       <label class="chk"><input type="checkbox" id="eBtr" ${e.season_id ? 'checked' : ''}><span>Born to Roam Season 1 hike (Trail Card stamp and Wild Card packs at check-in)</span></label>
       <label class="chk"><input type="checkbox" id="ePub" ${e.published !== false ? 'checked' : ''}><span>Show in the Calendar and Book</span></label></div>
     <div class="bk-sec"><h3><span>2</span>Price</h3>
@@ -1116,17 +1117,21 @@ function openBdaySheet() {
 }
 /* ---------- Day card: tap any calendar day with something on it. Birthdays and events expand into swipeable cards. ---------- */
 const BD_SCENES = { peaks: 'Peaks', waves: 'Waves', confetti: 'Confetti', stars: 'Night sky', sunrise: 'Sunrise' };
+const ALL_SCENES = { ...BD_SCENES, road: 'Road', outdoor: 'Outdoors' };
 const BD_MOOD_IDEAS = ['Out moving, somewhere new', 'Beach day, no question', 'Cake first, then a long walk', 'Keeping it low-key', 'Out with my Crew', 'Trying something new this year'];
 const moodBad = m => /(https?:\/\/|www\.|\.(com|net|org|tt|io|me|app|ly)\b)/i.test(m) ? 'Links can\'t go in your birthday mood.' : /@[A-Za-z0-9_.]{2,}/.test(m) ? 'Emails and @handles can\'t go in your birthday mood.' : /[0-9]{7,}/.test(m.replace(/[^0-9]/g, '')) ? 'Phone numbers can\'t go in your birthday mood.' : '';
-const bdScene = k => BD_SCENES[k] ? k : 'peaks';
+const bdScene = k => ALL_SCENES[k] ? k : 'peaks';
 function sceneHTML(k) {
   k = bdScene(k);
   if (k === 'peaks') return `<i class="sc-sun"></i><svg class="sc-m1" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="M0 160 70 70l40 38 60-78 80 90 50-50 100 90z"/></svg><svg class="sc-m2" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 120 90 40l60 50 70-60 90 70 90-40v60z"/></svg>`;
   if (k === 'waves') return [0, 1, 2].map(i => `<svg class="sc-w w${i}" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0 30c100-30 100 30 200 0s100 30 200 0 100 30 200 0 100 30 200 0v30H0z"/></svg>`).join('');
   if (k === 'confetti') return Array.from({ length: 26 }, (_, i) => `<i class="sc-c" style="--x:${(i * 41) % 100}%;--d:${(i % 9) * 0.5}s;--t:${3.4 + (i % 5) * 0.5}s;--r:${(i * 67) % 360}deg;--c:${['#FFCF5C', '#F4FFAE', '#FF9900', '#A9B27A'][i % 4]}"></i>`).join('');
   if (k === 'stars') return Array.from({ length: 34 }, (_, i) => `<i class="sc-s" style="--x:${(i * 53) % 100}%;--y:${(i * 37) % 62}%;--d:${(i % 7) * 0.4}s;--z:${1 + (i % 3)}px"></i>`).join('') + '<i class="sc-moon"></i>';
+  if (k === 'outdoor') return '<i class="sc-sun"></i><svg class="sc-od" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice"><path class="b b1" d="M110 62q5-5 10 0q5-5 10 0"/><path class="b b2" d="M140 76q4-4 8 0q4-4 8 0"/><path class="f" d="M0 98 60 62l50 26 70-46 70 40 60-30 90 44v74H0z"/><path class="m" d="M0 122 90 86l60 22 80-34 80 42 90-28v82H0z"/><path class="n" d="M0 148c60-18 120-14 180-4s150 8 220-14v40H0z"/><path class="p" d="M170 172c-14-14 30-20 16-34s24-20 54-30"/><g class="tr"><path d="M58 150c0-16 2-26 6-34"/><path d="M64 116c-10-4-17 0-19 5 7-3 12-3 19-5zm0 0c9-5 16-1 18 4-7-3-11-3-18-4zm0 0c-2-9-9-11-13-9 5 2 9 5 13 9z"/></g></svg>';
+  if (k === 'road') return '<i class="sc-sun"></i><svg class="sc-rd" viewBox="0 0 400 200" preserveAspectRatio="none"><path class="g" d="M0 110h400v90H0z"/><path class="r" d="M170 110h60l120 90H50z"/><path class="ln" d="M200 116v84"/></svg>';
   return '<i class="sc-rays"></i><i class="sc-orb"></i>';
 }
+const evScene = () => 'outdoor'; // one outdoor, active-living scene that suits every Escapaid activity
 let dcOpen = null;
 function openDayCard(day, from) {
   const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day);
@@ -1144,11 +1149,16 @@ function openDayCard(day, from) {
       <div class="dc-tags">${r.follows_me ? '<span>Follows you</span>' : ''}${r.following && !r.is_me ? '<span>Following</span>' : ''}${twin ? '<span>Same day as you</span>' : ''}</div>
       <div class="dc-act">${act}</div></article>`; };
   const evCard = e => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
-    return `<article class="dc-card dc-ev"><div class="dc-scene sc-event" aria-hidden="true">${sceneHTML('peaks')}</div>
-      <div class="dc-top"><span class="dc-chip">${done ? 'Roamed ✓' : esc(f.tag)}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
-      <h3 class="dc-name dc-evt">${esc(f.title)}</h3>${f.detail ? `<p class="dc-h">${esc(f.detail)}</p>` : ''}
-      <dl class="dc-kv">${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>
-      <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : ''}</div></article>`; };
+    const parts = String(f.detail || '').split('·').map(x => x.trim()).filter(Boolean), kick = parts.length > 1 ? parts[0] : f.tag, place = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0] || '';
+    const mission = e.mission || (f.place && f.place.mission), sc = evScene(e, f);
+    const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+    const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
+    return `<article class="dc-card dc-ev"><div class="dc-band"><div class="dc-scene sc-${sc}" aria-hidden="true">${sceneHTML(sc)}</div>
+        <div class="dc-top"><span class="dc-chip">${done ? 'Roamed ✓' : esc(f.tag)}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
+        <svg class="dc-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 36 200 20s120-22 200 2v18H0z"/></svg></div>
+      <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3>${place ? `<p class="dc-place">${pin}${esc(place)}</p>` : ''}
+      <ul class="dc-rows">${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
+      <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? '<p class="dc-note">You were there. It\'s on your Trail Card.</p>' : ''}</div></div></article>`; };
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
   const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard)];
   const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
@@ -1169,7 +1179,7 @@ function openDayCard(day, from) {
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
     if (k === 'celebrate') { close(); return openBdaySheet(); }
-    if (k === 'tile') { close(); setView('me'); return setTimeout(() => { const el = $('meBday'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }
+    if (k === 'tile') { close(); setView('me'); return meGo('bday'); }
     if (k === 'profile') { close(); return openProfile(b.dataset.h); }
     if (k === 'wish') return openWishSheet(r, () => { $('sheet').hidden = true; b.textContent = 'Wished ✓'; b.disabled = true; });
     if (k === 'follow') { b.disabled = true; const { error } = await sb.from('follows').insert({ follower: user.id, followee: r.id }); if (error) { b.disabled = false; return toast(friendly(error)); }
@@ -1195,7 +1205,6 @@ function renderBdayPanel() {
     <p class="f" style="margin:18px 0 8px">Birthday mood</p>
     <p class="hint" style="margin:-2px 0 8px">Say anything for your day. Everyone who taps your birthday sees it.</p>
     <div class="bd-mi"><input type="text" id="bdMood" maxlength="60" placeholder="e.g. Out moving, somewhere new" value="${esc(profile.bday_mood || '')}"><span id="bdMoodN">${(profile.bday_mood || '').length}/60</span></div>
-    <div class="bd-md">${BD_MOOD_IDEAS.map(v => `<button data-idea="${esc(v)}">${esc(v)}</button>`).join('')}</div>
     <div class="err" id="bdMoodErr" role="alert"></div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm go" id="bdMoodSave">Save mood</button>${profile.bday_mood ? '<button class="btn sm" id="bdMoodClear">Clear</button>' : ''}</div>
     <div id="meTwins"></div>
@@ -1215,7 +1224,6 @@ function renderBdayPanel() {
   const mi = $('bdMood'), mprev = $('bdMoodPrev'), merr = $('bdMoodErr');
   const live = () => { const v = mi.value.trim(); $('bdMoodN').textContent = mi.value.length + '/60'; mprev.hidden = !v; mprev.textContent = '“' + v + '”'; merr.textContent = v ? moodBad(v) : ''; };
   mi.oninput = live;
-  el.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { mi.value = b.dataset.idea; live(); mi.focus(); });
   const saveMood = async v => { const bad = v && moodBad(v); if (bad) return merr.textContent = bad;
     $('bdMoodSave').disabled = true; const { error } = await sb.from('profiles').update({ bday_mood: v || null }).eq('id', user.id); $('bdMoodSave').disabled = false;
     if (error) return merr.textContent = /bday_/.test(error.message) ? 'Birthdays switch on soon.' : error.message.replace(/^.*?:\s/, '');
@@ -1262,20 +1270,19 @@ function goSetup(k) {
   const f = document.querySelector('.full.full-esc.su-full'); if (f) f.querySelector('.full-x').click();
   if (k === 'follow') { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
   setView('me');
+  const page = { photo: 'profile', bio: 'profile', socials: 'profile', tile: 'bday', push: 'notif' }[k]; meGo(page);
   if (k === 'photo') { const i = $('avIn'); if (i) i.click(); return; }
-  const id = { bio: 'meBio', tile: 'meBday', push: 'mePush', socials: 'meIg' }[k];
-  setTimeout(() => { const el = $(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (/^(meBio|meIg)$/.test(id)) setTimeout(() => el.focus(), 400); }, 250);
+  const id = { bio: 'meBio', socials: 'meIg' }[k];
+  if (id) setTimeout(() => { const el = $(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.focus(), 400); }, 250);
 }
 async function renderSetupCard() {
   const el = $('meSetup'); if (!el) return; if (!bdayOK()) { el.innerHTML = ''; return; }
   const s = await setupSteps(), need = s.filter(x => !x.opt), done = s.filter(x => x.done).length;
   if (need.every(x => x.done)) { el.innerHTML = ''; attnSet('setup', false); claimProfileBadge(); return; }
   if (setupSnoozed()) { el.innerHTML = ''; attnSet('setup', false); return; }
-  el.innerHTML = `<div class="panel su su-card" id="meSetupCard"><div class="row sp"><b>Set up your account</b><span class="muted">${done} of ${s.length}</span></div>
-    <div class="su-bar"><i style="width:${Math.round(done / s.length * 100)}%"></i></div>${setupHTML(s)}${trHint()}<button class="link su-later" id="suCardLater">Remind me later</button></div>`;
+  el.innerHTML = `<button class="su-mini su-card" id="meSetupCard"><span class="su-ring" style="--p:${Math.round(done / s.length * 100)}"><b>${done}/${s.length}</b></span><span class="su-mt"><b>Set up your account</b><small>${need.filter(x => !x.done).map(x => ({ photo: 'Photo', bio: 'Bio', tile: 'Birthday tile' }[x.k])).join(' · ') + ' to go'}</small></span><i class="mm-a">›</i></button>`;
   attnSet('setup', true);
-  $('suCardLater').onclick = () => { snoozeSetup(); toast(`We'll remind you in ${SETUP_SNOOZE_DAYS} days`); };
-  el.querySelectorAll('[data-su]').forEach(b => b.onclick = () => goSetup(b.dataset.su));
+  $('meSetupCard').onclick = () => checkSetup(0, true);
 }
 const trHint = () => myBadges.some(b => b.badge === 'profile_complete') ? '' : `<div class="su-rw">${profileCompleteSVG('')}<span><b>Unlock the Fully Kitted badge</b><small>Add your photo, a bio and your birthday tile.</small></span></div>`;
 let pcClaiming = false;
@@ -1299,15 +1306,15 @@ async function checkWhatsNew(n = 0) {
     <p class="bd-l">Your day, celebrated by your Crew. Here is what's new.</p>
     <ul class="wn-l">${WHATS_NEW.items.map((x, i) => `<li style="--n:${i}">${x.ic()}<span><b>${x.t}</b><small>${x.d}</small></span></li>`).join('')}</ul>
     <div class="bd-cta"><button class="btn go" id="wnTile">Personalise my tile</button><button class="btn bd-ghost" id="wnCal">See the calendar</button></div></div>`, 'bday');
-  o.querySelector('#wnTile').onclick = () => { o.querySelector('.full-x').click(); setView('me'); setTimeout(() => { const el = $('meBday'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); };
+  o.querySelector('#wnTile').onclick = () => { o.querySelector('.full-x').click(); setView('me'); meGo('bday'); };
   o.querySelector('#wnCal').onclick = () => { o.querySelector('.full-x').click(); setView('cal'); };
 }
 const SETUP_SNOOZE_DAYS = 4;
 const setupSnoozed = () => (ls.get('setup_later_' + user.id, '') || '') > ttToday();
 const snoozeSetup = () => { ls.set('setup_later_' + user.id, isoD(ttPlus(SETUP_SNOOZE_DAYS))); attnSet('setup', false); renderSetupCard(); };
-async function checkSetup(n = 0) {
-  if (!profile || !bdayOK() || setupSnoozed() || ls.get('setup_pop_' + user.id, '') === ttToday()) return;
-  if (document.querySelector('#tour, .full, .bdg-cel, .sheet:not([hidden])')) return n < 8 && setTimeout(() => checkSetup(n + 1), 5000);
+async function checkSetup(n = 0, force) {
+  if (!profile || !bdayOK() || (!force && (setupSnoozed() || ls.get('setup_pop_' + user.id, '') === ttToday()))) return;
+  if (!force && document.querySelector('#tour, .full, .bdg-cel, .sheet:not([hidden])')) return n < 8 && setTimeout(() => checkSetup(n + 1), 5000);
   const s = await setupSteps(); if (s.filter(x => !x.opt).every(x => x.done)) return claimProfileBadge();
   const done = s.filter(x => x.done).length;
   const o = openFull(`<div class="full-hd"><small>Welcome, ${firstName()}</small><h2>Set up your account</h2></div>
@@ -1472,8 +1479,11 @@ async function renderCrew() {
     const rq = await sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', false);
     const R = $('crewReq'); if (R) { R.hidden = !(rq.count > 0); R.innerHTML = `<b>${rq.count}</b> follow request${rq.count > 1 ? 's' : ''} <span>Review ›</span>`; R.classList.toggle('attn', rq.count > 0); } };
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
-  let qn = 0; const list = async q => { const my = ++qn; const { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
+  let qn = 0; const list = async q => { const my = ++qn; let { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
     const L = $('crewL'); if (!L) return; $('crewSub').textContent = q ? 'Results' : 'Suggested for you';
+    if (!q && data) { // up to 10 suggestions, best first: follows you, friends of friends, same hike, new Roamers
+      const rank = r => r.follows_me ? 0 : /friend|mutual|crew/i.test(r.why || '') ? 1 : /hike|event|went|same/i.test(r.why || '') ? 2 : /new/i.test(r.why || '') ? 3 : 4;
+      data = data.filter(r => !r.following && !r.requested).sort((a, b) => rank(a) - rank(b)).slice(0, 10); }
     if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
     L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
@@ -1492,47 +1502,23 @@ async function renderCrew() {
   counts(); list(''); loadCrewBdays();
 }
 function renderSocial() {
-  const scene = {
-    peak: '<rect width="100" height="80" fill="#F4C46B"/><circle cx="72" cy="26" r="11" fill="#FFF3C9"/><path d="M0 80 32 30l18 24 14-16 36 42z" fill="#3E4A12"/><path d="M32 30l7 9-7-2-6 5z" fill="#F4FFAE"/><path d="M0 80 22 58l20 22z" fill="#262C02"/>',
-    coast: '<rect width="100" height="80" fill="#9ED3DA"/><circle cx="26" cy="22" r="10" fill="#FFF3C9"/><path d="M0 48q12-5 25 0t25 0 25 0 25 0v32H0z" fill="#2B6880"/><path d="M0 60q12-4 25 0t25 0 25 0 25 0v20H0z" fill="#E8D7A8"/><path d="M78 60c0-14 2-22 6-28" stroke="#3E4A12" stroke-width="3" fill="none"/><path d="M84 32c-9-3-15 1-17 5 6-3 11-3 17-5zm0 0c8-4 14-1 16 3-6-2-10-2-16-3zm0 0c-2-8-8-10-12-9 5 2 8 5 12 9z" fill="#4F6A1C"/>',
-    road: '<rect width="100" height="80" fill="#F7A65A"/><circle cx="50" cy="40" r="14" fill="#FFE2A8"/><path d="M0 48h100v32H0z" fill="#5E6B22"/><path d="M38 80 48 48h4l10 32z" fill="#2a2a24"/><path d="M50 52v5m0 6v6m0 6v4" stroke="#F4FFAE" stroke-width="1.6"/>'
-  };
-  const pc = (k, label, r) => `<figure class="soc-pc" style="--r:${r}deg"><svg viewBox="0 0 100 80" aria-hidden="true">${scene[k]}</svg><figcaption>${label}</figcaption></figure>`;
-  const ico = {
-    feed: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m3 18 6-5 4 3 3-2 5 4"/>',
-    five: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>',
-    crew: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 8 0"/>',
-    share: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 14V8m-3 3 3-3 3 3"/>',
-    safe: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
-  };
-  const tile = (k, t, d) => `<div class="soc-t"><span class="soc-i"><svg viewBox="0 0 24 24">${ico[k]}</svg></span><b>${t}</b><p>${d}</p></div>`;
-  const tags = ['Hikes', 'Beaches', 'Rivers', 'Road trips', 'Travel', 'Islands', 'Waterfalls', 'Festivals', 'Workouts', 'Runs', 'New places', 'Sunrises'];
-  const strip = tags.map(t => `<span>${t}</span>`).join('');
   $('v-social').innerHTML = `
-  <section class="soc-hero">
-    <svg class="soc-topo" viewBox="0 0 200 200" aria-hidden="true"><path d="M-10 60c40-30 80 10 120-20s70-20 100 0M-10 85c40-25 85 15 125-15s65-15 95 5M-10 110c45-20 85 20 130-10s60-10 90 10"/></svg>
-    <div class="soc-top"><small class="soc-eye">Escapaid Socials</small><span class="soc-soon">Coming soon</span></div>
-    <h2>Out there,<br><em>together.</em></h2>
-    <p>A safe space for people who get out and get active. Post the trails, coastlines, road trips and new places you discover, and connect with others who live the same way.</p>
-    <div class="soc-pcs">${pc('peak', 'The peaks', -7)}${pc('coast', 'The coast', 3)}${pc('road', 'The road', -2)}</div>
-  </section>
+  <section id="socAd" class="ad6"></section>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <section class="crew" id="crew"></section>
-  <div class="soc-strip" aria-label="What Roamers share"><div>${strip}${strip}</div></div>
   <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
-  <div class="soc-grid">
-    ${tile('feed', 'The Roamer Feed', 'Photos and stories from people getting outside, wherever they roam.')}
-    ${tile('five', 'High Fives', 'Cheer someone on when they share a trip, finish a trail or hit a goal.')}
-    ${tile('share', 'Share Cards', 'Post your Trail Card, Wild Cards and map straight to your story.')}
-  </div>
-  <div class="soc-safe"><span class="soc-i"><svg viewBox="0 0 24 24">${ico.safe}</svg></span><div><b>Safe by design</b><p>You choose who sees your posts. Report or block anyone, and under-18s never appear in the public feed.</p></div></div>
   <h3 class="soc-h">Find us out there</h3>
   <div class="soc-links">
     <a class="soc-ig" href="${LINKS.wa}" target="_blank" rel="noopener"><span><small>Community</small><b>Join the WhatsApp community</b></span><i>›</i></a>
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
-  $('socLb').onclick = openEscBoard; renderCrew();
+  $('socLb').onclick = openEscBoard; renderCrew(); playSocAd();
+}
+const ICO_FIVE = '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>';
+function playSocAd() {
+  if (!window.SocAd) return;
+  try { SocAd.mount($('socAd'), { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); }
 }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = escLoad('Loading the Wild Cards'); return; }
@@ -1648,26 +1634,74 @@ async function checkVolunteer() {
   if (!ok && hof.id) { try { ok = !!(await hofCall('hofPaid', { id: hof.id })).paid; } catch (e) {} }
   return (volOK = ok);
 }
+let meSub = '';
+function meGo(k, noHist) {
+  meSub = k || ''; const v = $('v-me'); if (!v) return;
+  v.querySelector('.me-hub').hidden = !!meSub; v.querySelectorAll('section.me-pg').forEach(s => s.hidden = s.dataset.pg !== meSub);
+  if (meSub && !noHist) history.pushState({ mePg: meSub }, '');
+  window.scrollTo(0, 0);
+}
+addEventListener('popstate', () => { if (meSub) meGo('', true); });
 function renderMe() {
   setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
+  const IC = {
+    bk: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/>',
+    wal: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h18"/>',
+    bdg: '<path d="M12 3l2.4 4.8 5.3.8-3.8 3.7.9 5.2L12 15l-4.8 2.5.9-5.2-3.8-3.7 5.3-.8z"/>',
+    prof: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    cake: '<path d="M4 20h16v-7H4zM6 13v-3h12v3M12 10V7M12 4.5c.8.9.8 1.8 0 2.2-.8-.4-.8-1.3 0-2.2z"/>',
+    post: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m3.5 18 5.5-4.5 4 3 3-2 4.5 3.5"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+    look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>',
+    acct: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    help: '<circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    dl: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
+    staff: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8"/>'
+  };
+  const ic = k => `<span class="mm-i"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span>`;
+  const row = (attrs, k, t, d) => `<li><button ${attrs}>${ic(k)}<span class="mm-t"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><i class="mm-a">›</i></button></li>`;
+  const pg = (k, t, body) => `<section class="me-pg" data-pg="${k}" ${meSub === k ? '' : 'hidden'}><div class="me-back"><button data-back aria-label="Back to Me">‹ Me</button><h2>${t}</h2></div>${body}</section>`;
+  const nb = myBadges.length, thName = { system: 'Device setting', light: 'Light', dark: 'Dark' }[th];
   $('v-me').innerHTML = `
-  <div class="passcard" style="margin-bottom:16px"><div class="row">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)} · Escapaid Roamer</div></div></div>
-    <div class="qrbox">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><div class="qrnote">My Pass. Show this to Escapaid staff at check-in. Keep it private.</div></div>
+  <div class="me-hub" ${meSub ? 'hidden' : ''}>
+  <div class="passcard me-pass"><div class="mp-l">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)}</div><small class="mp-n">Your check-in Pass</small></div></div>
+    <button class="mp-qr" id="mePassQr" aria-label="Show my Pass QR code">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<small>Tap to enlarge</small></button></div>
   ${installed() ? '' : installBanner()}
   <div id="meSetup"></div>
+  <div class="me-qk">
+    <button class="me-q" id="meBk">${ic('bk')}<b>Bookings</b><small>Your plans</small></button>
+    <button class="me-q" id="meWal">${ic('wal')}<b>${credits}</b><small>Credits</small></button>
+    <button class="me-q" data-pg="badges">${ic('bdg')}<b>${nb}</b><small>Badge${nb === 1 ? '' : 's'}</small></button>
+  </div>
   <div id="meVol"></div>
-  <button class="me-wal" id="meWal"><span><small>Wallet</small><b>${credits} credits</b></span><i>Open ›</i></button>
-  <div id="mePush"></div>
-  <button class="me-wal" id="meBk"><span><small>Bookings</small><b>My bookings</b></span><i>Open ›</i></button>
-  <button class="me-wal me-guide" id="meGuide"><span><small>Help</small><b>App guide</b><em>A quick tour of where everything is</em></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg></i></button>
-  <div class="panel me-badges" id="meBadges"></div>
-  <div class="panel" id="meBday"></div>
-  <div class="panel soonlist"><div><b>My posts</b><span>Your trail photos and stories. Coming soon.</span></div></div>
-  <div class="panel me-look" id="meLook"></div>
-  <div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
+  <h3 class="me-gh">You</h3>
+  <ul class="me-menu">
+    ${row('data-pg="profile"', 'prof', 'Edit profile', 'Photo, name, bio and socials')}
+    ${bdayOK() ? row('data-pg="bday"', 'cake', 'Birthday tile', 'Decoration, card scene and your mood') : ''}
+    ${row('data-pg="badges"', 'bdg', 'Badges', nb ? `${nb} earned` : 'Earn them as you go')}
+    <li><button disabled>${ic('post')}<span class="mm-t"><b>My posts</b><small>Coming soon</small></span></button></li>
+  </ul>
+  <h3 class="me-gh">Settings</h3>
+  <ul class="me-menu">
+    ${row('data-pg="notif"', 'bell', 'Notifications', 'Bookings, packs, reminders and wishes')}
+    ${row('data-pg="look"', 'look', 'Appearance', `${thName} · your profile look`)}
+    ${row('data-pg="account"', 'acct', 'Account', 'Email, password and date of birth')}
+  </ul>
+  <h3 class="me-gh">Help</h3>
+  <ul class="me-menu">
+    ${row('id="meGuide"', 'help', 'App guide', 'A quick tour of where everything is')}
+    ${row('data-doc="privacy"', 'doc', 'Privacy notice and age rule', '')}
+    ${row('data-doc="rules"', 'doc', 'Community rules', '')}
+    ${installed() ? '' : row('data-install', 'dl', 'Download the app', 'Add Escapaid to your home screen')}
+  </ul>
+  ${isStaff ? `<h3 class="me-gh">Team</h3><ul class="me-menu">${row('data-go="staff"', 'staff', 'Staff tools', 'Check-in, to do, people and events')}</ul>` : ''}
+  <button class="me-out" id="signOut">Sign out</button>
+  </div>
+  ${pg('profile', 'Edit profile', `<div class="panel"><div class="row">${avatarHTML()}<div style="flex:1"><div class="pname" style="font-size:26px">${esc(profile.display_name)}</div><div class="muted">@${esc(profile.handle)}</div></div></div>
     <div class="row" style="gap:8px;margin-top:14px"><label class="btn sm" style="display:inline-flex;align-items:center">Change photo<input type="file" id="avIn" accept="image/*" hidden></label>${profile.avatar_url ? '<button class="btn sm" id="avAdj">Adjust photo</button>' : ''}</div>
     <h3 style="margin-top:20px">Profile</h3>
     <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
@@ -1679,18 +1713,18 @@ function renderMe() {
     <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Public: anyone on Escapaid</option><option value="private">Private: only followers you approve</option></select>
     ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
     <div class="err" id="meErr" role="alert"></div>
-    <button class="btn go" id="meSave">Save profile</button></div>
-  <div class="panel"><h3>Account</h3>
+    <button class="btn go" id="meSave">Save profile</button></div>`)}
+  ${pg('bday', 'Birthday tile', '<div class="panel" id="meBday"></div>')}
+  ${pg('badges', 'Badges', '<div class="panel me-badges" id="meBadges"></div>')}
+  ${pg('notif', 'Notifications', '<div id="mePush"></div>')}
+  ${pg('look', 'Appearance', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel me-look" id="meLook"></div>`)}
+  ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
     <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
-    <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>
-  <div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div>
-  <div class="panel"><ul class="list">
-    ${isStaff ? '<li><button data-go="staff">Staff check-in <span>›</span></button></li>' : ''}
-    ${installed() ? '' : '<li><button data-install>Download the app <span>›</span></button></li>'}
-    <li><button data-doc="privacy">Privacy notice and age rule <span>›</span></button></li>
-    <li><button data-doc="rules">Community rules <span>›</span></button></li>
-    <li><button id="signOut">Sign out <span>›</span></button></li></ul></div>`;
+    <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
+  $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
+  $('mePassQr').onclick = () => { const o = openFull(`<div class="pass-big"><small class="bd-k">My Pass</small><h2>${esc(profile.display_name)}</h2><p class="muted">@${esc(profile.handle)}</p><div class="qrbox big">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><p class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</p></div>`, 'esc'); };
+  $('v-me').querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.state && history.state.mePg ? history.back() : meGo(''));
   $('meVis').value = profile.visibility === 'public' ? 'public' : 'private'; renderLook();
   $('meHandle').oninput = () => { $('meHandle').value = $('meHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
   const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
@@ -1813,7 +1847,7 @@ async function renderStaff() {
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
-  const tabs = [['checkin', 'Hike day'], ...(lead ? [['todo', 'To do'], ['people', 'People'], ['events', 'Events']] : [])];
+  const tabs = [['checkin', 'Check-in'], ...(lead ? [['todo', 'To do'], ['people', 'People'], ['events', 'Events']] : [])];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
@@ -1824,7 +1858,7 @@ async function renderStaff() {
   if (['todo', 'people', 'events'].includes(staffSub)) { reg.group = staffSub; if (staffSub === 'todo') attnSet('staff', attn.staff); return renderRegistry(body); }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
-    <div id="stArea"></div><div id="stWho"></div></div><h3 class="td-h">Forms</h3><div id="stForms"></div>${lead && bdayOK() ? '<h3 class="td-h">Birthdays this week</h3><div id="stBday"></div>' : ''}`;
+    <div id="stArea"></div><div id="stWho"></div></div><h3 class="td-h st-tt">Team tools</h3><h3 class="td-h">Forms</h3><div id="stForms"></div>${lead && bdayOK() ? '<h3 class="td-h">Birthdays this week</h3><div id="stBday"></div>' : ''}`;
   renderStaffForms($('stForms')); if ($('stBday')) renderStaffBdays($('stBday'));
   $('stEv').value = evId; $('stEv').onchange = () => { evId = $('stEv').value; showWho(); };
   $('stScan').onclick = startScan; $('stFind').onclick = () => { stopScan(); $('stArea').innerHTML = `<label class="f" for="stQ">Name or username</label><input type="text" id="stQ" autocomplete="off"><ul class="list" id="stRes"></ul>`; $('stQ').focus(); $('stQ').oninput = searchPeople; };
@@ -2394,7 +2428,7 @@ function installSheet(afterSignup) {
 }
 function installBanner() {
   if (installed()) return '';
-  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass one tap away, ready at check-in.</span></div><button class="btn go" data-install>Download</button></div>`;
+  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass one tap away, ready at check&#8209;in.</span></div><button class="btn go" data-install>Download</button></div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-install]')) installApp(); });
 boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });
