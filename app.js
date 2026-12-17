@@ -174,12 +174,17 @@ document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .rev
 /* ---------- auth ---------- */
 let mode = 'up';
 function setMode(m) {
-  mode = m; $('authTitle').textContent = m === 'up' ? 'Start roaming' : 'Welcome back';
-  $('authLead').textContent = m === 'up' ? 'Create your Escapaid account to get access to your Roamer card, stamps, Wild Cards, rewards and more through our monthly Escapaid activities.' : 'Sign in to your Escapaid account.';
-  $('authGo').textContent = m === 'up' ? 'Create account' : 'Sign in'; $('authSwap').textContent = m === 'up' ? 'Already have an account? Sign in' : 'New here? Create an account';
+  mode = m; $('authTitle').innerHTML = m === 'up' ? 'Get out there<span>.</span>' : 'Welcome back<span>.</span>';
+  $('authKick').textContent = m === 'up' ? 'Trinidad & Tobago\u2019s active-life app' : 'Good to see you again';
+  $('authLead').textContent = m === 'up' ? 'Hikes, runs and active events across T&T, all in one place. Book Escapaid trips, collect stamps and Wild Cards, and meet people who get out there.' : 'Sign in to pick up where you left off.';
+  $('authPts').hidden = m !== 'up';
+  $('authGo').textContent = m === 'up' ? 'Create my free account' : 'Sign in'; $('authSwap').innerHTML = m === 'up' ? 'Already a Roamer? <b>Sign in</b>' : 'New here? <b>Create an account</b>';
   $('aPass').autocomplete = m === 'up' ? 'new-password' : 'current-password'; $('passHint').hidden = m !== 'up'; $('authForgot').hidden = m === 'up'; $('authErr').className = 'err'; $('authErr').textContent = '';
 }
 $('authSwap').onclick = () => setMode(mode === 'up' ? 'in' : 'up');
+(() => { // sign-up hero: three Born to Roam paintings fade into each other (still for reduced motion)
+  const im = [...document.querySelectorAll('.au-hero img')]; if (im.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return; let i = 0;
+  setInterval(() => { if ($('s-auth').hidden) return; im[i].classList.remove('on'); i = (i + 1) % im.length; im[i].classList.add('on'); }, 5200); })();
 $('authForgot').onclick = () => { $('authErr').className = 'err'; sendReset($('aEmail').value.trim(), $('authErr')); };
 $('authForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = $('aEmail').value.trim(), password = $('aPass').value;

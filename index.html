@@ -15,19 +15,24 @@
 
   <!-- sign up / sign in -->
   <section class="screen" id="s-auth" hidden>
-    <div class="auth">
-      <div class="brand"><b>ESCAPAID</b></div>
-      <h1 id="authTitle">Start roaming</h1>
-      <p class="muted" id="authLead">Create your Escapaid account to get access to your Roamer card, stamps, Wild Cards, rewards and more through our monthly Escapaid activities.</p>
-      <form id="authForm" novalidate>
+    <div class="au-hero" aria-hidden="true">
+      <img src="art/s1-022.webp?v=4" alt="" class="on"><img src="art/s1-008.webp?v=4" alt=""><img src="art/s1-020.webp?v=4" alt="">
+      <div class="au-top"><svg class="au-mk" viewBox="23 17 1957 707"><use href="#escMark"/></svg><b class="au-wm">ESCAPAID.</b></div>
+    </div>
+    <div class="auth au-body">
+      <small class="au-k" id="authKick">Trinidad &amp; Tobago's active-life app</small>
+      <h1 id="authTitle" class="au-h">Get out there<span>.</span></h1>
+      <p id="authLead" class="au-lead">Hikes, runs and active events across T&amp;T, all in one place. Book Escapaid trips, collect stamps and Wild Cards, and meet people who get out there.</p>
+      <ul class="au-pts" id="authPts"><li><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</li><li><svg viewBox="0 0 24 24"><path d="M3 19l6-11 4 6 3-4 5 9z"/></svg>Born to Roam</li><li><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M14.5 15c2.6-.6 5 .6 6 4"/></svg>Your crew</li></ul>
+      <form id="authForm" class="au-card" novalidate>
         <label class="f" for="aEmail">Email</label><input type="email" id="aEmail" autocomplete="email" required>
         <label class="f" for="aPass">Password</label><input type="password" id="aPass" autocomplete="new-password" minlength="8" required>
         <p class="hint" id="passHint">At least 8 characters.</p>
         <div class="err" id="authErr" role="alert"></div>
-        <button class="btn go wide" type="submit" id="authGo">Create account</button>
+        <button class="btn go wide" type="submit" id="authGo">Create my free account</button>
       </form>
       <button class="link" id="authForgot" hidden>Forgot password?</button>
-      <button class="link" id="authSwap">Already have an account? Sign in</button>
+      <button class="link au-swap" id="authSwap">Already a Roamer? <b>Sign in</b></button>
     </div>
   </section>
 
