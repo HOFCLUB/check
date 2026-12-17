@@ -1508,7 +1508,7 @@ function renderSocial() {
   <section id="socAd" class="ad6"></section>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <section class="crew" id="crew"></section>
-  <p class="soc-phil">Recreation, fitness and exploring. <b>The Escapaid way of life.</b></p>
+  <p class="soc-phil"><span>Recreation, fitness and exploring. <b>The Escapaid way of life.</b></span></p>
   <h3 class="soc-h">Find us out there</h3>
   <div class="soc-links">
     <a class="soc-ig" href="${LINKS.wa}" target="_blank" rel="noopener"><span><small>Community</small><b>Join the WhatsApp community</b></span><i>›</i></a>
