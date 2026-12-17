@@ -18,7 +18,7 @@
 .ad6 .bars i{flex:1;height:.8cqw;min-height:2px;border-radius:1cqw;background:#0d100259;overflow:hidden}
 .ad6 .bars b{display:block;height:100%;background:#FFFBF0;transform-origin:left}
 .ad6 .pills{display:flex;justify-content:space-between;margin:2.6cqw 5cqw 0}
-.ad6 .pills span{font:700 2.8cqw/1 Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:2cqw 3cqw;border-radius:9cqw;background:#0d1002c4;color:#F4FFAE;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ad6 .pills span{font:700 2.8cqw/1 Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:2cqw 3cqw;border-radius:9cqw;background:#0d1002e0;color:#F4FFAE}
 .ad6 .pills .cs{color:#FF9900}
 .ad6.still{cursor:default}.ad6.still .bars{visibility:hidden}
 /* 1 · open: sunrise */
@@ -108,3 +108,11 @@
 .ad6 .row{display:flex;gap:3.2cqw;white-space:nowrap;font:400 6.6cqw/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
 .ad6 .row span{display:block}.ad6 .row .m{color:#FF9900;font-style:italic}
 .ad6 .soon{margin-top:10cqw;font:700 3.1cqw/1 Inter,sans-serif;letter-spacing:.34em;margin-right:-.34em;text-transform:uppercase;color:#262C02;background:#F4FFAE;padding:2.6cqw 5cqw;border-radius:9cqw}
+
+/* Smoothness (17 Dec): the Wild Cards and Trail Card keep their look but drop their own idle effects inside the ad,
+   and the moving pieces get their own layers so phones don't repaint the whole panel every frame */
+.ad6 .tile,.ad6 .tile *,.ad6 .tc,.ad6 .tc *{animation:none!important;transition:none!important}
+.ad6 .wc,.ad6 .tcw{filter:none}
+.ad6 .wc .tile,.ad6 .tcw .tc{box-shadow:none}
+.ad6 .wc,.ad6 .tcw,.ad6 .pr,.ad6 .phone,.ad6 .list,.ad6 .hand,.ad6 .sun,.ad6 .e-big b{will-change:transform}
+.ad6{contain:strict}

@@ -1302,3 +1302,6 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .mp-vp{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;white-space:nowrap;margin-top:8px;padding:6px 12px;border:1px solid #F4FFAE40;border-radius:999px;background:#F4FFAE14;color:#F4FFAE;font:600 12.5px/1.2 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mp-vp i{font-style:normal;color:#FF9900;font-size:16px;line-height:1}
 .mp-vp:active{background:#F4FFAE29}
+
+/* Smoothness (17 Dec): the gold buttons (Leaderboard, Book a hike) no longer animate their background, which repainted them every frame on phones. The light sweep stays (it only moves, so it's cheap). */
+.me-lb{animation:none;background-position:0 0}

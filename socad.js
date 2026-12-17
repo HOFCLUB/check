@@ -8,7 +8,7 @@ const S = { open: 0, share: 4.4, feed: 8.6, five: 12.8, cards: 16.0, safe: 20.4,
 const KEYS = Object.keys(S), START = KEYS.map(k => S[k]);
 const PHOTOS = { peaks: 'art/s1-024.webp?v=4', coast: 'art/s1-008.webp?v=4', falls: 'art/s1-020.webp?v=4', ridge: 'art/s1-022.webp?v=4', palms: 'art/s1-033.webp?v=4', wet: 'art/s1-035.webp?v=4' };
 const E = { out: 'cubic-bezier(.16,1,.3,1)', io: 'cubic-bezier(.7,0,.2,1)', snap: 'cubic-bezier(.2,1.5,.4,1)', soft: 'cubic-bezier(.4,0,.2,1)', lin: 'linear', in: 'cubic-bezier(.6,0,.9,.4)' };
-let anims = [], root = null, io = null, ro = null, running = false;
+let anims = [], root = null, io = null, ro = null, running = false, visible = false, hooked = false;
 const TILE = 170; // Wild Cards render at their in-app size, then scale to fit, so every label fits the sticker exactly
 
 function track(el, frames, ease = E.out) { // frames: [[seconds, {css}, easing-to-next?], ...]
@@ -19,6 +19,7 @@ function track(el, frames, ease = E.out) { // frames: [[seconds, {css}, easing-t
 }
 const tf = (x = 0, y = 0, s = 1, r = 0) => ({ transform: `translate(${x}, ${y}) scale(${s}) rotate(${r}deg)` });
 const op = o => ({ opacity: o });
+const on = o => ({ opacity: o, visibility: o ? 'visible' : 'hidden' }); // scenes: hidden when off so they cost nothing to draw
 // from -> to at t over d; optional reset back to "from" once its scene is off screen (only the opener needs it, for the loop)
 const inn = (el, t, from, to, d = .55, ease = E.out, reset) => track(el, [[0, from], [t, from, ease], [t + d, to]].concat(reset ? [[reset, to, E.lin], [reset + .01, from]] : []));
 const rise = (el, t, d = .55, reset) => inn(el, t, tf(0, '135%'), tf(), d, E.out, reset);
@@ -74,7 +75,7 @@ function html(o) {
 }
 
 function wipeIn(sc, a, b) { // TV cut: wipe in from the right with a mango edge, hold, then sit under the next cut
-  track(sc, [[0, op(0)], [a, op(0), E.lin], [a + .001, op(1)], [b - .001, op(1), E.lin], [b, op(0)]], E.lin);
+  track(sc, [[0, on(0)], [a, on(0), E.lin], [a + .001, on(1)], [b - .001, on(1), E.lin], [b, on(0)]], E.lin);
   track(sc, [[0, { clipPath: 'inset(0 0 0 100%)' }], [a, { clipPath: 'inset(0 0 0 100%)' }, E.io], [a + .6, { clipPath: 'inset(0 0 0 0%)' }]], E.io);
   const ed = sc.querySelector('.edge');
   if (ed) track(ed, [[0, { transform: 'translateX(100cqw)' }], [a, { transform: 'translateX(100cqw)' }, E.io], [a + .6, { transform: 'translateX(-12cqw)' }]], E.io);
@@ -83,7 +84,7 @@ function wipeIn(sc, a, b) { // TV cut: wipe in from the right with a mango edge,
 function timeline() {
   const R = 5.1; // the opener resets after it's covered, ready for the next loop
   /* 1 · OPEN: sunrise over the hills, the chips slam in, the line lands */
-  track($q('.s-open'), [[0, op(1)], [5.05 - .001, op(1), E.lin], [5.05, op(0)], [T - .7, op(0), E.lin], [T - .699, op(1)]], E.lin);
+  track($q('.s-open'), [[0, on(1)], [5.05 - .001, on(1), E.lin], [5.05, on(0)], [T - .7, on(0), E.lin], [T - .699, on(1)]], E.lin);
   track($q('.s-open .sun'), [[0, tf(0, '34cqw', .85)], [3.4, tf(0, 0, 1)], [R, tf(0, 0, 1), E.lin], [R + .01, tf(0, '34cqw', .85)]], E.soft);
   track($q('.s-open .hills .h1'), [[0, tf('-2%')], [4.4, tf('1%')], [R, tf('1%'), E.lin], [R + .01, tf('-2%')]], E.soft);
   track($q('.s-open .birds'), [[0, tf('-10cqw', '2cqw')], [4.4, tf('8cqw', '-2cqw')], [R, tf('8cqw', '-2cqw'), E.lin], [R + .01, tf('-10cqw', '2cqw')]], E.lin);
@@ -150,6 +151,7 @@ function timeline() {
   track($q('.pills'), [[0, op(1)], [24.2, op(1), E.soft], [24.5, op(0)], [T - .5, op(0), E.soft], [T, op(1)]]);
 }
 
+function sync() { setPlaying(visible && !document.hidden && !!root && root.isConnected); }
 function setPlaying(on) { if (on === running) return; running = on; anims.forEach(a => on ? a.play() : a.pause()); }
 function seek(t) { anims.forEach(a => a.currentTime = t * 1000); }
 function mount(el, o) {
@@ -162,9 +164,9 @@ function mount(el, o) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { seek(29.0); el.classList.add('still'); return; }
   const imgs = [...el.querySelectorAll('img')];
   const ready = Promise.all([document.fonts ? document.fonts.ready : 0, ...imgs.map(i => i.decode ? i.decode().catch(() => 0) : 0)]);
-  let visible = false; const sync = () => setPlaying(visible && !document.hidden);
-  ready.then(() => { io = new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }, { threshold: .25 }); io.observe(el); });
-  document.addEventListener('visibilitychange', sync);
+  visible = false; const mounted = el;
+  ready.then(() => { if (root !== mounted) return; io = new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }, { threshold: .25 }); io.observe(el); });
+  if (!hooked) { hooked = true; document.addEventListener('visibilitychange', sync); } // one listener for the life of the app
   el.onclick = e => { const r = el.getBoundingClientRect(), now = (anims[0].currentTime / 1000) % T, keys = START.concat(T);
     const cur = keys.filter(k => k <= now + .01).pop(), back = e.clientX - r.left < r.width / 3;
     seek(back ? (now - cur < 1 ? keys[Math.max(0, keys.indexOf(cur) - 1)] : cur) : keys[keys.indexOf(cur) + 1] % T); };
