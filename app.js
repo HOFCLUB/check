@@ -298,10 +298,11 @@ function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
-  box.innerHTML = EscCal.html(calY, calM, calEvents, info) + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
+  const cnt = calCounts[calY + '-' + calM] || {};
+  box.innerHTML = EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl }) + (calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
   $('calBook').onclick = () => openBooking();
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
-  box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
+  box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calFl = 'all'; calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
@@ -309,7 +310,13 @@ function renderCal(animate) {
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
   calInfo = info;
   box.querySelectorAll('.cal-c[data-ev], .cal-row[data-ev]').forEach(b => { const e = calEvents.find(x => x.id === b.dataset.ev); if (e) b.onclick = () => openDayCard(e.date, b.classList.contains('cal-c') ? b : null); });
+  box.querySelectorAll('.cal-c[data-day]').forEach(b => b.onclick = () => openDayCard(b.dataset.day, b));
+  box.querySelectorAll('.cal-row[data-ls]').forEach(b => { const l = calList.find(x => x.id === b.dataset.ls); if (l) b.onclick = () => openDayCard(l.date, null, l.id); });
+  box.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { calFl = b.dataset.fl; renderCal(false); });
   decorateCalBdays(box, calY, calM);
+  if (!calCounts[calY + '-' + calM] && calList.some(l => l.date.slice(0, 7) === isoD(new Date(calY, calM, 1)).slice(0, 7))) { const y = calY, m = calM;
+    loadListingCounts(y, m).then(c => { if (calY !== y || calM !== m || !box.isConnected) return; // fill in the interested counts without restarting the animation
+      box.querySelectorAll('.cal-row[data-ls]').forEach(r => { const n = c[r.dataset.ls]; if (n && n.interested) { const sm = r.querySelector('.cal-rx small'); if (sm && !/interested/.test(sm.textContent)) sm.textContent += ` · ${n.interested} interested`; } }); }); }
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
@@ -800,6 +807,57 @@ async function renderEvents(el) {
     ${past.length ? `<details style="margin-top:12px"><summary class="muted">Past events (${past.length})</summary>${past.map(card).join('')}</details>` : ''}`;
   $('evNew').onclick = () => openEventEditor(null, () => renderEvents(el));
   el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEventEditor((data || []).find(e => e.id === b.dataset.ed), () => renderEvents(el)));
+  const ox = document.createElement('div'); ox.className = 'ox-staff'; el.appendChild(ox); renderOutside(ox);
+}
+/* Staff › Events › Outside events: founder and admins list other organisers' events on the calendar */
+async function renderOutside(el) {
+  const today = ttToday(), { data, error } = await sb.from('listings').select('*').order('date');
+  if (error) { el.innerHTML = `<h3 class="td-h">Outside events</h3><div class="panel"><p style="margin:0">${/listings/.test(error.message) ? 'Run patch-25-outside-events.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`; return; }
+  const all = data || [], up = all.filter(l => l.date >= today), past = all.filter(l => l.date < today).reverse();
+  const c = {}; if (up.length) { const r = await sb.rpc('listing_counts', { p_from: today, p_to: up[up.length - 1].date }); (r.data || []).forEach(x => c[x.id] = x); }
+  const row = l => { const n = c[l.id] || {}, d = new Date(l.date + 'T12:00:00');
+    return `<button class="ev-row" data-lx="${l.id}"><span class="ev-d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-TT', { month: 'short' })}</small></span><span class="ev-m"><b>${esc(l.title)}</b><small>${esc(lsCat(l))}${l.organiser ? ' · ' + esc(l.organiser) : ''}${l.status !== 'published' ? ' · ' + (l.status === 'draft' ? 'Hidden' : 'Cancelled') : ''}${n.interested || n.registers ? ` · ${n.interested || 0} interested · ${n.registers || 0} register taps` : ''}</small></span><i>›</i></button>`; };
+  el.innerHTML = `<h3 class="td-h" style="margin-top:22px">Outside events</h3><p class="hint" style="margin-top:0">Other organisers' 5Ks, hikes, rides and fitness events. They show on the calendar as Around T&amp;T. Register opens the organiser's page and every tap is counted.</p>
+    <button class="btn" id="lxNew" style="width:100%;margin-bottom:12px">+ Add outside event</button>
+    ${up.length ? up.map(row).join('') : '<p class="hint">None upcoming.</p>'}
+    ${past.length ? `<details style="margin-top:12px"><summary class="muted">Past outside events (${past.length})</summary>${past.map(row).join('')}</details>` : ''}`;
+  $('lxNew').onclick = () => openListingEditor(null, () => renderOutside(el));
+  el.querySelectorAll('[data-lx]').forEach(b => b.onclick = () => openListingEditor(all.find(l => l.id === b.dataset.lx), () => renderOutside(el)));
+}
+function openListingEditor(l, done) {
+  l = l || { category: 'run', status: 'published' };
+  const o = openFull(`<div class="full-hd"><small>Staff · Outside event</small><h2>${l.id ? 'Edit outside event' : 'Add outside event'}</h2></div>
+    <div class="bk-sec"><h3><span>1</span>What and who</h3>
+      <label class="f" for="lTitle">Name</label><input id="lTitle" maxlength="90" value="${esc(l.title || '')}" placeholder="e.g. Fit For Fete 5K">
+      <label class="f" for="lOrg">Organiser</label><input id="lOrg" maxlength="80" value="${esc(l.organiser || '')}" placeholder="e.g. Extra Mile Events">
+      <label class="f" for="lCat">Type</label><select id="lCat">${Object.entries(EscCal.CATS).map(([k, v]) => `<option value="${k}" ${l.category === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="bk-sec"><h3><span>2</span>When and where</h3>
+      <div class="row"><div style="flex:1"><label class="f" for="lDate">Date</label><input id="lDate" type="date" value="${l.date || ''}"></div><div style="flex:1"><label class="f" for="lStart">Start time</label><input id="lStart" maxlength="20" value="${esc(l.starts || '')}" placeholder="6:00 AM"></div></div>
+      <label class="f" for="lEnd">Ends on (only if it runs over several days)</label><input id="lEnd" type="date" value="${l.end_date || ''}">
+      <label class="f" for="lVenue">Venue</label><input id="lVenue" maxlength="100" value="${esc(l.venue || '')}" placeholder="e.g. Queen's Park Savannah">
+      <label class="f" for="lArea">Area</label><input id="lArea" maxlength="60" value="${esc(l.area || '')}" placeholder="e.g. Port of Spain"></div>
+    <div class="bk-sec"><h3><span>3</span>Entry and link</h3>
+      <label class="f" for="lPrice">Entry (as the organiser states it)</label><input id="lPrice" maxlength="40" value="${esc(l.price || '')}" placeholder="e.g. TT$160 (blank = see the organiser's page)">
+      <label class="f" for="lLink">Registration link</label><input id="lLink" type="url" inputmode="url" value="${esc(l.link || '')}" placeholder="https://…">
+      <label class="f" for="lNote">Good to know (optional)</label><textarea id="lNote" rows="2" maxlength="280">${esc(l.note || '')}</textarea>
+      <label class="f" for="lSrc">Where we found it (team only)</label><input id="lSrc" maxlength="120" value="${esc(l.source || '')}" placeholder="e.g. Extra Mile race calendar"></div>
+    <div class="bk-sec"><h3><span>4</span>Show it</h3>
+      <select id="lStat"><option value="published" ${l.status === 'published' ? 'selected' : ''}>On the calendar</option><option value="draft" ${l.status === 'draft' ? 'selected' : ''}>Hidden (team only)</option><option value="cancelled" ${l.status === 'cancelled' ? 'selected' : ''}>Cancelled (stays on the calendar, marked cancelled)</option></select></div>
+    <button class="btn go" id="lSave" style="width:100%">Save</button>${l.id ? '<button class="btn" id="lDel" style="width:100%;margin-top:10px">Remove</button>' : ''}<div class="err" id="lErr"></div>`);
+  $('lSave').onclick = async () => {
+    const p = { id: l.id || '', title: $('lTitle').value.trim(), organiser: $('lOrg').value.trim(), category: $('lCat').value, date: $('lDate').value, starts: $('lStart').value.trim(), end_date: $('lEnd').value,
+      venue: $('lVenue').value.trim(), area: $('lArea').value.trim(), price: $('lPrice').value.trim(), link: $('lLink').value.trim(), note: $('lNote').value.trim(), source: $('lSrc').value.trim(), status: $('lStat').value };
+    if (p.title.length < 3 || !p.date) return $('lErr').textContent = 'Add a name and a date.';
+    if (p.link && !/^https:\/\/\S+$/i.test(p.link)) return $('lErr').textContent = 'The link has to start with https://';
+    if (p.end_date && p.end_date < p.date) return $('lErr').textContent = 'The end date is before the start date.';
+    $('lSave').disabled = true;
+    const { error } = await sb.rpc('staff_save_listing', { p });
+    if (error) { $('lSave').disabled = false; return $('lErr').textContent = /staff_save_listing/.test(error.message) ? 'Run patch-25-outside-events.sql in Supabase first.' : error.message.replace(/^.*?:\s/, ''); }
+    toast('Saved'); calCounts = {}; await loadListings(); o.querySelector('.full-x').click(); done && done();
+  };
+  if ($('lDel')) $('lDel').onclick = async () => { if (!confirm('Remove this outside event from the calendar? Interested counts and register taps for it go too.')) return;
+    const { error } = await sb.rpc('staff_delete_listing', { p_id: l.id }); if (error) return toast(friendly(error));
+    toast('Removed'); calCounts = {}; await loadListings(); o.querySelector('.full-x').click(); done && done(); };
 }
 function openEventEditor(e, done) {
   e = e || { kind: 'hike', paid: true, waitlist: true, credit_ok: true, pass_ok: false, published: true, questions: ['emergency', 'swim', 'food', 'health', 'pickup'], pickups: [] };
@@ -916,6 +974,20 @@ const bdayOK = () => onTeam || (BDAY_LIVE && !!profile && 'bday_cal' in profile)
 const BD_ROSE = '#FFCF5C'; // birthday gold: birthdays have one fixed colour on the calendar; mango stays for Escapaid events
 const bdayCol = () => BD_ROSE;
 let calInfo = null;
+/* Outside events ("Around T&T", patch 25): other organisers' 5Ks, hikes, rides and fitness events on the calendar.
+   Escapaid only lists them: Register opens the organiser's own page and each tap is counted for later organiser reports. */
+let calList = [], calCounts = {}, calFl = 'all';
+async function loadListings() {
+  const from = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await sb.from('listings').select('id,title,organiser,category,date,end_date,starts,area,venue,price,link,note,status,source').gte('date', from).order('date');
+  calList = error ? [] : (data || []);
+}
+async function loadListingCounts(y, m) {
+  const key = y + '-' + m; if (calCounts[key]) return calCounts[key];
+  const { data, error } = await sb.rpc('listing_counts', { p_from: isoD(new Date(y, m, 1)), p_to: isoD(new Date(y, m + 1, 0)) });
+  const o = {}; (error ? [] : data || []).forEach(r => o[r.id] = r); return (calCounts[key] = o);
+}
+const lsCat = l => (EscCal.CATS[l.category] || EscCal.CATS.other)[0];
 const BD_DECO = {
   cake: ['Cake', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3.6" width="2" height="5" rx=".8" fill="currentColor"/><path d="M12 .6c1.3 1.5 1.3 2.8 0 3.4-1.3-.6-1.3-1.9 0-3.4z" fill="#F4FFAE"/><rect x="5.5" y="9" width="13" height="5.4" rx="1.6" fill="currentColor"/><rect x="3" y="14" width="18" height="7.4" rx="1.8" fill="currentColor"/><path d="M3 16.2c1.5 0 1.5 1.4 3 1.4s1.5-1.4 3-1.4 1.5 1.4 3 1.4 1.5-1.4 3-1.4 1.5 1.4 3 1.4 1.5-1.4 3-1.4" stroke="#262C02" stroke-opacity=".45" stroke-width="1.4" fill="none"/><path d="M5.5 11.2c1.1 0 1.1 1.1 2.2 1.1s1.1-1.1 2.2-1.1 1.1 1.1 2.1 1.1 1.1-1.1 2.2-1.1 1.1 1.1 2.2 1.1 1.1-1.1 2.1-1.1" stroke="#262C02" stroke-opacity=".45" stroke-width="1.2" fill="none"/></svg>'],
   gift: ['Gift', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.4C10.2 3.2 6.2 3.4 6.6 6c.3 1.6 3 1.6 5.4 1.4zm0 0c1.8-4.2 5.8-4 5.4-1.4-.3 1.6-3 1.6-5.4 1.4z" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="7.6" width="18" height="4.6" rx="1.2" fill="currentColor"/><rect x="4.4" y="12.2" width="15.2" height="9.2" rx="1.4" fill="currentColor"/><rect x="10.8" y="7.6" width="2.4" height="13.8" fill="#262C02" fill-opacity=".45"/></svg>'],
@@ -1135,9 +1207,10 @@ function sceneHTML(k) {
 }
 const evScene = () => 'outdoor'; // one outdoor, active-living scene that suits every Escapaid activity
 let dcOpen = null;
-function openDayCard(day, from) {
-  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day);
-  if (!rows.length && !evs.length) return;
+function openDayCard(day, from, focusId) {
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), lst = calList.filter(l => l.date === day);
+  if (!rows.length && !evs.length && !lst.length) return;
+  const cnt = calCounts[day.slice(0, 4) + '-' + (+day.slice(5, 7) - 1)] || {};
   const myMD = profile.dob ? profile.dob.slice(5) : '', when = new Date(day + 'T12:00:00'), today = day === ttToday();
   const nice = when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const bdCard = r => { const twin = !r.is_me && myMD && bdayIn('2000-' + myMD, +day.slice(0, 4)) === day && profile.bday_cal !== false;
@@ -1161,9 +1234,21 @@ function openDayCard(day, from) {
       <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3>${place ? `<p class="dc-place">${pin}${esc(place)}</p>` : ''}
       <ul class="dc-rows">${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
       <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? '<p class="dc-note">You were there. It\'s on your Trail Card.</p>' : ''}</div></div></article>`; };
+  const lsCard = l => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
+    const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+    const clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', tag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg>', note = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg>';
+    const place = [l.venue, l.area && !(l.venue || '').includes(l.area) ? l.area : ''].filter(Boolean).join(', ');
+    const when = [l.starts, l.end_date && l.end_date !== l.date ? 'until ' + new Date(l.end_date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
+    return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}"><div class="dc-oxb"><svg class="dc-route" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 96C60 96 70 40 140 44s90 52 160 30 60-46 110-50"/></svg>
+        <div class="dc-top"><span class="dc-chip">${cx ? 'Cancelled' : 'Around T&amp;T · ' + esc(lsCat(l))}</span><span class="dc-date">${today ? 'Today' : nice}</span></div></div>
+      <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3>${place ? `<p class="dc-place">${pin}${esc(place)}</p>` : ''}
+      <ul class="dc-rows">${when ? `<li>${clock}<span><small>Starts</small>${esc(when)}</span></li>` : ''}<li>${tag}<span><small>Entry</small>${esc(l.price || 'See the organiser’s page')}</span></li>${l.note ? `<li>${note}<span><small>Good to know</small>${esc(l.note)}</span></li>` : ''}</ul>
+      ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn dc-ghost dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!c.mine}">${c.mine ? 'Interested ✓' : 'Interested'}${c.interested ? ` · ${c.interested}` : ''}</button>` : ''}</div>`}
+      <p class="dc-fine">Not an Escapaid event. Details come from the organiser and can change, so check their page before you go.</p></div></article>`; };
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
-  const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard)];
-  const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard), ...lst.map(lsCard)];
+  const nEv = evs.length + lst.length;
+  const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', nEv ? `${nEv} event${nEv > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   if (dcOpen) dcOpen.remove();
   const o = document.createElement('div'); o.className = 'dc'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }));
   o.innerHTML = `<div class="dc-bg"></div><div class="dc-in"><div class="dc-hd"><div><small>${when.toLocaleDateString('en-GB', { weekday: 'long' })}${tag ? ' · ' + tag : ''}</small><h2>${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</h2></div><button class="dc-x" aria-label="Close">×</button></div>
@@ -1177,9 +1262,16 @@ function openDayCard(day, from) {
   o.querySelector('.dc-x').onclick = close; o.querySelector('.dc-bg').onclick = close;
   o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); o.querySelector('.dc-x').focus();
   const dots = o.querySelectorAll('.dc-dots i');
+  if (focusId) { const fc = o.querySelector(`[data-card="${focusId}"]`); if (fc) requestAnimationFrame(() => { tr.scrollLeft = fc.offsetLeft - first.offsetLeft; }); }
   if (dots.length) tr.addEventListener('scroll', () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
+    if (k === 'reg') { const l = calList.find(x => x.id === b.dataset.id); if (!l || !l.link) return; sb.rpc('listing_click', { p_id: l.id }).then(() => {}, () => {}); window.open(l.link, '_blank', 'noopener'); return; }
+    if (k === 'int') { const id = b.dataset.id, c = cnt[id] = cnt[id] || { interested: 0, mine: false }; b.disabled = true;
+      const { error } = c.mine ? await sb.from('listing_saves').delete().eq('listing_id', id).eq('user_id', user.id) : await sb.from('listing_saves').insert({ listing_id: id, user_id: user.id });
+      b.disabled = false; if (error) return toast(friendly(error));
+      c.mine = !c.mine; c.interested = Math.max(0, (c.interested || 0) + (c.mine ? 1 : -1)); b.setAttribute('aria-pressed', c.mine);
+      b.textContent = (c.mine ? 'Interested ✓' : 'Interested') + (c.interested ? ` · ${c.interested}` : ''); if (c.mine) toast('Saved to your interested list'); return; }
     if (k === 'celebrate') { close(); return openBdaySheet(); }
     if (k === 'tile') { close(); setView('me'); return meGo('bday'); }
     if (k === 'profile') { close(); return openProfile(b.dataset.h); }
@@ -1407,7 +1499,7 @@ async function openProfile(handle, onChange) {
     <div class="rp-hd">${rpAvatar(p, ini)}${btn}</div>
     <h2 class="rp-name${ac ? ' ac' : ''}">${esc(p.display_name)}</h2><p class="rp-h">@${esc(p.handle)}${p.visibility === 'private' ? ' <span class="rp-lk" title="Private profile">🔒</span>' : ''}${p.follows_me && !p.me ? ' · follows you' : ''}</p>
     ${p.team ? `<span class="rp-team">${esc(p.team)}</span>` : ''}
-    <div class="rp-ct"><span><b>${p.followers}</b> followers</span><span><b>${p.following_n}</b> following</span>${p.me && p.requests ? `<button class="chip go" id="rpReq">${p.requests} follow request${p.requests > 1 ? 's' : ''}</button>` : ''}</div>
+    <div class="rp-ct"><button class="rp-cn" data-fl="followers" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.followers}</b> followers</button><button class="rp-cn" data-fl="following" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.following_n}</b> following</button>${p.me && p.requests ? `<button class="chip go" id="rpReq">${p.requests} follow request${p.requests > 1 ? 's' : ''}</button>` : ''}</div>
     ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}
       <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
       ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}
@@ -1417,12 +1509,37 @@ async function openProfile(handle, onChange) {
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
     <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p></div>`;
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
+    o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
+      const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) Object.assign(p, r2.data); draw(); onChange && onChange(); }));
     const f = o.querySelector('#rpF'); if (!f) return;
     f.onclick = async () => { f.disabled = true; const { error: e2 } = await toggleFollow(p); f.disabled = false; if (e2) return toast(friendly(e2));
       const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) { for (const k of Object.keys(p)) if (!(k in r2.data)) delete p[k]; Object.assign(p, r2.data); }
       if (p.requested) toast('Request sent'); draw(); onChange && onChange(); };
   };
   draw();
+}
+/* Followers / Following lists (patch 26): tap a count on any profile you can see, like Instagram and TikTok */
+async function openFollowList(handle, kind, name, onChange) {
+  const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const o = openFull(`<div class="fl-hd"><small>${esc(name || '@' + handle)}</small><div class="subtabs fl-tabs"><button data-k="followers">Followers</button><button data-k="following">Following</button></div></div><ul class="crew-l fl-l" id="flL"></ul>`, 'esc');
+  let changed = false; const x = o.querySelector('.full-x'), xc = x.onclick; x.onclick = e => { xc && xc.call(x, e); if (changed) onChange && onChange(); };
+  const show = async k => { kind = k; o.querySelectorAll('.fl-tabs [data-k]').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k));
+    const L = o.querySelector('#flL'); L.innerHTML = `<li>${escLoad()}</li>`;
+    const { data, error } = await sb.rpc('follow_list', { p_handle: handle, p_kind: k });
+    if (error) { L.innerHTML = `<li class="hint">${/follow_list/.test(error.message) ? 'Lists switch on soon.' : esc(friendly(error))}</li>`; return; }
+    const rows = data || [];
+    L.innerHTML = rows.length ? rows.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
+      <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me && !r.me ? ' · follows you' : ''}</small></span>
+      ${r.me ? '<span class="chip">You</span>' : `<button class="btn sm ${r.following || r.requested ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following || r.requested ? 1 : 0}">${r.following ? 'Following' : r.requested ? 'Requested' : r.follows_me ? 'Follow back' : 'Follow'}</button>`}</li>`).join('')
+      : `<li class="hint fl-none">${k === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</li>`;
+    L.querySelectorAll('[data-h]').forEach(e => e.onclick = () => openProfile(e.dataset.h, () => { changed = true; show(kind); }));
+    L.querySelectorAll('[data-fu]').forEach(b => b.onclick = async () => { const on = b.dataset.on === '1'; b.disabled = true;
+      const { error: e2 } = on ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', b.dataset.fu) : await sb.from('follows').insert({ follower: user.id, followee: b.dataset.fu });
+      b.disabled = false; if (e2) return toast(friendly(e2)); changed = true;
+      let req = false; if (!on) { const { data: fr } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', b.dataset.fu).maybeSingle(); req = fr && fr.accepted === false; }
+      b.dataset.on = on ? '0' : '1'; b.textContent = on ? 'Follow' : req ? 'Requested' : 'Following'; b.classList.toggle('go', on); if (req) toast('Request sent'); }); };
+  o.querySelectorAll('.fl-tabs [data-k]').forEach(b => b.onclick = () => show(b.dataset.k));
+  show(kind);
 }
 function unlockTrack(h) {
   return `<div class="ul"><div class="ul-hd"><b>Roamer unlocks</b><small>${h} verified hike${h === 1 ? '' : 's'}</small></div>${UNLOCKS.map(u => { const on = h >= u.n;
@@ -1477,7 +1594,8 @@ async function renderCrew() {
     <p class="crew-sub" id="crewSub">Suggested for you</p><ul class="crew-l" id="crewL"><li>${escLoad()}</li></ul>
     <button class="btn crew-inv" id="crewInv">Invite friends to Escapaid</button>`;
   const counts = async () => { const [a, b] = await Promise.all([sb.from('follows').select('followee', { count: 'exact', head: true }).eq('follower', user.id).eq('accepted', true), sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', true)]);
-    if ($('crewCt')) $('crewCt').innerHTML = a.error ? '' : `<b>${a.count || 0}</b> following · <b>${b.count || 0}</b> followers`;
+    if ($('crewCt')) { $('crewCt').innerHTML = a.error ? '' : `<button class="rp-cn" data-fl="following"><b>${a.count || 0}</b> following</button> · <button class="rp-cn" data-fl="followers"><b>${b.count || 0}</b> followers</button>`;
+      $('crewCt').querySelectorAll('[data-fl]').forEach(x => x.onclick = () => openFollowList(profile.handle, x.dataset.fl, 'Your Crew', () => { counts(); list($('crewQ') ? $('crewQ').value.trim() : ''); })); }
     const rq = await sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', false);
     const R = $('crewReq'); if (R) { R.hidden = !(rq.count > 0); R.innerHTML = `<b>${rq.count}</b> follow request${rq.count > 1 ? 's' : ''} <span>Review ›</span>`; R.classList.toggle('attn', rq.count > 0); } };
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
@@ -1725,7 +1843,7 @@ function renderMe() {
     <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
     <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
   $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
-  $('mePassQr').onclick = () => { const o = openFull(`<div class="pass-big"><small class="bd-k">My Pass</small><h2>${esc(profile.display_name)}</h2><p class="muted">@${esc(profile.handle)}</p><div class="qrbox big">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><p class="qrnote">Show this to Escapaid staff at check-in. Keep it private.</p></div>`, 'esc'); };
+  $('mePassQr').onclick = () => { const o = openFull(`<div class="pass-big"><div class="pb-card"><small class="bd-k">My Pass</small><h2>${esc(profile.display_name)}</h2><p class="pb-h">@${esc(profile.handle)}</p><div class="qrbox big">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div><p class="qrnote">Show this to Escapaid staff at check-in.<br>Keep it private.</p></div></div>`, 'pass'); };
   $('v-me').querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.state && history.state.mePg ? history.back() : meGo(''));
   $('meVis').value = profile.visibility === 'public' ? 'public' : 'private'; renderLook();
   $('meHandle').oninput = () => { $('meHandle').value = $('meHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
@@ -2235,7 +2353,7 @@ async function boot() {
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
-  show('s-main'); await Promise.all([loadDesigns(), loadMine(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
+  show('s-main'); await Promise.all([loadDesigns(), loadMine(), loadListings(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
   loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges(); setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
   if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
 }

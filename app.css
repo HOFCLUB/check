@@ -1177,7 +1177,8 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 /* No orphans: balanced headings, pretty paragraphs */
 h1,h2,h3,.dc-name,.wn-h,.bd-h{text-wrap:balance}
 p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
-.cal-ft{white-space:nowrap;font-size:clamp(9.5px,2.9vw,12px);letter-spacing:.14em;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.cal-ft{container-type:inline-size;text-align:center;margin-bottom:0}
+.cal-ft span{display:block;white-space:nowrap;letter-spacing:.14em;font-size:min(12px,3.8cqi)} /* one full line at every width, never cut off */
 .soc-phil{container-type:inline-size;text-align:center}
 .soc-phil span{display:block;white-space:nowrap;font-size:min(15px,3.35cqi)} /* always one line: sized to the width it has, never clipped */
 /* Event day card: scene band on top, clean body below */
@@ -1210,8 +1211,17 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .mp-l .pname{font-size:24px;overflow-wrap:anywhere}.mp-n{display:block;margin-top:4px;font:600 11px Inter;letter-spacing:.1em;text-transform:uppercase;color:#FF9900}
 .mp-qr{position:relative;z-index:1;flex:none;width:92px;padding:6px 6px 4px;border:0;border-radius:12px;background:#fff;cursor:pointer}
 .mp-qr svg{display:block;width:100%;height:auto}.mp-qr small{display:block;font:600 9px Inter;color:#262C02;margin-top:2px}
-.pass-big{text-align:center;padding-top:30px}.pass-big h2{margin:8px 0 0;font:400 40px/1 Anton,Impact,sans-serif;text-transform:uppercase}
-.qrbox.big{width:min(300px,80vw);margin:22px auto 12px}
+/* My Pass, full screen: one centred card; the close button sits outside the layout so nothing shifts */
+.full-pass{--ink:#F4FFAE;--mute:#a9b27a;color:#F4FFAE;background:radial-gradient(ellipse at 50% 0%,#3a2c08 0%,#141805 58%)} /* always the dark pass, in light or dark mode */
+.full-pass .full-x{background:#262C02;border-color:#4d5a12;color:#F4FFAE}
+.full-pass .full-x{position:fixed;float:none;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px))}
+.pass-big{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 54px);display:flex;align-items:center;justify-content:center;text-align:center}
+.pb-card{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center}
+.pass-big .bd-k{display:block;margin:0}
+.pass-big h2{margin:10px 0 0;font:400 44px/1 Anton,Impact,sans-serif;text-transform:uppercase;color:var(--ink);overflow-wrap:anywhere}
+.pass-big .pb-h{margin:8px 0 0;color:var(--mute);font-size:16px}
+.pass-big .qrnote{margin:4px 0 0;line-height:1.45}
+.qrbox.big{width:min(300px,78vw);margin:24px auto 16px;padding:12px;border-radius:18px;box-shadow:0 18px 40px #0007}
 .su-mini{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:14px 16px;border-radius:18px;border:1px solid #FF990066;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .su-ring{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mango) calc(var(--p) * 1%),var(--line) 0)}
 .su-ring b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);font:700 12px Inter}
@@ -1239,3 +1249,39 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .dc-band .sc-outdoor .sc-od{bottom:0}
 .dc-band .dc-chip{background:#262C02;color:#FFCF5C}
 .dc-band .dc-date{color:#262C02}
+
+/* Followers / Following: tappable counts and the list screen */
+.rp-cn{background:none;border:0;padding:4px 0;margin:-4px 0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rp-cn b{color:var(--ink)}.rp-cn:not([disabled]):active{opacity:.6}.rp-cn[disabled]{cursor:default}
+.crew-ct .rp-cn{color:inherit}
+.fl-hd{margin:4px 56px 14px 0}.fl-hd small{display:block;font:700 12px Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.fl-tabs{margin:0}.fl-l{margin-top:4px}.fl-none{padding:24px 0;text-align:center}
+
+/* Outside events on the calendar ("Around T&T", patch 25): lime marks, so mango stays Escapaid's own and gold stays birthdays */
+.cal-c.ox{cursor:pointer;background:#F4FFAE17}
+.cal-c .ox-d{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px;pointer-events:none}
+.cal-c .ox-d u{display:block;width:4px;height:4px;border-radius:50%;background:#F4FFAE;text-decoration:none}
+.cal-c.ev .ox-d u{background:#262c02}
+.cal-c.past .ox-d u{opacity:.45}
+.cal-key{display:flex;justify-content:center;gap:16px;margin-top:12px;font:500 11px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9b27a}
+.cal-key span{display:flex;align-items:center;gap:6px}.cal-key i{display:block;width:9px;height:9px;border-radius:3px}
+.cal-key .k-esc{background:#FF9900}.cal-key .k-ox{background:#F4FFAE}
+.cal-fl{display:flex;gap:8px;margin:14px -18px 0;padding:2px 18px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cal-fl::-webkit-scrollbar{display:none}
+.cal-fl button{flex:none;border:1px solid #F4FFAE40;background:none;color:#F4FFAE;font:600 13px/1 Inter,sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer}
+.cal-fl button[aria-pressed="true"]{background:#F4FFAE;color:#262c02;border-color:#F4FFAE}
+.cal-chip.ox{background:none;color:#F4FFAE;box-shadow:inset 0 0 0 1px #F4FFAE80}
+.cal-row.cx .cal-rx b{text-decoration:line-through;opacity:.6}
+.cal-sug{display:block;text-align:center;margin:12px 0 0;font-size:14px;color:var(--mute);text-decoration:none}.cal-sug b{color:var(--ink)}
+/* the outside-event card in the day view */
+.dc-card.dc-ox{padding:0;align-items:stretch;text-align:left}
+.dc-ox .dc-oxb{position:relative;flex:none;height:96px;background:linear-gradient(135deg,#F4FFAE,#dfe98f);color:#262C02;overflow:hidden}
+.dc-ox .dc-route{position:absolute;inset:0;width:100%;height:100%}
+.dc-ox .dc-route path{fill:none;stroke:#262C0233;stroke-width:3;stroke-linecap:round;stroke-dasharray:2 9}
+.dc-ox .dc-top{position:relative;z-index:1;padding:16px 18px}
+.dc-ox .dc-body{padding-top:14px}
+.dc-ox .dc-chip{background:#262C02;color:#F4FFAE}
+.dc-ox .dc-date{color:#262C02}
+.dc-ox.cx .dc-oxb{background:#4d5a12;color:#F4FFAE}.dc-ox.cx .dc-date{color:#F4FFAE}
+.dc-act .dc-int[aria-pressed="true"]{background:#F4FFAE1f;border-color:#F4FFAE;color:#F4FFAE}
+.dc-fine{margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}
