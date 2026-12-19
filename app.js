@@ -216,6 +216,10 @@ $('authForm').addEventListener('submit', async e => {
 $('oDob').addEventListener('change', () => { const v = $('oDob').value; $('guard').hidden = !(v && age(v) >= 13 && age(v) < 18); });
 $('oName').addEventListener('input', () => { if (!$('oHandle').dataset.touched) $('oHandle').value = $('oName').value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20); });
 $('oHandle').addEventListener('input', () => { $('oHandle').dataset.touched = 1; $('oHandle').value = $('oHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
+/* the profile form keeps what's been typed if the app reloads mid-way */
+{ const F = ['oName', 'oHandle', 'oDob', 'oGName', 'oGEmail'], d = (() => { try { return JSON.parse(sessionStorage.getItem('ob_form') || 'null'); } catch (e) { return null; } })();
+  if (d) F.forEach(id => { if (d[id] && $(id)) $(id).value = d[id]; }); if (d && d.oHandle) $('oHandle').dataset.touched = 1; if (d && d.oDob) $('oDob').dispatchEvent(new Event('change'));
+  $('obForm').addEventListener('input', () => { try { sessionStorage.setItem('ob_form', JSON.stringify(Object.fromEntries(F.map(id => [id, $(id) ? $(id).value : ''])))); } catch (e) {} }); }
 $('obOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
 $('obForm').addEventListener('submit', async e => {
   e.preventDefault(); const err = $('obErr'); err.textContent = '';
@@ -238,7 +242,7 @@ $('obForm').addEventListener('submit', async e => {
   /* the welcome fields may not exist in the database yet: retry without them */
   if (error && /interests|pace|onboarded_at|schema cache|column/i.test(error.message || '') && error.code !== '23505') ({ error } = await sb.from('profiles').insert(row));
   $('obGo').disabled = false;
-  if (!error) ls.set('ob_done_' + user.id, 1);
+  if (!error) { ls.set('ob_done_' + user.id, 1); try { sessionStorage.removeItem('ob_form'); } catch (e) {} }
   if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
   await boot(); arrive(); setTimeout(() => toast(`Welcome in, ${name.split(' ')[0]}. Your journey's live.`), 900);
   if (!installed()) setTimeout(() => installSheet(true), 2800);
@@ -705,6 +709,15 @@ async function openBooking(preEvent) {
   const teamExec = ['founder', 'admin'].includes(staffRole) || (onTeam && !VOL_TITLES.includes(staffTitle));
   const S = { team: onTeam ? 'duty' : '', kind: 'hike', event: (all.find(e => e.id === preEvent) || all.find(open) || all[0]).id, option: 'hike', pct: '', mode: 'solo', file: null };
   const P = { full_name: profile.display_name || '', whatsapp: '', email: user.email || '', guardian: '', emergency: '', swim: '', allergies: '', health: '', pickup: '', shirt: '', friends: '', pass_holder: '', decl: false, terms: false, consent: true };
+  /* Draft: if the phone reloads the app (common while switching to a bank app to pay, or picking a receipt photo),
+     everything they filled in comes back, receipt included. Kept for 24 hours, cleared once the booking goes in. */
+  const DK = 'bk_draft_' + user.id, DR = ls.get(DK, null);
+  let restored = false;
+  if (DR && Date.now() - DR.t < 864e5 && (!preEvent || DR.S.event === preEvent) && all.some(x => x.id === DR.S.event) && !booked.has(DR.S.event)) {
+    Object.assign(S, DR.S, { file: null }); Object.assign(P, DR.P); restored = true;
+    idbGet('bk_receipt_' + user.id).then(f => { if (f && f.blob && Date.now() - f.t < 864e5) { S.file = new File([f.blob], f.name, { type: f.type }); draw(); } }).catch(() => {});
+  }
+  const saveDraft = () => { try { ls.set(DK, { t: Date.now(), S: Object.assign({}, S, { file: null }), P }); ls.set('bk_open', { t: Date.now(), event: S.event }); } catch (e) {} };
   const E = () => all.find(x => x.id === S.event) || {};
   const rideFor = (e, t) => t === 0 && e.ride_only != null ? +e.ride_only : ((member ? (e.ride_member ?? e.ride_public) : e.ride_public) || 0); // ride on its own (no ticket) uses the ride-only price (patch 16)
   function price() {
@@ -769,7 +782,7 @@ async function openBooking(preEvent) {
       ${!free ? '<p class="hint">Places are confirmed in order of payment. Cancel up to 72 hours before for a full refund. If Escapaid moves or cancels an event, you get a full refund or credit.</p>' : ''}</section>
     <div class="bk-bar"><div class="bk-sum">${wait ? '<b>Waitlist</b><small>No payment until a place opens</small>' : free ? `<b>Free</b><small>${S.kind === 'guest' ? 'Roam Pass guest' : 'No payment needed'}</small>` : `${pr.disc ? `<small><s>${money(pr.t + pr.rd)}</s> · reward −${money(pr.disc)}</small>` : `<small>${S.kind === 'pass' ? 'Roam Pass' : S.option === 'ride' ? `Ticket ${money(pr.t)} + ride ${money(pr.rd)}` : 'Ticket'}</small>`}<b>${money(pr.total)}</b>`}</div><button class="btn go" id="bGo">${wait ? 'Join the waitlist' : 'Book my place'}</button></div><div class="err" id="bErr"></div>`;
     const keep = () => { ['full_name:bName', 'whatsapp:bWa', 'email:bEm', 'guardian:bGu', 'emergency:bEmg', 'allergies:bAl', 'health:bHe', 'pickup:bPu', 'friends:bFriends', 'pass_holder:bHolder'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).value; });
-      ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; };
+      ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; saveDraft(); };
     const re = () => { keep(); const y = o.scrollTop; draw(); o.scrollTop = y; };
     el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { S.kind = x.dataset.k; re(); });
     el.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => { S.team = x.dataset.tm; re(); });
@@ -779,7 +792,7 @@ async function openBooking(preEvent) {
     el.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => { P.swim = x.dataset.sw; re(); });
     el.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { P.shirt = x.dataset.sh; re(); });
     if ($('bPct')) $('bPct').onchange = re; if ($('bName')) $('bName').onchange = re;
-    if ($('bRc')) $('bRc').onchange = ev2 => { S.file = ev2.target.files[0] || null; re(); };
+    if ($('bRc')) $('bRc').onchange = ev2 => { S.file = ev2.target.files[0] || null; if (S.file && S.file.size < 8e6) idbSet('bk_receipt_' + user.id, { t: Date.now(), name: S.file.name, type: S.file.type, blob: S.file }).catch(() => {}); re(); };
     if ($('bCopy')) $('bCopy').onclick = () => copyTxt(b.number);
     $('bGo').onclick = async () => { keep(); const er = m => { $('bErr').textContent = m; $('bErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
       if (!P.full_name || !P.whatsapp) return er('Fill in your name and WhatsApp.');
@@ -797,7 +810,7 @@ async function openBooking(preEvent) {
           path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || undefined }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
         const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { team: S.kind === 'hike' && onTeam ? S.team : null, kind: S.kind, event_id: S.event, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: wait ? null : S.pct || null, redemption_code: h && !wait ? h.code : null, receipt_path: path, waitlist: wait }) });
         if (error) throw new Error(error.message.replace(/^.*?:\s/, ''));
-        logBooking(data.ref); await refresh();
+        logBooking(data.ref); ls.set(DK, null); ls.set('bk_open', null); idbSet('bk_receipt_' + user.id, null).catch(() => {}); await refresh();
         const thanks = data.status === 'waitlist' ? 'You\'re on the waitlist. If a place opens, the team will message you on WhatsApp with what to pay.'
           : e.thanks || (free ? 'Your place is saved. See you out there.' : 'Your booking is in. The team checks your receipt and confirms your place, in order of payment.');
         el.innerHTML = `<div class="bk-done"><div class="bk-tick">✓</div><h2>${data.status === 'waitlist' ? 'You\'re on the list' : 'You\'re booked in'}</h2><p><b>${esc(evTitle(e))}</b> · ${day(e.date)}${e.starts ? ' · ' + esc(e.starts) : ''}</p><p>Booking <b>${esc(data.ref)}</b>${!free && data.status !== 'waitlist' ? ` · ${money(+data.total)}` : ''}</p><p class="muted">${esc(thanks)}${needPickup ? ' Pickup times and what to bring go out in the community chat.' : ''}</p>
@@ -808,7 +821,20 @@ async function openBooking(preEvent) {
     };
   }
   draw();
+  /* typing, leaving the app (to pay) and closing the page all save the draft; closing the panel means they're done with it */
+  let dt = null; el.addEventListener('input', () => { clearTimeout(dt); dt = setTimeout(() => { const y = o.scrollTop; keepOnly(); o.scrollTop = y; }, 400); });
+  const keepOnly = () => { ['full_name:bName', 'whatsapp:bWa', 'email:bEm', 'guardian:bGu', 'emergency:bEmg', 'allergies:bAl', 'health:bHe', 'pickup:bPu', 'friends:bFriends', 'pass_holder:bHolder'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).value; });
+    ['decl:bDecl', 'terms:bTerms', 'consent:bCons'].forEach(x => { const [k, id] = x.split(':'); if ($(id)) P[k] = $(id).checked; }); if ($('bPct')) S.pct = $('bPct').value; saveDraft(); };
+  const onHide = () => { if (document.hidden && o.isConnected) keepOnly(); };
+  document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', keepOnly);
+  saveDraft();
+  o.querySelector('.full-x').addEventListener('click', () => { ls.set('bk_open', null); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', keepOnly); });
+  if (restored) setTimeout(() => toast('Picked up where you left off.'), 500);
 }
+/* tiny IndexedDB store, so a chosen receipt photo survives the app being reloaded */
+function idbOpen() { return new Promise((res, rej) => { const r = indexedDB.open('escapaid', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbSet(k, v) { const d = await idbOpen(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); v == null ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(k) { const d = await idbOpen(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function openMyBookings() {
   markBookingsSeen();
   const o = openFull(`<div class="full-hd"><small>Escapaid</small><h2>My bookings</h2></div><div id="mb">${escLoad()}</div>`);
@@ -2454,7 +2480,9 @@ async function boot() {
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
   const after = () => { setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
-  if (obFrame) obAfter = after; else after();
+  const bo = ls.get('bk_open', null);
+  if (bo && Date.now() - bo.t < 27e5 && !obFrame) { ls.set('bk_open', null); setTimeout(() => openBooking(bo.event), 300); }
+  else if (obFrame) obAfter = after; else after();
 }
 let leaving = false;   /* set when the person taps Sign out */
 sb.auth.onAuthStateChange(ev => {

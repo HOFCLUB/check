@@ -1343,3 +1343,6 @@ body.ob-on{overflow:hidden}
 /* two-tap confirm: the armed state is unmistakable, and its error sits right under it */
 .link.arm{display:inline-block;padding:8px 16px;border-radius:999px;text-decoration:none;background:var(--err)!important;color:#fff!important}
 .tt-err{margin-top:8px}
+/* no pull-to-refresh: a downward swipe at the top of a form or panel was reloading the whole app and losing progress */
+html,body{overscroll-behavior-y:none}
+.full,.sheet,.sheet-c,#sheetBody{overscroll-behavior:contain}
