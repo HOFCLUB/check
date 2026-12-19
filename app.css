@@ -289,8 +289,8 @@ img.av{display:block}
 /* ---------- Escapaid calendar (from the monthly calendar template, always on olive) ---------- */
 .calp{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse 90% 60% at 50% 30%,#2e3505,#262c02 72%);color:#F4FFAE;font-family:Osw,Oswald,Inter,sans-serif;padding:26px 18px 22px;box-shadow:var(--shadow);text-align:center}
 .cal-wv{position:absolute;width:190px;height:190px;pointer-events:none}.cal-wv.tl{left:-40px;top:-40px}.cal-wv.br{right:-40px;bottom:-40px;transform:rotate(180deg)}
-.cal-wv polyline{animation:calwv 9s ease-in-out infinite alternate}
-@keyframes calwv{from{transform:translate(0,0)}to{transform:translate(8px,6px)}}
+.cal-wv{animation:calwv 9s ease-in-out infinite alternate;will-change:translate}.cal-wv.br{animation-name:calwv2}
+@keyframes calwv{from{translate:0 0}to{translate:8px 6px}}@keyframes calwv2{from{translate:0 0}to{translate:-8px -6px}}
 .cal-logo{width:86px;color:#F4FFAE;display:block;margin:0 auto 10px;animation:calin .6s both}
 .cal-k{font-weight:500;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#a9b27a;animation:calin .6s .1s both}
 .cal-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
@@ -1343,6 +1343,3 @@ body.ob-on{overflow:hidden}
 /* two-tap confirm: the armed state is unmistakable, and its error sits right under it */
 .link.arm{display:inline-block;padding:8px 16px;border-radius:999px;text-decoration:none;background:var(--err)!important;color:#fff!important}
 .tt-err{margin-top:8px}
-/* no pull-to-refresh: a downward swipe at the top of a form or panel was reloading the whole app and losing progress */
-html,body{overscroll-behavior-y:none}
-.full,.sheet,.sheet-c,#sheetBody{overscroll-behavior:contain}

@@ -112,8 +112,10 @@ function nameFit(n, r) { // font size (in cqw) so the name fills its space in at
   const W = { Uncommon: 64, Legendary: 66, Rare: 66, Holo: 74 }[r] || 70, k = .72, w = n.toUpperCase().split(/\s+/), L = Math.max(...w.map(x => x.length)), N = n.length + 2;
   return Math.min(9.4, W / (k * L), (2 * W) / (k * N) * .96).toFixed(2); }
 function tileHTML(d, opts = {}) {
-  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/' + d.id + '.webp?v=4';
-  if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) { d.art_url = 'art/' + d.id + '-cut.png?v=1'; d.mask_url = 'art/' + d.id + '-mask.png?v=2'; }
+  /* art/m/ holds 640px copies: plenty for a card at any size on a phone or tablet, and about a quarter of the memory of the
+     full 1200px paintings. Fifty full-size paintings decoded at once was enough to make iPads reload the app on their own. */
+  if (!d.art_url && (window.ESC_ART || []).includes(d.id)) d.art_url = 'art/m/' + d.id + '.webp?v=5';
+  if (d.rarity === 'Holo' && (window.ESC_CUT || []).includes(d.id)) { d.art_url = 'art/m/' + d.id + '-cut.png?v=5'; d.mask_url = 'art/m/' + d.id + '-mask.png?v=5'; }
   const have = (mine[d.id] || 0) > 0, locked = !have && !opts.reveal, id = 't' + (++gid), p = SHAPE[d.rarity], rc = RC[d.realm] || '#666';
   const inner = 'translate(50 70) scale(.885 .915) translate(-50 -70)';
   const sil = d.rarity === 'Holo' && !locked && !opts.flat;

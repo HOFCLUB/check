@@ -6,7 +6,7 @@ window.SocAd = (() => {
 const T = 30;
 const S = { open: 0, share: 4.4, feed: 8.6, five: 12.8, cards: 16.0, safe: 20.4, end: 24.0 };
 const KEYS = Object.keys(S), START = KEYS.map(k => S[k]);
-const PHOTOS = { peaks: 'art/s1-024.webp?v=4', coast: 'art/s1-008.webp?v=4', falls: 'art/s1-020.webp?v=4', ridge: 'art/s1-022.webp?v=4', palms: 'art/s1-033.webp?v=4', wet: 'art/s1-035.webp?v=4' };
+const PHOTOS = { peaks: 'art/m/s1-024.webp?v=5', coast: 'art/m/s1-008.webp?v=5', falls: 'art/m/s1-020.webp?v=5', ridge: 'art/m/s1-022.webp?v=5', palms: 'art/m/s1-033.webp?v=5', wet: 'art/m/s1-035.webp?v=5' };
 const E = { out: 'cubic-bezier(.16,1,.3,1)', io: 'cubic-bezier(.7,0,.2,1)', snap: 'cubic-bezier(.2,1.5,.4,1)', soft: 'cubic-bezier(.4,0,.2,1)', lin: 'linear', in: 'cubic-bezier(.6,0,.9,.4)' };
 let anims = [], root = null, io = null, ro = null, running = false, visible = false, hooked = false;
 const TILE = 170; // Wild Cards render at their in-app size, then scale to fit, so every label fits the sticker exactly
