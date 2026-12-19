@@ -1348,3 +1348,53 @@ body.ob-on{overflow:hidden}
 /* two-tap confirm: the armed state is unmistakable, and its error sits right under it */
 .link.arm{display:inline-block;padding:8px 16px;border-radius:999px;text-decoration:none;background:var(--err)!important;color:#fff!important}
 .tt-err{margin-top:8px}
+
+body.hofmode .tabbar .rail-mk{color:#F2F2F2}
+.rail-mk{display:none}
+/* ---------- Wide screens and landscape (19 Dec): the tab bar becomes a side rail ----------
+   iPad landscape, laptops and desktops (1024px+), and phones turned sideways (short landscape).
+   Phones held upright are unchanged. */
+@media (min-width:1024px),(orientation:landscape) and (max-height:540px){
+  :root{--rail:104px}
+  #s-main{padding-left:var(--rail)}
+  .tabbar{top:0;bottom:0;right:auto;width:var(--rail);display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:calc(18px + env(safe-area-inset-top,0px)) 10px calc(18px + env(safe-area-inset-bottom,0px));border-top:0;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+  .tabbar::-webkit-scrollbar{display:none}
+  .tabbar .rail-mk{display:block;flex:none;width:48px;height:18px;margin:4px auto 18px;color:var(--ink)}
+  .tabbar button{flex:none;min-height:68px;border-radius:16px;gap:5px;font-size:12.5px;transition:background .2s}
+  .tabbar button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+  .tabbar button[aria-current=page]{background:color-mix(in srgb,var(--mango) 14%,transparent)}
+  body.hofmode .tabbar button[aria-current=page]{background:#E1060018}
+  .tabbar .dot{top:8px;right:calc(50% - 20px)}
+  main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+  .toast{left:calc(50% + var(--rail) / 2);bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  .tour-card{left:calc(50% + var(--rail) / 2);bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  .tour-card.mid,.tour-card.up{left:calc(50% + var(--rail) / 2)}
+}
+/* laptops and desktops: a little more room for the content */
+@media (min-width:1280px){main{max-width:840px}}
+/* phones on their side: a slimmer rail and header so the content gets the height */
+@media (orientation:landscape) and (max-height:540px){
+  :root{--rail:calc(78px + env(safe-area-inset-left,0px))}
+  .tabbar{padding:calc(8px + env(safe-area-inset-top,0px)) 6px calc(8px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));gap:2px}
+  .tabbar .rail-mk{width:36px;height:13px;margin:2px auto 8px}
+  .tabbar button{min-height:52px;font-size:11px;gap:3px;border-radius:12px}
+  .tabbar svg{width:22px;height:22px}
+  .top{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px}.top .wordmark{font-size:20px}
+  .top>.ann{margin-top:6px;margin-bottom:-6px}
+}
+@media (min-width:1024px){#v-cal{max-width:700px;margin-inline:auto}}
+
+/* welcome on iPad, laptops and desktops: a larger card on a full-width scene; phones sideways: turn-upright note */
+.obstage,.obrot{display:none}
+body.ob-stage .obstage{display:block;position:fixed;inset:0;z-index:44;overflow:hidden;background:radial-gradient(ellipse 60% 55% at 50% 42%,#3a3f0a 0%,#1d2205 45%,#0d1004 100%)}
+.obs-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:38vh}
+.obs-sun{position:absolute;left:50%;top:44%;width:min(70vw,900px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#FF99002e 0%,#FF990010 40%,transparent 70%);pointer-events:none}
+body.ob-stage .obframe{inset:auto;border-radius:30px;box-shadow:0 0 0 1px #F4FFAE1f,0 30px 80px #000a,0 0 120px #FF990014;transform-origin:50% 50%}
+body.ob-rot .obrot{display:grid;place-items:center;position:fixed;inset:0;z-index:48;background:radial-gradient(ellipse at 50% 40%,#262C02,#0d1004 75%);color:#F4FFAE;text-align:center;padding:24px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px))}
+.obrot>div{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:380px}
+.obr-ph{width:54px;height:54px;fill:none;stroke:#FF9900;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg);animation:obrot 2.4s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes obrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}
+.obr-mk{width:70px;height:26px;color:#F4FFAE;margin-top:4px}
+.obrot b{font:900 30px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.obrot p{margin:0;color:#b9bd8e;font-size:14.5px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.obr-ph{animation:none;transform:none}}

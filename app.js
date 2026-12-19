@@ -2436,16 +2436,39 @@ function openOB(member) {
   if (obFrame) return; obMember = !!member;
   const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
   f.src = 'welcome.html?v=1' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  if (!obStageEl) { obStageEl = document.createElement('div'); obStageEl.className = 'obstage'; obStageEl.setAttribute('aria-hidden', 'true'); obStageEl.innerHTML = OB_STAGE; obRot = document.createElement('div'); obRot.className = 'obrot'; obRot.innerHTML = OB_ROT; }
+  document.body.append(obStageEl, obRot); obFit(); addEventListener('resize', obFit); try { screen.orientation.addEventListener('change', obFit); } catch (e) {}
   bootHold = true; clearTimeout(obTimer);
   obTimer = setTimeout(() => { if (!obFrame || obFrame.dataset.ready) return; closeOB(); bootHold = false;   /* the welcome didn't load: fall back to the plain screens */
     if (!obMember) { setMode('up'); show('s-auth'); } else { bootFade(); if (obAfter) { const a = obAfter; obAfter = null; a(); } } }, 9000);
 }
-function closeOB() { if (obFrame) { obFrame.remove(); obFrame = null; } document.body.classList.remove('ob-on'); }
+function closeOB() { if (obFrame) { obFrame.remove(); obFrame = null; } document.body.classList.remove('ob-on', 'ob-stage', 'ob-rot'); if (obStageEl) { obStageEl.remove(); obRot.remove(); }
+  removeEventListener('resize', obFit); try { screen.orientation.removeEventListener('change', obFit); } catch (e) {} }
+/* The welcome is a portrait story. On iPad, laptops and desktops it plays as a larger card on a full-width scene
+   (the frame keeps a phone-shaped viewport and is scaled to fit). Phones turned sideways get a "turn upright" note;
+   the rest of the app works in landscape. */
+let obStageEl = null, obRot = null, obStaged = false, obLastW = 0;
+const OB_STAGE = `<svg class="obs-hills" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice"><path d="M0 300 210 170 380 260 560 120 760 250 930 150 1110 270 1300 140 1460 230 1600 170V420H0Z" fill="#262C02" opacity=".55"/><path d="M0 360 160 270 330 330 520 230 700 320 880 250 1060 330 1240 240 1420 320 1600 260V420H0Z" fill="#1a1f05"/><path d="M0 360 160 270 330 330 520 230 700 320 880 250 1060 330 1240 240 1420 320 1600 260" fill="none" stroke="#F4FFAE" stroke-opacity=".22" stroke-width="2"/></svg><i class="obs-sun"></i>`;
+const OB_ROT = `<div><svg class="obr-ph" viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="34" rx="4"/><path d="M22 35h4"/></svg><svg class="obr-mk" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg><b>Turn your phone upright</b><p>The welcome is made for portrait. Everything else in the app works either way.</p></div>`;
+function obPhoneSideways() { if (!matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) > 540 || innerWidth <= innerHeight || Math.max(screen.width, screen.height) >= 1000) return false;
+  let t = ''; try { t = screen.orientation.type || ''; } catch (e) {} if (t) return t.startsWith('landscape');   // the window alone can look sideways when a keyboard is up
+  return typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight; }
+function obFit() { const f = obFrame; if (!f) return; const vw = innerWidth, vh = innerHeight, rot = obPhoneSideways();
+  document.body.classList.toggle('ob-rot', rot);
+  let typing = false; try { const a = f.contentDocument.activeElement; typing = !!a && /input|textarea/i.test(a.tagName); } catch (e) {}
+  if (typing && vw === obLastW) return; obLastW = vw;   // Android shrinks the window for the keyboard: keep the card as it is while typing
+  const stage = vw >= 600 && !rot;
+  if (!stage) { if (obStaged) { obStaged = false; f.removeAttribute('style'); document.body.classList.remove('ob-stage'); obInsets(); } return; }
+  const [t, , b] = safeInsets().map(parseFloat), mt = Math.max(20, t + 10), mb = Math.max(20, b + 10), avail = vh - mt - mb;
+  const sc = Math.min(1.45, (vw - 40) / 430, Math.max(avail / 820, Math.min(1, avail / 700))), H = avail / sc;   // tall screens scale up; short windows keep at least a 700px-tall card (the iPhone SE size the welcome is built for)
+  f.style.cssText = `width:430px;height:${H}px;left:50%;top:${mt + avail / 2}px;transform:translate(-50%,-50%) scale(${sc})`;
+  document.body.classList.add('ob-stage'); if (!obStaged) { obStaged = true; obInsets(); } }
+function obInsets() { try { const [t, r, b2, l] = obStaged ? ['0px', '0px', '0px', '0px'] : safeInsets(), d = obFrame.contentDocument.documentElement; d.style.setProperty('--sat', t); d.style.setProperty('--sar', r); d.style.setProperty('--sab', b2); d.style.setProperty('--sal', l); } catch (e) {} }
 const obWin = () => obFrame && obFrame.contentWindow;
 window.escOB = {
   member: () => obMember,
   ready() { if (!obFrame) return; obFrame.dataset.ready = 1; clearTimeout(obTimer);
-    try { const [t, r, b2, l] = safeInsets(), d = obFrame.contentDocument.documentElement; d.style.setProperty('--sat', t); d.style.setProperty('--sar', r); d.style.setProperty('--sab', b2); d.style.setProperty('--sal', l); } catch (e) {}
+    obInsets();
     document.body.classList.add('ob-on'); onBootOut = () => { try { obWin().obStart(); } catch (e) {} };
     bootHold = false; if (!obMember) show('s-ob'); else bootFade();
     if ($('boot').hidden) { const f = onBootOut; onBootOut = null; f && f(); } },
