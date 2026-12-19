@@ -2422,7 +2422,7 @@ window.escOB = {
   land() {   /* the welcome has folded away: load screen, then into the app */
     bootAgain(obMember ? 700 : 1100);
     setTimeout(async () => { closeOB();
-      if (obMember) { bootPending = true; bootFade(); arrive(); if (obAfter) { const a = obAfter; obAfter = null; setTimeout(a, 900); } setTimeout(() => toast('You\'re all set, Roamer. Welcome in.'), 1300); return; }
+      if (obMember) { bootPending = true; bootFade(); arrive(); setTimeout(() => toast('You\'re all set, Roamer. Welcome in.'), 1100); if (obAfter) { const a = obAfter; obAfter = null; setTimeout(a, 3600); } return; }
       try { await boot(); } catch (e) { show('s-auth'); $('authErr').textContent = friendly(e); } arrive(); }, 480); }
 };
 /* the app eases in under the fading load screen */
