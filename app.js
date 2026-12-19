@@ -222,7 +222,7 @@ $('oHandle').addEventListener('input', () => { $('oHandle').dataset.touched = 1;
 { const F = ['oName', 'oHandle', 'oDob', 'oGName', 'oGEmail'], d = (() => { try { return JSON.parse(sessionStorage.getItem('ob_form') || 'null'); } catch (e) { return null; } })();
   if (d) F.forEach(id => { if (d[id] && $(id)) $(id).value = d[id]; }); if (d && d.oHandle) $('oHandle').dataset.touched = 1; if (d && d.oDob) $('oDob').dispatchEvent(new Event('change'));
   $('obForm').addEventListener('input', () => { try { sessionStorage.setItem('ob_form', JSON.stringify(Object.fromEntries(F.map(id => [id, $(id) ? $(id).value : ''])))); } catch (e) {} }); }
-$('obOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
+$('obOut').onclick = () => signOutNow();
 $('obForm').addEventListener('submit', async e => {
   e.preventDefault(); const err = $('obErr'); err.textContent = '';
   const name = $('oName').value.trim(), handle = $('oHandle').value.trim(), dob = $('oDob').value;
@@ -1919,7 +1919,7 @@ function renderMe() {
   const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
-  $('signOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
+  $('signOut').onclick = () => signOutNow();
   $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet;
   $('meInt').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   $('meSave').onclick = async () => {
@@ -2528,11 +2528,20 @@ async function boot() {
   else if (obFrame) obAfter = after; else after();
 }
 let leaving = false;   /* set when the person taps Sign out */
+/* Sign out for sure: end the session on the server if we can, but always clear it on this device, then open a clean address.
+   Before, if the server call failed (a blocked or dropped request, as seen on Firefox), the saved session stayed and the reload signed them straight back in. */
+async function signOutNow() { if (leaving) return; leaving = true;
+  document.querySelectorAll('#signOut,#obOut').forEach(b => { b.disabled = true; b.textContent = 'Signing out…'; });
+  try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+  try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}   // a stuck server call can hold the lock: don't wait forever, the lines below clear it anyway
+  try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { Object.keys(sessionStorage).filter(k => /^sb-/.test(k)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  location.replace(location.origin + location.pathname); }
 sb.auth.onAuthStateChange(ev => {
   /* Only reload for a real sign-out. A token refresh that hiccups (phone waking up, weak signal) can briefly report
      SIGNED_OUT; check again before throwing the person out of what they were doing. */
   if (ev === 'SIGNED_IN' && obFrame && !obMember && !user) { try { obWin().obLanding(); } catch (e) {} }
-  if (ev === 'SIGNED_OUT') { if (leaving) return location.reload(); setTimeout(async () => { const { data: { session } } = await sb.auth.getSession(); if (!session && user) location.reload(); }, 2500); } if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
+  if (ev === 'SIGNED_OUT') { if (leaving) return; setTimeout(async () => { const { data: { session } } = await sb.auth.getSession(); if (!session && user) location.reload(); }, 2500); } if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 /* Coming back to the app: quietly fetch fresh data only after a real break (45s+ away), at most once a minute,
    and only redraw if something actually changed. The old version redrew everything on every window focus, which
    felt like the app reloading (lists rebuilt, animations replayed, open views reset). */
