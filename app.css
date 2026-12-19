@@ -1398,3 +1398,13 @@ body.ob-rot .obrot{display:grid;place-items:center;position:fixed;inset:0;z-inde
 .obrot b{font:900 30px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
 .obrot p{margin:0;color:#b9bd8e;font-size:14.5px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.obr-ph{animation:none;transform:none}}
+/* pop-ups taller than the screen (phones on their side, small phones): scroll instead of being cut off top and bottom */
+.dc{overflow-y:auto;overscroll-behavior:contain;align-items:flex-start}.dc-in{margin:auto 0}.dc-bg{position:fixed}
+.bdg-cel{overflow-y:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;justify-content:center}.bdg-in{margin:auto 0}
+.packov{overflow-y:auto;justify-content:safe center}
+@media (orientation:landscape) and (max-height:540px){
+  .dc-card{min-height:0}.dc-hd h2{font-size:32px}.dc-hd{padding-bottom:8px}
+  .dc-in{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .packov{gap:10px}.packov .wrap{width:min(220px,58vw,calc(52vh * .75))}
+  .po-pack{width:min(240px,62vw,calc(58vh * .72))}.po-stage{min-height:0}.po-c{width:min(160px,27vw,calc(56vh / 1.4))}
+}
