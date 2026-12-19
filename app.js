@@ -1541,6 +1541,10 @@ function rpAvatar(p, ini) { return `<span class="rp-av${p.frame ? ' fr' : ''}">$
 async function toggleFollow(p) { // follow, cancel a request, or unfollow
   return p.following || p.requested ? sb.from('follows').delete().eq('follower', user.id).eq('followee', p.id) : sb.from('follows').insert({ follower: user.id, followee: p.id });
 }
+/* Interests (picked in the welcome, patch 27): shown on the Roamer profile, edited in Me > Edit profile. Same list and icons as welcome.html */
+const INTERESTS = [['Hikes', '<path d="M3 20l6-11 4 6 3-4 5 9z"/><circle cx="17" cy="5" r="2"/>'], ['Runs & 5Ks', '<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4h5l2 4 3 1M11 15l-2-3"/>'], ['Swimming', '<circle cx="16.5" cy="5.5" r="2"/><path d="M6 11.5l4.5-3.5 3 3.2M3 15c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19.5c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>'], ['Beach days', '<path d="M3 19c3-2 6-2 9 0s6 2 9 0M12 15V7M12 7C9 4 5 5 4 8M12 7c3-3 7-2 8 1M12 7c-1-3 1-5 3-5"/>'], ['Cycling', '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M14 5h3"/>'], ['Fitness classes', '<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>'], ['Sports & games', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>'], ['Exploring T&T', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>']];
+const intIcon = v => { const f = INTERESTS.find(x => x[0] === v); return f ? `<svg viewBox="0 0 24 24" aria-hidden="true">${f[1]}</svg>` : ''; };
+const intChips = list => (list || []).filter(Boolean).length ? `<div class="rp-int"><b>Into</b><div>${list.filter(Boolean).map(v => `<span>${intIcon(v)}${esc(v)}</span>`).join('')}</div></div>` : '';
 async function openProfile(handle, onChange) {
   const o = openFull(`<div id="rpBody">${escLoad()}</div>`, 'esc'), B = o.querySelector('#rpBody');
   const { data: p, error } = await sb.rpc('roamer_profile', { p_handle: handle });
@@ -1554,7 +1558,7 @@ async function openProfile(handle, onChange) {
     <h2 class="rp-name${ac ? ' ac' : ''}">${esc(p.display_name)}</h2><p class="rp-h">@${esc(p.handle)}${p.visibility === 'private' ? ' <span class="rp-lk" title="Private profile">🔒</span>' : ''}${p.follows_me && !p.me ? ' · follows you' : ''}</p>
     ${p.team ? `<span class="rp-team">${esc(p.team)}</span>` : ''}
     <div class="rp-ct"><button class="rp-cn" data-fl="followers" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.followers}</b> followers</button><button class="rp-cn" data-fl="following" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.following_n}</b> following</button>${p.me && p.requests ? `<button class="chip go" id="rpReq">${p.requests} follow request${p.requests > 1 ? 's' : ''}</button>` : ''}</div>
-    ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}
+    ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}${intChips(p.me ? profile.interests : p.interests)}
       <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
       ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(p.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : ''}</div>` : ''}
       ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
@@ -1571,6 +1575,7 @@ async function openProfile(handle, onChange) {
       if (p.requested) toast('Request sent'); draw(); onChange && onChange(); };
   };
   draw();
+  if (!p.me && p.can_see && !p.interests) sb.rpc('roamer_interests', { p_handle: p.handle }).then(({ data }) => { if (Array.isArray(data) && data.length && B.isConnected) { p.interests = data; draw(); } }, () => {});
 }
 /* Followers / Following lists (patch 26): tap a count on any profile you can see, like Instagram and TikTok */
 async function openFollowList(handle, kind, name, onChange) {
@@ -1881,6 +1886,8 @@ function renderMe() {
     <label class="f" for="meName">Display name</label><input type="text" id="meName" maxlength="40" value="${esc(profile.display_name)}">
     <label class="f" for="meHandle">Username</label><div class="pre"><span>@</span><input type="text" id="meHandle" maxlength="20" autocapitalize="none" autocomplete="off" value="${esc(profile.handle)}"></div>
     <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="About you: who you are, where you love to roam, what gets you outside">${esc(profile.bio || '')}</textarea>
+    <label class="f">What gets you out</label><div class="int-pick" id="meInt">${INTERESTS.map(([v]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${(profile.interests || []).includes(v)}">${intIcon(v)}${esc(v)}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:6px">Shows on your profile. Pick as many as you like.</p>
     <div class="row2"><div><label class="f" for="meIg">Instagram</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="30" autocapitalize="none" value="${esc(so.instagram || '')}"></div></div>
       <div><label class="f" for="meTk">TikTok</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="30" autocapitalize="none" value="${esc(so.tiktok || '')}"></div></div></div>
     <label class="f" for="meVis">Who can see your profile</label>
@@ -1908,6 +1915,7 @@ function renderMe() {
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
   $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet;
+  $('meInt').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   $('meSave').onclick = async () => {
     const err = $('meErr'); err.textContent = '';
     const handle = $('meHandle').value.trim(), name = $('meName').value.trim();
@@ -1915,7 +1923,11 @@ function renderMe() {
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) return err.textContent = 'Usernames need 3 to 20 letters, numbers or _.';
     const upd = { display_name: name, handle, bio: $('meBio').value.trim(), socials: { ...so, instagram: clean($('meIg').value), tiktok: clean($('meTk').value) } };
     if (!minor) upd.visibility = $('meVis').value;
-    $('meSave').disabled = true; const { error } = await sb.from('profiles').update(upd).eq('id', user.id); $('meSave').disabled = false;
+    const ints = [...$('meInt').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.v), intChanged = ints.join('|') !== (profile.interests || []).join('|');
+    if (intChanged) upd.interests = ints.length ? ints : null;
+    $('meSave').disabled = true; let { error } = await sb.from('profiles').update(upd).eq('id', user.id);
+    if (error && intChanged && /interests|schema cache|column/i.test(error.message || '') && error.code !== '23505') { delete upd.interests; ({ error } = await sb.from('profiles').update(upd).eq('id', user.id)); }
+    $('meSave').disabled = false;
     if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
     Object.assign(profile, upd); renderAll(); toast('Profile saved');
   };
