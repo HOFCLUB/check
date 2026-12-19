@@ -8,7 +8,7 @@ window.ESC_DOCS = (() => {
 <h3>What we collect, and why</h3>
 <table><tr><th>What</th><th>Why</th></tr>
 <tr><td>Name, display name, email, date of birth</td><td>To create and protect your account and apply the age rule</td></tr>
-<tr><td>Profile photo, banner, bio, social handles, interests</td><td>To show your Roamer profile, if you choose to add them</td></tr>
+<tr><td>Profile photo, banner, bio, social handles, interests</td><td>To show your Roamer profile, if you choose to add them. Interests on public profiles also help suggest Roamers who are into the same things</td></tr>
 <tr><td>How often you like to get out (from the welcome)</td><td>To help us plan events and future suggestions. Never shown on your profile</td></tr>
 <tr><td>Your birthday (the day and month from your date of birth), your birthday tile choices, the birthday mood you write and birthday wishes</td><td>To show your birthday on the Escapaid calendar and let Roamers celebrate you. On unless you turn it off in Me, under Your birthday tile. Your birth year and age are never shown</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>

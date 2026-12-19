@@ -1658,11 +1658,17 @@ async function renderCrew() {
     const rq = await sb.from('follows').select('follower', { count: 'exact', head: true }).eq('followee', user.id).eq('accepted', false);
     const R = $('crewReq'); if (R) { R.hidden = !(rq.count > 0); R.innerHTML = `<b>${rq.count}</b> follow request${rq.count > 1 ? 's' : ''} <span>Review ›</span>`; R.classList.toggle('attn', rq.count > 0); } };
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
-  let qn = 0; const list = async q => { const my = ++qn; let { data, error } = await sb.rpc('roamers', { p_q: q || '' }); if (my !== qn) return;
+  let qn = 0; const list = async q => { const my = ++qn;
+    let [{ data, error }, sh] = await Promise.all([sb.rpc('roamers', { p_q: q || '' }), q || !(profile.interests || []).length ? { data: null } : sb.rpc('roamers_shared').then(r => r, () => ({ data: null }))]); if (my !== qn) return;
     const L = $('crewL'); if (!L) return; $('crewSub').textContent = q ? 'Results' : 'Suggested for you';
-    if (!q && data) { // up to 10 suggestions, best first: follows you, friends of friends, same hike, new Roamers
-      const rank = r => r.follows_me ? 0 : /friend|mutual|crew/i.test(r.why || '') ? 1 : /hike|event|went|same/i.test(r.why || '') ? 2 : /new/i.test(r.why || '') ? 3 : 4;
-      data = data.filter(r => !r.following && !r.requested).sort((a, b) => rank(a) - rank(b)).slice(0, 10); }
+    if (!q && data && Array.isArray(sh.data)) { // patch 29: Roamers into the same things (public adults only); quietly skipped if the patch isn't run
+      const by = new Map(data.map(r => [r.id, r]));
+      sh.data.forEach(r => { r.shared = Array.isArray(r.shared) ? r.shared : []; if (!r.shared.length) return; const into = (r.shared || []).slice(0, 2).join(' & ') + ((r.shared || []).length > 2 ? ' +' + (r.shared.length - 2) : ''), cur = by.get(r.id);
+        if (cur) { cur.n_shared = r.shared.length; if (!cur.why || /new/i.test(cur.why)) cur.why = 'Into ' + into; }
+        else { const x = { ...r, why: 'Into ' + into, n_shared: (r.shared || []).length }; data.push(x); by.set(r.id, x); } }); }
+    if (!q && data) { // up to 10 suggestions, best first: follows you, friends of friends, same hike, same interests (most in common first), new Roamers
+      const rank = r => r.follows_me ? 0 : /friend|mutual|crew/i.test(r.why || '') ? 1 : /hike|event|went|same/i.test(r.why || '') ? 2 : /^into /i.test(r.why || '') ? 2.5 : /new/i.test(r.why || '') ? 3 : 4;
+      data = data.filter(r => !r.following && !r.requested).sort((a, b) => rank(a) - rank(b) || (b.n_shared || 0) - (a.n_shared || 0)).slice(0, 10); }
     if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
     L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
