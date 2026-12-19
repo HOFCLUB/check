@@ -21,10 +21,21 @@ let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs
 
 /* ---------- small helpers ---------- */
 const BOOT_AT = performance.now(), BOOT_MIN = RM ? 0 : 2300; // let the logo form once before the app appears
+let bootHold = false, bootPending = false, bootMinUntil = 0, onBootOut = null;
 function show(id) {
   ['s-auth', 's-onboard', 's-main'].forEach(s => $(s).hidden = s !== id);
-  const b = $('boot'); if (b.hidden || b.dataset.leaving) return; b.dataset.leaving = 1;
-  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.hidden = true, 460); }, Math.max(0, BOOT_MIN - (performance.now() - BOOT_AT)));
+  bootPending = true; bootFade();
+}
+function bootFade() {
+  const b = $('boot'); if (!bootPending || bootHold || b.hidden || b.dataset.leaving) return; b.dataset.leaving = 1;
+  setTimeout(() => { b.classList.add('out'); if (onBootOut) { const f = onBootOut; onBootOut = null; f(); } setTimeout(() => { if (b.dataset.leaving) b.hidden = true; }, 460); },
+    Math.max(0, BOOT_MIN - (performance.now() - BOOT_AT), bootMinUntil - performance.now()));
+}
+/* show the load screen again (fresh, so the logo draws itself) for at least `min` ms */
+function bootAgain(min) {
+  const old = $('boot'), b = old.cloneNode(true); delete b.dataset.leaving; b.hidden = false; b.classList.add('out'); old.replaceWith(b);
+  requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('out')));
+  bootPending = false; bootMinUntil = performance.now() + (min || 900);
 }
 let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
 /* ---------- Loaders: the Escapaid logo for Escapaid screens, the HOF flame for HOF screens ---------- */
@@ -154,19 +165,26 @@ function askMotion() { // iPhone needs a tap before it shares motion
   holo.asked = true; DeviceOrientationEvent.requestPermission().catch(() => {});
 }
 document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .reveal .c')) askMotion(); });
+/* Only tiles on screen are animated, the shimmer variable lives on each foil (not the whole page), and time pauses cleanly while held */
+const onScreen = t => { const r = t.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
+holo.T = 0;
 (function holoLoop(now) {
-  const dt = Math.min(64, now - holo.t); holo.t = now;
-  if (!RM && document.querySelector('.tile.Holo:not(.locked), .tile.Rare:not(.locked), .tile.Legendary:not(.locked)')) {
+  const dt = Math.max(0, Math.min(64, now - holo.t)); holo.t = now;
+  const vis = RM || holo.hold || document.hidden ? [] : [...document.querySelectorAll('.tile.Holo:not(.locked), .tile.Rare:not(.locked), .tile.Legendary:not(.locked)')].filter(onScreen);
+  if (vis.length) {
+    holo.T += dt; const T = holo.T;
     holo.phase = (holo.phase + dt * (0.012 + holo.speed * 0.25)) % 600; holo.speed *= 0.94;
-    const p = holo.phase + holo.tilt;
-    document.documentElement.style.setProperty('--holo', (p % 300) + '%');
-    document.querySelectorAll('linearGradient.holoG').forEach(g => g.setAttribute('gradientTransform', `translate(${(p * 0.6) % 120} ${(p * 0.35) % 120})`));
-    document.querySelectorAll('linearGradient.metalG').forEach(g => { const v = (now * 0.02 * g.dataset.sp) % 200; g.setAttribute('gradientTransform', `translate(${v} ${v * 1.4})`); });
-    document.querySelectorAll('.tile.sil .facets').forEach(g => { const fo = g.dataset.fo.split(',').map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16))); g.querySelectorAll('.fc').forEach(e => { const k = +e.dataset.k, x = ((now * 0.00006 + k / 12) % 1) * fo.length, i = Math.floor(x), f = x - i, A = fo[i], B = fo[(i + 1) % fo.length], q = f * f * (3 - 2 * f); e.setAttribute('fill', `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * q)).join(',')})`); e.setAttribute('opacity', (0.58 + 0.14 * Math.sin(now * 0.0007 + k * 2.1)).toFixed(2)); }); });
-    document.querySelectorAll('.tile.sil .hl').forEach(e => { const k = +e.dataset.k, v = Math.sin(now * 0.0011 + k * 1.7); e.setAttribute('opacity', (0.06 + 0.55 * Math.pow(Math.max(0, v), 6)).toFixed(2)); });
-    document.querySelectorAll('.tile.sil .sp').forEach(e => { const i = +e.dataset.i, c = now / 2400 + i * 0.29, n = Math.floor(c), f = c - n, h = Math.sin((n * 12.9898 + i * 78.233) * 43758.5453), x = (h - Math.floor(h)) * 92 + 4, h2 = Math.sin((n * 39.346 + i * 11.135) * 24634.6345), y = (h2 - Math.floor(h2)) * 130 - 4, a = f < 0.3 ? Math.sin(Math.PI * f / 0.3) : 0; e.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.35 + 0.65 * a).toFixed(2)}) rotate(${(f * 90).toFixed(0)})`); e.setAttribute('opacity', (a * 0.9).toFixed(2)); });
-    document.querySelectorAll('pattern.holoP').forEach(g => g.setAttribute('patternTransform', `translate(${(p * 0.05) % 12} ${(p * 0.03) % 12})`));
-    
+    const p = holo.phase + holo.tilt, hv = (p % 300) + '%';
+    vis.forEach(t => {
+      t.querySelectorAll('.foilfx').forEach(f => f.style.setProperty('--holo', hv));
+      t.querySelectorAll('linearGradient.holoG').forEach(g => g.setAttribute('gradientTransform', `translate(${(p * 0.6) % 120} ${(p * 0.35) % 120})`));
+      t.querySelectorAll('linearGradient.metalG').forEach(g => { const v = (T * 0.02 * g.dataset.sp) % 200; g.setAttribute('gradientTransform', `translate(${v} ${v * 1.4})`); });
+      t.querySelectorAll('pattern.holoP').forEach(g => g.setAttribute('patternTransform', `translate(${(p * 0.05) % 12} ${(p * 0.03) % 12})`));
+      if (!t.classList.contains('sil')) return;
+      t.querySelectorAll('.facets').forEach(g => { const fo = g.dataset.fo.split(',').map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16))); g.querySelectorAll('.fc').forEach(e => { const k = +e.dataset.k, x = (((T * 0.00006 + k / 12) % 1) + 1) % 1 * fo.length, i = Math.floor(x) % fo.length, f = x - Math.floor(x), A = fo[i], B = fo[(i + 1) % fo.length], q = f * f * (3 - 2 * f); e.setAttribute('fill', `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * q)).join(',')})`); e.setAttribute('opacity', (0.58 + 0.14 * Math.sin(T * 0.0007 + k * 2.1)).toFixed(2)); }); });
+      t.querySelectorAll('.hl').forEach(e => { const k = +e.dataset.k, v = Math.sin(T * 0.0011 + k * 1.7); e.setAttribute('opacity', (0.06 + 0.55 * Math.pow(Math.max(0, v), 6)).toFixed(2)); });
+      t.querySelectorAll('.sp').forEach(e => { const i = +e.dataset.i, c = T / 2400 + i * 0.29, n = Math.floor(c), f = c - n, h = Math.sin((n * 12.9898 + i * 78.233) * 43758.5453), x = (h - Math.floor(h)) * 92 + 4, h2 = Math.sin((n * 39.346 + i * 11.135) * 24634.6345), y = (h2 - Math.floor(h2)) * 130 - 4, a = f < 0.3 ? Math.sin(Math.PI * f / 0.3) : 0; e.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.35 + 0.65 * a).toFixed(2)}) rotate(${(f * 90).toFixed(0)})`); e.setAttribute('opacity', (a * 0.9).toFixed(2)); });
+    });
   }
   requestAnimationFrame(holoLoop);
 })(performance.now());
@@ -198,7 +216,7 @@ $('authForm').addEventListener('submit', async e => {
 $('oDob').addEventListener('change', () => { const v = $('oDob').value; $('guard').hidden = !(v && age(v) >= 13 && age(v) < 18); });
 $('oName').addEventListener('input', () => { if (!$('oHandle').dataset.touched) $('oHandle').value = $('oName').value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20); });
 $('oHandle').addEventListener('input', () => { $('oHandle').dataset.touched = 1; $('oHandle').value = $('oHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
-$('obOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('obOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
 $('obForm').addEventListener('submit', async e => {
   e.preventDefault(); const err = $('obErr'); err.textContent = '';
   const name = $('oName').value.trim(), handle = $('oHandle').value.trim(), dob = $('oDob').value;
@@ -208,6 +226,7 @@ $('obForm').addEventListener('submit', async e => {
   const a = age(dob); if (a < 0 || a > 110) return err.textContent = 'Check your date of birth.';
   if (a < 13) return err.textContent = 'Sorry, you need to be 13 or older for an account. You can still join Escapaid activities with a parent or guardian under their booking.';
   const minor = a < 18; const row = { id: user.id, display_name: name, handle, dob, visibility: minor ? 'private' : 'public', theme: getTheme() };
+  const md = user.user_metadata || {}, lp = obPicksSaved() || {}, extra = { interests: md.ob_interests || lp.interests || null, pace: md.ob_pace || lp.pace || null, onboarded_at: new Date().toISOString() };
   if (minor) {
     const gn = $('oGName').value.trim(), ge = $('oGEmail').value.trim();
     if (!gn || !/^\S+@\S+\.\S+$/.test(ge) || !$('oGOk').checked) return err.textContent = 'Add your parent or guardian\'s name and email, and tick their consent.';
@@ -215,10 +234,13 @@ $('obForm').addEventListener('submit', async e => {
   }
   if (!$('oTerms').checked) return err.textContent = 'Tick to agree to the privacy notice and community rules.';
   $('obGo').disabled = true;
-  const { error } = await sb.from('profiles').insert(row);
+  let ins = { ...row, ...extra }, { error } = await sb.from('profiles').insert(ins);
+  /* the welcome fields may not exist in the database yet: retry without them */
+  if (error && /interests|pace|onboarded_at|schema cache|column/i.test(error.message || '') && error.code !== '23505') ({ error } = await sb.from('profiles').insert(row));
   $('obGo').disabled = false;
+  if (!error) ls.set('ob_done_' + user.id, 1);
   if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
-  await boot();
+  await boot(); arrive(); setTimeout(() => toast(`Welcome in, ${name.split(' ')[0]}. Your journey's live.`), 900);
   if (!installed()) setTimeout(() => installSheet(true), 2800);
 });
 
@@ -451,7 +473,7 @@ function mountBoard(el, theme, boards, load, opts) {
   opts = opts || {}; let i = 0;
   const initials = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const draw = async () => {
-    const b = boards[i];
+    el.dispatchEvent(new Event('lbdraw')); const b = boards[i];
     el.innerHTML = `<div class="lb lb-${theme} ${opts.podium ? 'lb-full' : ''}"><div class="lb-hd"><button class="lb-arw" data-d="-1" aria-label="Previous leaderboard">‹</button>
       <div class="lb-t"><small>Leaderboard${boards.length > 1 ? ` · ${i + 1} of ${boards.length}` : ''}</small><b>${esc(b.label)}</b></div>
       <button class="lb-arw" data-d="1" aria-label="Next leaderboard">›</button></div><ol class="lb-list"><li class="lb-msg">${theme === 'hof' ? hofLoad() : escLoad()}</li></ol></div>`;
@@ -464,7 +486,11 @@ function mountBoard(el, theme, boards, load, opts) {
       const top = rows.filter(r => !r.staff && r.n > 0).slice(0, 3);   // medals need a real score; everyone else starts at 0
       if (top.length) {
         const order = [top[1], top[0], top[2]], cls = ['silver', 'gold', 'bronze'], place = [2, 1, 3];
-        list.insertAdjacentHTML('beforebegin', `<div class="pod">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''} ${r.handle ? 'tap' : ''}" style="--d:${[.25, 0, .45][j]}s" ${r.handle ? `data-h="${esc(r.handle)}"` : ''}><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div></div>` : '<div class="pod-c empty"></div>').join('')}</div>`);
+        /* The rest of the board slides in first, then the podium base, then the bars grow up from it: 3rd, 2nd, then 1st.
+           Each name appears once its bar fills; 1st place lands with a buzz and one big pulse. */
+        const below = rows.filter(r => top.indexOf(r) < 0).length, start = .35 + Math.min(below, 8) * .05 + .3, grow = { bronze: start, silver: start + .5, gold: start + 1 };
+        if (!RM && top[0]) { const tm = setTimeout(() => { if (el.isConnected && !document.hidden) buzz([16, 50, 28]); }, (grow.gold + .7) * 1000); el.addEventListener('lbdraw', () => clearTimeout(tm), { once: true }); }
+        list.insertAdjacentHTML('beforebegin', `<div class="pod" style="--b:${(start - .25).toFixed(2)}s">${order.map((r, j) => r ? `<div class="pod-c ${cls[j]} ${r.me ? 'me' : ''} ${r.handle ? 'tap' : ''}" style="--g:${grow[cls[j]].toFixed(2)}s" ${r.handle ? `data-h="${esc(r.handle)}"` : ''}><span class="pod-a">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : initials(r.name)}</span><b>${esc(r.name)}</b><small>${r.n} ${esc(b.unit)}</small><div class="pod-b"><i>${place[j]}</i></div>${cls[j] === 'gold' ? '<span class="pod-ring"></span>' : ''}</div>` : '<div class="pod-c empty"></div>').join('')}<i class="pod-base"></i></div>`);
         rows = rows.filter(r => top.indexOf(r) < 0); pos = top.length;
         if (!rows.length) { list.remove(); return; }
       }
@@ -793,7 +819,7 @@ async function openMyBookings() {
     <div class="muted">${b.events ? (b.events.date + (b.events.starts ? ' · ' + esc(b.events.starts) : '')) : ''}${b.kind === 'hike' ? ' · ' + (b.option === 'ride' ? 'Hike + ride' : 'Hike only') : b.kind === 'guest' ? ' · Roam Pass guest' : ''}${b.pickup ? ' · ' + esc(b.pickup) : ''}</div>
     <div class="muted">${esc(b.ref)}${b.kind !== 'guest' ? ' · TT$' + (+b.total) : ''}${+b.discount ? ' (reward −TT$' + (+b.discount) + ')' : ''}</div>
     ${['submitted', 'paid', 'waitlist'].includes(b.status) && b.events ? `<button class="link" data-cb="${esc(b.ref)}" style="margin-top:6px">Cancel booking</button>` : ''}</div>`).join('') : '<div class="panel"><p style="margin:0">No bookings yet.</p></div>';
-  el.querySelectorAll('[data-cb]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_booking', { p_ref: b.dataset.cb }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '')); toast('Booking cancelled. The team will refund you.'); await refresh(); o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); }));
+  el.querySelectorAll('[data-cb]').forEach(b => twoTap(b, 'Tap again to cancel', async () => { const { error } = await sb.rpc('cancel_booking', { p_ref: b.dataset.cb }); if (error) throw new Error(error.message.replace(/^.*?:\s/, '') || friendly(error)); toast('Booking cancelled. The team will refund you.'); await refresh(); o.querySelector('.full-x').click(); setTimeout(openMyBookings, 300); }));
 }
 /* ---------- Staff > Events: add and edit events (founder and execs) ---------- */
 async function renderEvents(el) {
@@ -1852,7 +1878,7 @@ function renderMe() {
   const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
-  $('signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('signOut').onclick = async () => { leaving = true; await sb.auth.signOut(); location.reload(); };
   $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet;
   $('meSave').onclick = async () => {
     const err = $('meErr'); err.textContent = '';
@@ -2017,7 +2043,16 @@ async function regCall(action, data) {
   const { data: { session } } = await sb.auth.getSession();
   return hofCall(action, Object.assign({ token: session && session.access_token }, data || {}));
 }
-const twoTap = (b, label, fn) => { let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); return; } b.disabled = true; try { await fn(); } catch (e) { toast(e.message); b.disabled = false; } }; };
+/* Two-tap confirm: first tap arms (and disarms itself after a few seconds), second tap runs. While it runs the button says so,
+   and if it fails the reason shows right under the button as well as in a toast, so nothing ever fails silently. */
+const twoTap = (b, label, fn) => { let armed = false, t = null; const orig = b.textContent;
+  const reset = () => { armed = false; b.textContent = orig; b.classList.remove('arm'); };
+  b.onclick = async e => { e.preventDefault(); e.stopPropagation(); if (b.disabled) return;
+    const old = b.nextElementSibling && b.nextElementSibling.classList.contains('tt-err') ? b.nextElementSibling : null; if (old) old.remove();
+    if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); clearTimeout(t); t = setTimeout(reset, 5000); return; }
+    clearTimeout(t); b.disabled = true; b.textContent = 'Working on it…';
+    try { await fn(); } catch (err) { const m = (err && err.message) || 'That didn\'t go through. Try again.'; toast(m); b.disabled = false; reset();
+      b.insertAdjacentHTML('afterend', `<div class="err tt-err" role="alert">${esc(m)}</div>`); } }; };
 const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) {} };
 /* Staff tabs To do / People / Events all run through here. reg.group picks the tab, reg.secs[group] the section. */
 const REG_GROUPS = {
@@ -2344,10 +2379,68 @@ async function initMap() {
   $('mHome').onclick = () => fitTo(TRI, .92, 800); $('mWorld').onclick = () => fitTo({ type: 'Sphere' }, .95, 1000);
 }
 
+/* ---------- Welcome: the onboarding for new Roamers (and once for existing ones) ----------
+   It runs in its own page (welcome.html) inside a full-screen frame, so its look and animations never clash with the app.
+   The frame calls window.escOB for everything that touches accounts. */
+let obFrame = null, obMember = false, obAfter = null, obTimer = null;
+const obPicksSaved = () => ls.get('ob_picks', null);
+function safeInsets() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(d); const s = getComputedStyle(d), r = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft]; d.remove(); return r; }
+function openOB(member) {
+  if (obFrame) return; obMember = !!member;
+  const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
+  f.src = 'welcome.html?v=1' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  bootHold = true; clearTimeout(obTimer);
+  obTimer = setTimeout(() => { if (!obFrame || obFrame.dataset.ready) return; closeOB(); bootHold = false;   /* the welcome didn't load: fall back to the plain screens */
+    if (!obMember) { setMode('up'); show('s-auth'); } else { bootFade(); if (obAfter) { const a = obAfter; obAfter = null; a(); } } }, 9000);
+}
+function closeOB() { if (obFrame) { obFrame.remove(); obFrame = null; } document.body.classList.remove('ob-on'); }
+const obWin = () => obFrame && obFrame.contentWindow;
+window.escOB = {
+  member: () => obMember,
+  ready() { if (!obFrame) return; obFrame.dataset.ready = 1; clearTimeout(obTimer);
+    try { const [t, r, b2, l] = safeInsets(), d = obFrame.contentDocument.documentElement; d.style.setProperty('--sat', t); d.style.setProperty('--sar', r); d.style.setProperty('--sab', b2); d.style.setProperty('--sal', l); } catch (e) {}
+    document.body.classList.add('ob-on'); onBootOut = () => { try { obWin().obStart(); } catch (e) {} };
+    bootHold = false; if (!obMember) show('s-ob'); else bootFade();
+    if ($('boot').hidden) { const f = onBootOut; onBootOut = null; f && f(); } },
+  async create(email, password, picks) {
+    ls.set('ob_picks', picks);
+    try { const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { ob_interests: picks.interests, ob_pace: picks.pace } } });
+      if (r.error) return { error: friendly(r.error) };
+      return { state: r.data.session ? 'in' : 'confirm' };
+    } catch (e) { return { error: friendly(e) }; } },
+  async signIn(email, password) {
+    try { const r = await sb.auth.signInWithPassword({ email, password });
+      if (r.error) { if (/not confirmed/i.test(r.error.message)) return { state: 'confirm' }; return { error: friendly(r.error) }; }
+      return { state: 'in' };
+    } catch (e) { return { error: friendly(e) }; } },
+  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } }); return error ? { error: friendly(error) } : { ok: 1 }; },
+  async forgot(email) { if (!/^\S+@\S+\.\S+$/.test(email || '')) return { error: 'Type your email above first.' };
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    return error ? { error: friendly(error) } : { msg: 'If that email has an account, a reset link is on its way.' }; },
+  async enter(picks) { ls.set('ob_picks', picks); if (user) { ls.set('ob_done_' + user.id, 1); await saveProfileExtras({ interests: picks.interests, pace: picks.pace, onboarded_at: new Date().toISOString() }); } },
+  land() {   /* the welcome has folded away: load screen, then into the app */
+    bootAgain(obMember ? 700 : 1100);
+    setTimeout(async () => { closeOB();
+      if (obMember) { bootPending = true; bootFade(); arrive(); if (obAfter) { const a = obAfter; obAfter = null; setTimeout(a, 900); } setTimeout(() => toast('You\'re all set, Roamer. Welcome in.'), 1300); return; }
+      try { await boot(); } catch (e) { show('s-auth'); $('authErr').textContent = friendly(e); } arrive(); }, 480); }
+};
+/* the app eases in under the fading load screen */
+function arrive() { const m = $('s-main'); m.classList.remove('arrive'); void m.offsetWidth; m.classList.add('arrive'); setTimeout(() => m.classList.remove('arrive'), 1400); }
+/* write onboarding picks to the profile; quietly skip any field the database doesn't have yet */
+async function saveProfileExtras(extra) {
+  if (!user) return; let e = { ...extra };
+  for (let n = 0; n < 4 && Object.keys(e).length; n++) {
+    const { error } = await sb.from('profiles').update(e).eq('id', user.id); if (!error) { Object.assign(profile || {}, e); return; }
+    const m = /'(\w+)' column|column "?(\w+)"?/.exec(error.message || ''); const c = m && (m[1] || m[2]); if (!c || !(c in e)) return; delete e[c]; }
+}
+const needsOB = p => !RM_SKIP_OB && !p.onboarded_at && !ls.get('ob_done_' + user.id, 0);
+const RM_SKIP_OB = /[?&]noob\b/.test(location.search);
+
 /* ---------- boot ---------- */
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { setMode('up'); return show('s-auth'); }
+  if (!session) { if (RM_SKIP_OB) { setMode('up'); return show('s-auth'); } openOB(false); return; }
   user = session.user;
   const { data: p, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
   if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
@@ -2355,12 +2448,31 @@ async function boot() {
   profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
   if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
+  const ob = needsOB(p); if (ob) openOB(true);
   show('s-main'); await Promise.all([loadDesigns(), loadMine(), loadListings(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
-  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges(); setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
-  if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900);
+  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges();
+  /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
+  const after = () => { setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
+    if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
+  if (obFrame) obAfter = after; else after();
 }
-sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
-window.addEventListener('focus', () => { if (user && profile && !$('s-main').hidden && $('packov').hidden) refresh(); });
+let leaving = false;   /* set when the person taps Sign out */
+sb.auth.onAuthStateChange(ev => {
+  /* Only reload for a real sign-out. A token refresh that hiccups (phone waking up, weak signal) can briefly report
+     SIGNED_OUT; check again before throwing the person out of what they were doing. */
+  if (ev === 'SIGNED_IN' && obFrame && !obMember && !user) { try { obWin().obLanding(); } catch (e) {} }
+  if (ev === 'SIGNED_OUT') { if (leaving) return location.reload(); setTimeout(async () => { const { data: { session } } = await sb.auth.getSession(); if (!session && user) location.reload(); }, 2500); } if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
+/* Coming back to the app: quietly fetch fresh data only after a real break (45s+ away), at most once a minute,
+   and only redraw if something actually changed. The old version redrew everything on every window focus, which
+   felt like the app reloading (lists rebuilt, animations replayed, open views reset). */
+let awayAt = 0, lastSoft = 0;
+const dataSig = () => JSON.stringify([mine, packs.map(p => [p.id, p.opened_at]), stamps.map(s => s.event_id), credits]);
+async function softRefresh() {
+  if (!(user && profile) || $('s-main').hidden || !$('packov').hidden || document.querySelector('.full, .sheet:not([hidden])')) return;
+  if (Date.now() - lastSoft < 60000) return; lastSoft = Date.now();
+  const before = dataSig(); try { await loadMine(); } catch (e) { return; } if (dataSig() !== before) renderAll();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 45000) softRefresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
 /* Pending team member whose HOF card has gone ACTIVE: the server upgrades their app access (Scanner or Admin) */
 async function teamSync() {
@@ -2550,7 +2662,7 @@ function installSheet(afterSignup) {
 }
 function installBanner() {
   if (installed()) return '';
-  return `<div class="panel row sp inst"><div><h3>Get the app</h3><span class="muted">Your Pass one tap away, ready at check&#8209;in.</span></div><button class="btn go" data-install>Download</button></div>`;
+  return `<div class="inst2"><div class="i2-top"><img class="i2-ic" src="icons/icon-180.png" alt="Escapaid app icon" width="60" height="60"><div class="i2-tx"><h3>Get the Escapaid app</h3><p>Keep it right on your home screen so everything Escapaid is one tap away.</p></div></div><button class="i2-btn" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Download the app</button></div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-install]')) installApp(); });
 boot().catch(err => { show('s-auth'); $('authErr').textContent = friendly(err); });
