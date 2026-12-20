@@ -240,12 +240,19 @@ $('obForm').addEventListener('submit', async e => {
   }
   if (!$('oTerms').checked) return err.textContent = 'Tick to agree to the privacy notice and community rules.';
   $('obGo').disabled = true;
+  /* make sure the saved sign-in is still live and belongs to this person before writing; an expired or missing
+     session sends the insert without a user and the database refuses it (row-level security) */
+  const live = async force => { let { data: { session: s } } = await sb.auth.getSession();
+    if (force || !s || (s.expires_at && s.expires_at * 1000 < Date.now() + 60000)) { const r = await sb.auth.refreshSession(); s = r.data ? r.data.session : null; }
+    if (s) { user = s.user; row.id = user.id; } return s; };
+  if (!await live(false)) { $('obGo').disabled = false; return err.textContent = 'Your sign-in timed out. Tap Sign out, sign back in, and your details will still be here.'; }
   let ins = { ...row, ...extra }, { error } = await sb.from('profiles').insert(ins);
+  if (error && (error.code === '42501' || /row-level security/i.test(error.message || '')) && await live(true)) ({ error } = await sb.from('profiles').insert({ ...row, ...extra }));
   /* the welcome fields may not exist in the database yet: retry without them */
   if (error && /interests|pace|onboarded_at|schema cache|column/i.test(error.message || '') && error.code !== '23505') ({ error } = await sb.from('profiles').insert(row));
   $('obGo').disabled = false;
   if (!error) { ls.set('ob_done_' + user.id, 1); try { sessionStorage.removeItem('ob_form'); } catch (e) {} }
-  if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
+  if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : (error.code === '42501' || /row-level security/i.test(error.message || '')) ? 'We couldn\'t save your profile. Tap Sign out, sign back in with your email and password, then try again.' : friendly(error);
   await boot(); arrive(); setTimeout(() => toast(`Welcome in, ${name.split(' ')[0]}. Your journey's live.`), 900);
   if (!installed()) setTimeout(() => installSheet(true), 2800);
 });
@@ -1934,7 +1941,7 @@ function renderMe() {
     $('meSave').disabled = true; let { error } = await sb.from('profiles').update(upd).eq('id', user.id);
     if (error && intChanged && /interests|schema cache|column/i.test(error.message || '') && error.code !== '23505') { delete upd.interests; ({ error } = await sb.from('profiles').update(upd).eq('id', user.id)); }
     $('meSave').disabled = false;
-    if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : friendly(error);
+    if (error) return err.textContent = error.code === '23505' ? 'That username is taken. Try another.' : (error.code === '42501' || /row-level security/i.test(error.message || '')) ? 'We couldn\'t save your profile. Tap Sign out, sign back in with your email and password, then try again.' : friendly(error);
     Object.assign(profile, upd); renderAll(); toast('Profile saved');
   };
   async function saveAvatar(f) {

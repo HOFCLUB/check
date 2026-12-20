@@ -1,5 +1,5 @@
 // Escapaid app service worker: app files network-first (so updates land), heavy static files cache-first, Supabase never cached
-const C = 'escapaid-app-v20';
+const C = 'escapaid-app-v21';
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo)\//;  // HOF pages and old links: left to the network
 const CORE = ['./', 'index.html', 'app.css', 'app.js', 'docs.js', 'trailcard.js', 'socad.js', 'socad.css', 'calendar.js', 'welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'art/art.js', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/d3.min.js', 'vendor/topojson.min.js', 'icons/icon-192.png', 'icons/icon-180.png'];
 const HEAVY = /(world\.json|tt\.json|vendor\/|icons\/|fonts\/)/;
