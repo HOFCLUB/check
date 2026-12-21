@@ -248,13 +248,20 @@ function s2() {
 }
 
 function s3() {
-  const tops = CFG.tops || [];
+  const tops = CFG.tops || [], team = !!String(D.teamCode || '').trim();
   showV(head(3, 'Your top', 'Your member-exclusive Classic top, made in your size.', '~30 sec') + `
+   <div class="pay" style="margin-bottom:16px"><div class="eyebrow">On the HOF team?</div><p class="hint2" style="margin:6px 0 10px;color:var(--chrome)">Invited volunteers and execs: enter your team code. You'll skip the Classic top and payment, and order your staff top right after this form.</p>
+    ${field('teamCode', 'Team code', { ac: 'off', opt: 1 })}</div>
+   <div id="topBox" ${team ? 'hidden' : ''}>
    ${tops.length ? `<div class="f"><span class="lab2">Classic top · Members Edition</span><p class="hint2">Exclusive to members, never sold publicly.</p><div class="tops">${tops.map(t => `<button type="button" class="top ${D.top === t.name ? 'on' : ''}" data-v="${SAFE(t.name)}">${t.img ? `<img src="${SAFE(t.img)}" alt="" loading="lazy">` : ''}${SAFE(t.name)}</button>`).join('')}</div></div>` : ''}
    ${(CFG.sizes || []).length ? chipQ('size', 'Top size', CFG.sizes) : field('size', 'Top size', { ph: 'e.g. M' })}
+   </div>
    ${navBtns()}`);
   V.querySelectorAll('.top').forEach(b => b.onclick = () => { D.top = b.dataset.v; saveDraft(); V.querySelectorAll('.top').forEach(x => x.classList.toggle('on', x === b)); });
-  wire(); nav(() => {
+  wire();
+  $('i_teamCode').addEventListener('input', () => { D.teamCode = $('i_teamCode').value; $('topBox').hidden = !!D.teamCode.trim(); });
+  nav(() => {
+    if (String(D.teamCode || '').trim()) return true;
     if (tops.length && !D.top) return err('Please pick your top.');
     if (!D.size) return err('Please pick your top size.');
     return true;
@@ -266,9 +273,8 @@ function s4() {
   const ref = (String(D.fullName || '').trim() || 'Your full name') + ' JOINING PACKAGE';
   const row = (k, v, copy) => v ? `<div class="br"><span>${k}</span><b>${SAFE(v)}${copy ? `<button type="button" class="cp" data-c="${SAFE(v)}">Copy</button>` : ''}</b></div>` : '';
   showV(head(4, 'Plan and payment', 'Choose your plan, then make your registration payment.', '~1 min') + `
-   ${(CFG.plans || []).length ? chipQ('plan', 'Plan', CFG.plans, { hint: 'Your joining package is paid once, today. Monthly dues begin in March.' }) : ''}
-   ${field('promo', 'Promo code', { opt: 1, ph: 'If someone gave you one' })}
-   <details class="more" ${team ? 'open' : ''}><summary>On the HOF team?</summary><div style="margin-top:12px">${field('teamCode', 'Team code', { ac: 'off', hint: 'Only for invited volunteers and execs. Membership payments don\'t apply to you.' })}</div></details>
+   ${team ? `<div class="pay"><div class="eyebrow">Team</div><p class="hint2" style="margin:8px 0 0;color:var(--chrome)">Team code added. No joining package or dues for you. Tap Next to finish, then place your staff top order.</p></div>` : `${(CFG.plans || []).length ? chipQ('plan', 'Plan', CFG.plans, { hint: 'Your joining package is paid once, today. Monthly dues begin in March.' }) : ''}
+   ${field('promo', 'Promo code', { opt: 1, ph: 'If someone gave you one' })}`}
    <div id="payBox" ${team ? 'hidden' : ''}><div class="pay">
      <div class="eyebrow">Registration payment</div><div class="big">TT$${Number(CFG.joining).toLocaleString('en-US')} · Joining package</div>
      <p class="hint2" style="color:var(--chrome)">Your member-exclusive Classic top, your member card and welcome pack. Paid once.</p>
@@ -283,9 +289,8 @@ function s4() {
   $('rcF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { FILES.receipt = await readImg(f, 1800, .85); if (mb(FILES.receipt) > 7.5) { FILES.receipt = null; return err('That file is too big. Please use one under 8 MB.'); } D.payLater = false; saveDraft(); s4(); } catch (x) { err(x.message); } };
   $('later').onchange = e => { D.payLater = e.target.checked; saveDraft(); };
   wire();
-  $('i_teamCode').addEventListener('input', () => { $('payBox').hidden = !!$('i_teamCode').value.trim(); });
   nav(() => {
-    if ((CFG.plans || []).length && !D.plan) return err('Please pick a plan.');
+    if (!String(D.teamCode || '').trim() && (CFG.plans || []).length && !D.plan) return err('Please pick a plan.');
     if (!String(D.teamCode || '').trim() && !FILES.receipt && !D.payLater) return err('Please upload your receipt, or tick "I\'ll pay later".');
     return true;
   });
