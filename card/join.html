@@ -323,7 +323,7 @@ function review() {
   const r = (k, v) => v ? `<div class="br"><span>${k}</span><b>${SAFE(v)}</b></div>` : '';
   showV(`<div class="shead"><div class="n">Check and send</div></div>
    <div class="phbox"><div class="ph" style="background-image:url(${FILES.photo ? FILES.photo.data : ''})"></div><div><div class="mont" style="font:900 24px Montserrat,Arial,sans-serif;text-transform:uppercase">${SAFE(D.nickname || String(D.fullName || '').split(' ')[0])}</div><div style="color:var(--chrome);margin-top:4px">${SAFE(D.fullName)}</div></div></div>
-   <div class="rev">${r('WhatsApp', D.whatsapp)}${r('Email', D.email)}${r('Running level', D.level)}${r('Training focus', D.focus + (D.focus === 'Sprint' && D.sprintEvent ? ' · ' + D.sprintEvent : ''))}${r('Top', [D.top, D.size].filter(Boolean).join(' · '))}${r('Plan', team ? 'Team' : D.plan)}${r('Promo code', D.promo)}${r('Receipt', team ? 'Not needed' : FILES.receipt ? 'Attached ✓' : 'Adding it later')}${r('Content consent', D.consent === 'YES' ? 'Yes' : 'No')}</div>
+   <div class="rev">${r('WhatsApp', D.whatsapp)}${r('Email', D.email)}${r('Running level', D.level)}${r('Training focus', D.focus + (D.focus === 'Sprint' && D.sprintEvent ? ' · ' + D.sprintEvent : ''))}${team ? r('Top', 'Staff top (ordered after this form)') : r('Top', [D.top, D.size].filter(Boolean).join(' · '))}${r('Plan', team ? 'Team' : D.plan)}${r('Promo code', D.promo)}${r('Receipt', team ? 'Not needed' : FILES.receipt ? 'Attached ✓' : 'Adding it later')}${r('Content consent', D.consent === 'YES' ? 'Yes' : 'No')}</div>
    <p class="hint2">Every sign-up is reviewed. Your card unlocks once your payment is verified, usually within 24 hours.</p>
    <div class="err" id="err"></div><div class="nav"><button class="btn2" id="back">Edit</button><button class="btn" id="send">Join HOF</button></div>`);
   $('back').onclick = () => { STEP = 5; step(); };
@@ -337,7 +337,7 @@ function submit() {
     emName: D.emName, emNumber: D.emNumber, safety: D.safety, level: D.level, sex: D.sex, focus: D.focus,
     sprintEvent: D.sprintEvent, sprintTrained: D.sprintTrained, timeSprint: D.timeSprint, often: D.often, three: D.three, time5k: D.time5k,
     longEvent: D.longEvent === 'None yet' ? '' : D.longEvent, timeLong: D.timeLong, resultsLink: D.resultsLink,
-    top: D.top, size: D.size, plan: D.plan, promo: D.promo, teamCode: D.teamCode, payLater: !!D.payLater && !FILES.receipt,
+    top: String(D.teamCode || '').trim() ? '' : D.top, size: String(D.teamCode || '').trim() ? '' : D.size, plan: String(D.teamCode || '').trim() ? '' : D.plan, promo: String(D.teamCode || '').trim() ? '' : D.promo, teamCode: D.teamCode, payLater: !!D.payLater && !FILES.receipt,
     consent: D.consent === 'YES', terms: !!D.terms, pin: D.pin,
     photo: FILES.photo, receipt: FILES.receipt, resultsFile: FILES.resultsFile
   };
