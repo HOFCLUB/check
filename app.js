@@ -1914,8 +1914,8 @@ function renderMe() {
   ${pg('look', 'Appearance', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel me-look" id="meLook"></div>`)}
   ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
-    <p class="hint" style="margin-top:0">Only you can see these.</p>
-    <ul class="list" style="margin-top:8px">${profile.dob_fixed_at ? '' : '<li><button id="chDob">Fix my date of birth <span>›</span></button></li>'}<li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
+    <p class="hint" style="margin-top:0">Only you can see these.</p><div id="dobPend"></div>
+    <ul class="list" style="margin-top:8px"><li><button id="chDob">Fix my date of birth <span>›</span></button></li><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
   $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
   const vp = () => profile.handle ? openProfile(profile.handle) : toast('Add a username first');
   $('meViewP').onclick = vp; const av = document.querySelector('.me-pass .mp-l > :first-child'); if (av) { av.style.cursor = 'pointer'; av.onclick = vp; } // the photo opens it too
@@ -1927,7 +1927,7 @@ function renderMe() {
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = () => signOutNow();
-  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet; if ($('chDob')) $('chDob').onclick = dobSheet;
+  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet; $('chDob').onclick = dobSheet; showDobPending();
   $('meInt').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   $('meSave').onclick = async () => {
     const err = $('meErr'); err.textContent = '';
@@ -1964,9 +1964,15 @@ function renderMe() {
   if ($('avAdj')) $('avAdj').onclick = async () => { try { const r = await fetch(profile.avatar_url, { mode: 'cors' }); if (!r.ok) throw 0; await saveAvatar(await r.blob()); } catch (x) { toast('Couldn\'t open your photo. Use Change photo instead.'); } };
 }
 /* change password: confirm the current one first. recovery: set a new one after a reset link */
+const dmy = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+async function showDobPending() {
+  const el = $('dobPend'); if (!el) return;
+  const { data } = await sb.from('dob_requests').select('new_dob').eq('user_id', user.id).eq('status', 'pending').maybeSingle();
+  el.innerHTML = data ? `<p class="hint" style="margin-top:0">Waiting for Escapaid to confirm your new date of birth: <b>${esc(dmy(data.new_dob))}</b>.</p>` : '';
+}
 function dobSheet() {
   openSheet(`<h2>Fix my date of birth</h2>
-    <p class="muted" style="margin-top:0">Typed it wrong at sign-up? Put in the right one. You can do this once, so double-check it.</p>
+    <p class="muted" style="margin-top:0">Typed it wrong? Put in the right one.</p>
     <label class="f" for="dobNew">Date of birth</label><input type="date" id="dobNew" value="${esc(profile.dob || '')}" max="${ttToday()}">
     <p class="hint">Only used for our age rule and your birthday. Never shown on your profile.</p>
     <div class="err" id="dobErr" role="alert"></div><button class="btn go wide" id="dobGo">Save date of birth</button>`);
@@ -1979,10 +1985,10 @@ function dobSheet() {
     const { data, error } = await sb.rpc('fix_my_dob', { p_dob: v });
     $('dobGo').disabled = false;
     if (error) return e.textContent = /fix_my_dob|function/i.test(error.message || '') ? 'This isn\'t switched on yet. Please contact Escapaid.' : friendly(error);
-    const msg = { used: 'You\'ve already corrected it once. Please contact Escapaid.', invalid: 'Check the date and try again.', same: 'That\'s the date we already have.',
-      review: 'Changing to 18 or over needs a quick check from Escapaid. Please message us and we\'ll sort it.', no_profile: 'Please sign in again and try once more.' }[data];
+    if (data === 'review') { closeSheet(); toast('Sent to Escapaid to confirm'); return showDobPending(); }
+    const msg = { invalid: 'Check the date and try again.', same: 'That\'s the date we already have.', no_profile: 'Please sign in again and try once more.' }[data];
     if (msg) return e.textContent = msg;
-    profile.dob = v; profile.dob_fixed_at = new Date().toISOString(); if (age(v) < 18) profile.visibility = 'private';
+    profile.dob = v; if (age(v) < 18) profile.visibility = 'private';
     closeSheet(); toast('Date of birth updated'); renderMe(); meGo('account', true);
   };
 }
@@ -2132,7 +2138,7 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 /* Staff tabs To do / People / Events all run through here. reg.group picks the tab, reg.secs[group] the section. */
 const REG_GROUPS = {
   todo: [],
-  people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits']],
+  people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['agechk', 'Age checks']],
   events: [['events', 'Events'], ['bookings', 'Bookings'], ['news', 'News']]
 };
 async function renderRegistry(el, keep) {
@@ -2147,6 +2153,7 @@ async function renderRegistry(el, keep) {
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
     if (sec === 'everyone') return renderPeople(B, redo);
+    if (sec === 'agechk') return renderAgeChecks(B);
     await regSection(sec, B, el, reg.data, staffRole === 'founder', redo);
     B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
     return;
@@ -2647,10 +2654,25 @@ async function checkBookingDots() {
   attnSet('bk', data.some(b => seen[b.ref] ? seen[b.ref] !== b.status : b.status !== 'submitted'));
 }
 async function markBookingsSeen() { const { data } = await sb.from('event_bookings').select('ref,status'); if (data) ls.set('bkseen_' + user.id, Object.fromEntries(data.map(b => [b.ref, b.status]))); attnSet('bk', false); }
+async function renderAgeChecks(B) {
+  B.innerHTML = escLoad();
+  const { data, error } = await sb.rpc('staff_dob_requests');
+  if (error) return B.innerHTML = `<div class="panel"><p style="margin:0">${/staff_dob_requests/.test(error.message) ? 'Run patch-31.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`;
+  const yrs = d => age(d);
+  B.innerHTML = `<p class="hint" style="margin-top:0">Under-18 Roamers who changed their date of birth to 18 or over. Approve only if you're sure of their age; until then they keep under-18 settings.</p>` + ((data || []).length ? data.map(r => `<div class="panel reg-card">
+    <div class="row sp"><b>${esc(r.display_name || '')}</b><span class="muted">@${esc(r.handle || '')}</span></div>
+    <p style="margin:8px 0">${r.old_dob ? esc(dmy(r.old_dob)) + ' (' + yrs(r.old_dob) + ')' : 'No date'} → <b>${esc(dmy(r.new_dob))} (${yrs(r.new_dob)})</b></p>
+    <div class="row"><button class="btn sm go" data-ok="${r.id}">Approve</button><button class="btn sm" data-no="${r.id}">Decline</button></div></div>`).join('')
+    : '<div class="panel"><p style="margin:0">Nothing to check.</p></div>');
+  const go = async (id, ok) => { const { error } = await sb.rpc('staff_decide_dob', { p_id: +id, p_ok: ok }); if (error) return toast(error.message); toast(ok ? 'Approved' : 'Declined'); renderAgeChecks(B); checkStaffDots(); };
+  B.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => go(b.dataset.ok, true));
+  B.querySelectorAll('[data-no]').forEach(b => b.onclick = () => go(b.dataset.no, false));
+}
 async function checkStaffDots() {
   if (!['founder', 'admin'].includes(staffRole)) return;
   let n = 0;
   const { data } = await sb.rpc('staff_bookings', { p_event: null }); if (Array.isArray(data)) n += data.filter(b => b.status === 'submitted').length;
+  try { const ac = await sb.rpc('staff_dob_requests'); if (Array.isArray(ac.data)) n += ac.data.length; } catch (e) {}
   try { reg.data = await regCall('regOverview'); reg.fresh = true; n += reg.data.pending.length + reg.data.dues.length + reg.data.tops.length + reg.data.alerts.length; } catch (e) {}
   attnSet('staff', n > 0);
 }
