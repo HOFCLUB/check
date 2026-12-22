@@ -1408,3 +1408,4 @@ body.ob-rot .obrot{display:grid;place-items:center;position:fixed;inset:0;z-inde
   .packov{gap:10px}.packov .wrap{width:min(220px,58vw,calc(52vh * .75))}
   .po-pack{width:min(240px,62vw,calc(58vh * .72))}.po-stage{min-height:0}.po-c{width:min(160px,27vw,calc(56vh / 1.4))}
 }
+.so-chk{display:inline-block;margin-top:6px;font-size:12px;color:var(--mango,#FF9900);text-decoration:underline;cursor:pointer}

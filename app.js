@@ -37,6 +37,12 @@ function bootAgain(min) {
   requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('out')));
   bootPending = false; bootMinUntil = performance.now() + (min || 900);
 }
+/* Social handles: accept @name, name or a pasted profile link; keep letters, numbers, dots and underscores exactly (some handles end in "._") */
+function soHandle(v, k) {
+  v = String(v || '').trim(); const m = v.match(k === 'ig' ? /instagram\.com\/([A-Za-z0-9._]+)/i : /tiktok\.com\/@?([A-Za-z0-9._]+)/i);
+  if (m) v = m[1]; return v.replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').toLowerCase().slice(0, 30);
+}
+const soUrl = (h, k) => k === 'ig' ? `https://www.instagram.com/${encodeURIComponent(h)}/` : `https://www.tiktok.com/@${encodeURIComponent(h)}`;
 let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
 /* ---------- Loaders: the Escapaid logo for Escapaid screens, the HOF flame for HOF screens ---------- */
 let LOGO_SVG = '';
@@ -1567,7 +1573,7 @@ async function openProfile(handle, onChange) {
     <div class="rp-ct"><button class="rp-cn" data-fl="followers" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.followers}</b> followers</button><button class="rp-cn" data-fl="following" ${p.can_see || p.me ? '' : 'disabled'}><b>${p.following_n}</b> following</button>${p.me && p.requests ? `<button class="chip go" id="rpReq">${p.requests} follow request${p.requests > 1 ? 's' : ''}</button>` : ''}</div>
     ${p.can_see ? `${p.bio ? `<p class="rp-bio">${esc(p.bio)}</p>` : ''}${intChips(p.me ? profile.interests : p.interests)}
       <div class="rp-st"><div><b>${p.stamps || 0}</b><small>Trail stamps</small></div><div><b>${p.cards || 0}</b><small>Wild Cards</small></div><div><b>${new Date(p.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</b><small>Roaming since</small></div></div>
-      ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="https://www.instagram.com/${encodeURIComponent(String(p.instagram).toLowerCase())}/" target="_blank" rel="noopener">Instagram · @${esc(p.instagram)}</a>` : ''}${p.tiktok ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(String(p.tiktok).toLowerCase())}" target="_blank" rel="noopener">TikTok · @${esc(p.tiktok)}</a>` : ''}</div>` : ''}
+      ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="${soUrl(soHandle(p.instagram, 'ig'), 'ig')}" target="_blank" rel="noopener">Instagram · @${esc(p.instagram)}</a>` : ''}${p.tiktok ? `<a class="btn sm" href="${soUrl(soHandle(p.tiktok, 'tt'), 'tt')}" target="_blank" rel="noopener">TikTok · @${esc(p.tiktok)}</a>` : ''}</div>` : ''}
       ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
       ${p.me ? unlockTrack(p.hikes || 0) : ''}
       <div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
@@ -1901,8 +1907,9 @@ function renderMe() {
     <label class="f" for="meBio">Bio</label><textarea id="meBio" maxlength="200" placeholder="About you: who you are, where you love to roam, what gets you outside">${esc(profile.bio || '')}</textarea>
     <label class="f">What gets you out</label><div class="int-pick" id="meInt">${INTERESTS.map(([v]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${(profile.interests || []).includes(v)}">${intIcon(v)}${esc(v)}</button>`).join('')}</div>
     <p class="hint" style="margin-top:6px">Shows on your profile. Pick as many as you like.</p>
-    <div class="row2"><div><label class="f" for="meIg">Instagram</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="30" autocapitalize="none" value="${esc(so.instagram || '')}"></div></div>
-      <div><label class="f" for="meTk">TikTok</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="30" autocapitalize="none" value="${esc(so.tiktok || '')}"></div></div></div>
+    <div class="row2"><div><label class="f" for="meIg">Instagram username</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(so.instagram || '')}"></div><a class="so-chk" id="meIgChk" target="_blank" rel="noopener">Check it opens your page ›</a></div>
+      <div><label class="f" for="meTk">TikTok username</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(so.tiktok || '')}"></div><a class="so-chk" id="meTkChk" target="_blank" rel="noopener">Check it opens your page ›</a></div></div>
+    <p class="hint" style="margin-top:6px">Use your @username, not your display name. You can also paste your profile link.</p>
     <label class="f" for="meVis">Who can see your profile</label>
     <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Public: anyone on Escapaid</option><option value="private">Private: only followers you approve</option></select>
     ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
@@ -1923,7 +1930,10 @@ function renderMe() {
   $('v-me').querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.state && history.state.mePg ? history.back() : meGo(''));
   $('meVis').value = profile.visibility === 'public' ? 'public' : 'private'; renderLook();
   $('meHandle').oninput = () => { $('meHandle').value = $('meHandle').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
-  const clean = v => v.trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+  const clean = (v, k) => soHandle(v, k);
+  [['meIg', 'ig'], ['meTk', 'tt']].forEach(([id, k]) => { const i = $(id), c = $(id + 'Chk');
+    const upd = () => { const h = soHandle(i.value, k); c.hidden = !h; if (h) c.href = soUrl(h, k); };
+    i.addEventListener('input', upd); i.addEventListener('blur', () => { i.value = soHandle(i.value, k); upd(); }); upd(); });
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = () => signOutNow();
@@ -1934,7 +1944,7 @@ function renderMe() {
     const handle = $('meHandle').value.trim(), name = $('meName').value.trim();
     if (name.length < 2) return err.textContent = 'Add your display name.';
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) return err.textContent = 'Usernames need 3 to 20 letters, numbers or _.';
-    const upd = { display_name: name, handle, bio: $('meBio').value.trim(), socials: { ...so, instagram: clean($('meIg').value), tiktok: clean($('meTk').value) } };
+    const upd = { display_name: name, handle, bio: $('meBio').value.trim(), socials: { ...so, instagram: clean($('meIg').value, 'ig'), tiktok: clean($('meTk').value, 'tt') } };
     if (!minor) upd.visibility = $('meVis').value;
     const ints = [...$('meInt').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.v), intChanged = ints.join('|') !== (profile.interests || []).join('|');
     if (intChanged) upd.interests = ints.length ? ints : null;
