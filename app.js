@@ -1909,7 +1909,9 @@ function renderMe() {
     <p class="hint" style="margin-top:6px">Shows on your profile. Pick as many as you like.</p>
     <div class="row2"><div><label class="f" for="meIg">Instagram username</label><div class="pre"><span>@</span><input type="text" id="meIg" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(so.instagram || '')}"></div><a class="so-chk" id="meIgChk" target="_blank" rel="noopener">Check it opens your page ›</a></div>
       <div><label class="f" for="meTk">TikTok username</label><div class="pre"><span>@</span><input type="text" id="meTk" maxlength="120" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(so.tiktok || '')}"></div><a class="so-chk" id="meTkChk" target="_blank" rel="noopener">Check it opens your page ›</a></div></div>
-    <p class="hint" style="margin-top:6px">Use your @username, not your display name. You can also paste your profile link.</p>
+    <div class="so-how"><b>Recommended: paste your profile link.</b> In Instagram or TikTok, go to your profile, tap <b>Share profile</b>, then <b>Copy link</b>, and paste it in the box. We'll pick out your username.
+      <br><span class="muted">Or type your @username (the one under your name, not your display name).</span>
+      <br><span class="muted">Then tap "Check it opens your page" before you save.</span></div>
     <label class="f" for="meVis">Who can see your profile</label>
     <select id="meVis" ${minor ? 'disabled' : ''}><option value="public">Public: anyone on Escapaid</option><option value="private">Private: only followers you approve</option></select>
     ${minor ? '<p class="hint">Under-18 profiles stay private.</p>' : ''}
