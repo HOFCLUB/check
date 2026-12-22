@@ -1914,8 +1914,8 @@ function renderMe() {
   ${pg('look', 'Appearance', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel me-look" id="meLook"></div>`)}
   ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
-    <p class="hint" style="margin-top:0">Only you can see these. To correct your date of birth, contact Escapaid.</p>
-    <ul class="list" style="margin-top:8px"><li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
+    <p class="hint" style="margin-top:0">Only you can see these.</p>
+    <ul class="list" style="margin-top:8px">${profile.dob_fixed_at ? '' : '<li><button id="chDob">Fix my date of birth <span>›</span></button></li>'}<li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
   $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
   const vp = () => profile.handle ? openProfile(profile.handle) : toast('Add a username first');
   $('meViewP').onclick = vp; const av = document.querySelector('.me-pass .mp-l > :first-child'); if (av) { av.style.cursor = 'pointer'; av.onclick = vp; } // the photo opens it too
@@ -1927,7 +1927,7 @@ function renderMe() {
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = () => signOutNow();
-  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet;
+  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet; if ($('chDob')) $('chDob').onclick = dobSheet;
   $('meInt').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   $('meSave').onclick = async () => {
     const err = $('meErr'); err.textContent = '';
@@ -1964,6 +1964,28 @@ function renderMe() {
   if ($('avAdj')) $('avAdj').onclick = async () => { try { const r = await fetch(profile.avatar_url, { mode: 'cors' }); if (!r.ok) throw 0; await saveAvatar(await r.blob()); } catch (x) { toast('Couldn\'t open your photo. Use Change photo instead.'); } };
 }
 /* change password: confirm the current one first. recovery: set a new one after a reset link */
+function dobSheet() {
+  openSheet(`<h2>Fix my date of birth</h2>
+    <p class="muted" style="margin-top:0">Typed it wrong at sign-up? Put in the right one. You can do this once, so double-check it.</p>
+    <label class="f" for="dobNew">Date of birth</label><input type="date" id="dobNew" value="${esc(profile.dob || '')}" max="${ttToday()}">
+    <p class="hint">Only used for our age rule and your birthday. Never shown on your profile.</p>
+    <div class="err" id="dobErr" role="alert"></div><button class="btn go wide" id="dobGo">Save date of birth</button>`);
+  $('dobGo').onclick = async () => {
+    const e = $('dobErr'), v = $('dobNew').value; e.textContent = '';
+    if (!v) return e.textContent = 'Pick your date of birth.';
+    const a = age(v); if (a < 5 || a > 110) return e.textContent = 'Check the year.';
+    if (v === profile.dob) return e.textContent = 'That\'s the date we already have.';
+    $('dobGo').disabled = true;
+    const { data, error } = await sb.rpc('fix_my_dob', { p_dob: v });
+    $('dobGo').disabled = false;
+    if (error) return e.textContent = /fix_my_dob|function/i.test(error.message || '') ? 'This isn\'t switched on yet. Please contact Escapaid.' : friendly(error);
+    const msg = { used: 'You\'ve already corrected it once. Please contact Escapaid.', invalid: 'Check the date and try again.', same: 'That\'s the date we already have.',
+      review: 'Changing to 18 or over needs a quick check from Escapaid. Please message us and we\'ll sort it.', no_profile: 'Please sign in again and try once more.' }[data];
+    if (msg) return e.textContent = msg;
+    profile.dob = v; profile.dob_fixed_at = new Date().toISOString(); if (age(v) < 18) profile.visibility = 'private';
+    closeSheet(); toast('Date of birth updated'); renderMe(); meGo('account', true);
+  };
+}
 function passwordSheet(recovery) {
   recovery = recovery === true;
   openSheet(`<h2>${recovery ? 'Set a new password' : 'Change password'}</h2>
