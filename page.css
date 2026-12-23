@@ -19,11 +19,13 @@ h1,h2,h3{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;t
 .sec{font-size:26px;margin:32px 0 4px}
 .ev{display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
 .ev .d{flex:none;width:52px;text-align:center;line-height:1}.ev .d small{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:5px}.ev .d b{font:900 38px/1 'Big Shoulders Display',Impact,sans-serif}
-.ev .t{flex:1}.ev h3{font-size:25px;line-height:1.05;overflow-wrap:anywhere}.ev p{margin:5px 0 0;font-size:16px;color:var(--mute)}.ev .go{color:var(--ink);font-weight:700;display:inline-block;margin-top:9px;padding:4px 0}
+.ev .t{flex:1}.ev h3{font-size:25px;line-height:1.05;overflow-wrap:anywhere}.ev p{margin:5px 0 0;font-size:16px;color:var(--mute)}
 .ev .own{display:inline-block;background:var(--mango);color:#262C02;font:700 13px/1 Inter,sans-serif;border-radius:99px;padding:6px 11px;margin-bottom:8px}.ev.off h3{text-decoration:line-through;opacity:.6}
 .act{display:grid;gap:10px;margin:28px 0 0}.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 22px;margin:34px 0 0}.box h2{font-size:32px}.box p{margin:10px 0 18px;color:var(--mute)}
 .fine{font-size:14px;color:var(--mute);margin:26px 0 0}.foot{font-size:14px;color:var(--mute);padding:26px 0 calc(40px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px 18px}
 /* information pages */
 .doc{padding-top:calc(24px + env(safe-area-inset-top))}.doc .bar svg{color:var(--ink)}.doc h1{font-size:clamp(40px,11vw,60px);margin:38px 0 16px}.doc h2{font-size:28px;margin:34px 0 10px}.doc h3{font-size:23px;margin:28px 0 8px}.doc ul,.doc ol{padding-left:22px;margin:10px 0}.doc li{margin:7px 0}
 .doc table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}.doc th,.doc td{text-align:left;vertical-align:top;padding:11px 10px 11px 0;border-bottom:1px solid var(--line);width:50%}
-@media(min-width:760px){.hero svg.w{width:380px}body{font-size:18px}.act{grid-template-columns:1fr 1fr}.ev{gap:24px}}
+@media(min-width:760px){.hero svg.w{width:380px}body{font-size:18px}.ev{gap:24px}}
+.btn.sm{min-height:44px;padding:8px 20px;font-size:15px}.btn.wide{display:flex;width:100%;margin-top:18px}.do{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:12px}.do .more{font-weight:600;font-size:15px;padding:10px 0}
+.why{list-style:none;padding:0;margin:14px 0 20px}.why li{padding:11px 0;border-top:1px solid var(--line)}.why b{display:block}.why span{color:var(--mute);font-size:16px}

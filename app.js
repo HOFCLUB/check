@@ -345,20 +345,26 @@ const INT_CAT = { 'Hikes': ['hike'], 'Runs & 5Ks': ['run'], 'Swimming': ['swim']
 function wkItems() { const cat = { race: 'run', challenge: 'fitness' };
   return [...calEvents.map(e => ({ k: 'esc', id: e.id, title: e.name, date: e.date, starts: e.starts, place: e.place, cat: cat[e.kind] || e.kind })),
     ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
+let wkTab = 'now';
 function weekendHTML() {
-  const W = window.EscWeekend; if (!W) return ''; const s = W.split(wkItems(), ttToday()); if (!s.now.length && !s.next.length) return '';
+  const W = window.EscWeekend; if (!W) return ''; const s = W.split(wkItems(), ttToday()), mineL = [...s.now, ...s.next, ...wkItems().filter(i => i.off && i.date > s.to)].filter(i => i.k === 'out' && saves[i.id]); if (!s.now.length && !s.next.length) return '';
   const like = new Set((profile.interests || []).flatMap(i => INT_CAT[i] || [])), fit = i => i.k === 'esc' || like.has(i.cat);
   const now = s.now.slice().sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (fit(a) ? 0 : 1) - (fit(b) ? 0 : 1)), next = s.next.slice(0, Math.max(0, 4 - now.length));
   const tag = ![...now, ...next].every(i => i.k === 'esc' || like.has(i.cat));   // when everything suits them, the label says nothing
-  const row = i => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc([i.starts, W.place(i)].filter(Boolean).join(' · ') || 'Details inside')}</small></span>${i.off ? '' : i.k === 'esc' ? '<em class="wk-c esc">Escapaid</em>' : tag && like.has(i.cat) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''}</button>`;
+  const row = i => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc([i.starts, W.place(i)].filter(Boolean).join(' · ') || 'Details inside')}</small></span>${i.off ? '' : i.k === 'esc' ? '<em class="wk-c esc">Escapaid</em>' : saves[i.id] && wkTab !== 'mine' ? '<em class="wk-c on">Saved</em>' : tag && like.has(i.cat) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''}</button>`;
+  const tabs = mineL.length ? `<div class="wk-tabs" role="group" aria-label="Show"><button data-wk="now" aria-pressed="${wkTab !== 'mine'}">${now.length ? 'This weekend' : 'Coming up'}</button><button data-wk="mine" aria-pressed="${wkTab === 'mine'}">Your plans<b>${mineL.length}</b></button></div>` : '';
+  if (mineL.length && wkTab === 'mine') return `<section class="wk" aria-label="Your plans"><div class="wk-h"><div><small>The Active Weekend</small><h3>Your plans</h3></div></div>${tabs}
+    ${mineL.map(i => row(i).replace('</small></span>', `</small>${saves[i.id].note ? `<small class="wk-note">${esc(saves[i.id].note)}</small>` : ''}${saves[i.id].ride ? '<small class="wk-note">Ride wanted from ' + esc(saves[i.id].ride) + '</small>' : ''}</span>`)).join('')}
+    <p class="wk-f">Tap one to change your note or take it off the list. Signing up is still on the organiser's page.</p></section>`;
   const ck = W.lastChecked([...now, ...next]);
-  return `<section class="wk" aria-label="This weekend"><div class="wk-h"><div><small>The Active Weekend</small><h3>${now.length ? 'This weekend' : 'Coming up'}</h3></div><span>${W.span(s.from, s.to)}</span></div>
+  return `<section class="wk" aria-label="This weekend"><div class="wk-h"><div><small>The Active Weekend</small><h3>${now.length ? 'This weekend' : 'Coming up'}</h3></div><span>${W.span(s.from, s.to)}</span></div>${tabs}
     ${now.length ? now.map(row).join('') : '<p class="wk-n">Nothing listed for this weekend yet. Here\'s what\'s next.</p>'}
     ${next.length ? `${now.length ? '<p class="wk-s">After that</p>' : ''}${next.map(row).join('')}` : ''}
     <button class="btn go wk-go" id="wkShare">Send to a friend</button>
     <p class="wk-f">${ck ? `Outside events last checked ${W.day(ck, { day: 'numeric', month: 'long' })}. ` : ''}Organisers can change things, so check their page before you go.</p></section>`; }
 function wireWeekend(box) {
   box.querySelectorAll('.wk-r').forEach(b => b.onclick = () => openOn(b.dataset.wd, b.dataset.wi || null));
+  box.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { wkTab = b.dataset.wk; renderCal(false); });
   if ($('wkShare')) $('wkShare').onclick = async () => { const W = window.EscWeekend, text = W.share(W.split(wkItems(), ttToday()));
     try { if (navigator.share) return await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e.name === 'AbortError') return; }
     window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
@@ -386,7 +392,7 @@ function renderCal(animate) {
   decorateCalBdays(box, calY, calM);
   if (!calCounts[calY + '-' + calM] && calList.some(l => l.date.slice(0, 7) === isoD(new Date(calY, calM, 1)).slice(0, 7))) { const y = calY, m = calM;
     loadListingCounts(y, m).then(c => { if (calY !== y || calM !== m || !box.isConnected) return; // fill in the interested counts without restarting the animation
-      box.querySelectorAll('.cal-row[data-ls]').forEach(r => { const n = c[r.dataset.ls]; if (n && n.interested) { const sm = r.querySelector('.cal-rx small'); if (sm && !/interested/.test(sm.textContent)) sm.textContent += ` · ${n.interested} interested`; } }); }); }
+      box.querySelectorAll('.cal-row[data-ls]').forEach(r => { const n = c[r.dataset.ls]; if (n && n.interested) { const sm = r.querySelector('.cal-rx small'); if (sm && !/ saved/.test(sm.textContent)) sm.textContent += ` · ${n.interested} saved`; } }); }); }
 }
 /* ---------- HOF: card linked to the Escapaid account ---------- */
 const HOF_API = 'https://script.google.com/macros/s/AKfycbzHBD01gUyM6oNEaT3wwxbyH5_n4590y8AdHduJ-TRCKZXuKxFt-5qaOXFMQ6krSAFNVQ/exec';
@@ -912,8 +918,9 @@ async function renderOutside(el) {
   if (error) { el.innerHTML = `<h3 class="td-h">Outside events</h3><div class="panel"><p style="margin:0">${/listings/.test(error.message) ? 'Run patch-25-outside-events.sql in Supabase to turn this on.' : esc(error.message)}</p></div>`; return; }
   const all = data || [], up = all.filter(l => l.date >= today), past = all.filter(l => l.date < today).reverse();
   const c = {}; if (up.length) { const r = await sb.rpc('listing_counts', { p_from: today, p_to: up[up.length - 1].date }); (r.data || []).forEach(x => c[x.id] = x); }
+  const rd = {}; { const r = await sb.rpc('staff_ride_counts'); (r.data || []).forEach(x => (rd[x.id] = rd[x.id] || []).push(`${x.area} ${x.n}`)); }
   const row = l => { const n = c[l.id] || {}, d = new Date(l.date + 'T12:00:00');
-    return `<button class="ev-row" data-lx="${l.id}"><span class="ev-d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-TT', { month: 'short' })}</small></span><span class="ev-m"><b>${esc(l.title)}</b><small>${esc(lsCat(l))}${l.organiser ? ' · ' + esc(l.organiser) : ''}${l.status !== 'published' ? ' · ' + (l.status === 'draft' ? 'Hidden' : 'Cancelled') : ''}${n.interested || n.registers ? ` · ${n.interested || 0} interested · ${n.registers || 0} register taps` : ''}</small></span><i>›</i></button>`; };
+    return `<button class="ev-row" data-lx="${l.id}"><span class="ev-d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-TT', { month: 'short' })}</small></span><span class="ev-m"><b>${esc(l.title)}</b><small>${esc(lsCat(l))}${l.organiser ? ' · ' + esc(l.organiser) : ''}${l.status !== 'published' ? ' · ' + (l.status === 'draft' ? 'Hidden' : 'Cancelled') : ''}${n.interested || n.registers ? ` · ${n.interested || 0} saved · ${n.registers || 0} register taps` : ''}${rd[l.id] ? ` · rides wanted: ${esc(rd[l.id].join(', '))}` : ''}</small></span><i>›</i></button>`; };
   el.innerHTML = `<h3 class="td-h" style="margin-top:22px">Outside events</h3><p class="hint" style="margin-top:0">Other organisers' 5Ks, hikes, rides and fitness events. They show on the calendar as Around T&amp;T. Register opens the organiser's page and every tap is counted.</p>
     <button class="btn" id="lxNew" style="width:100%;margin-bottom:12px">+ Add outside event</button>
     ${up.length ? up.map(row).join('') : '<p class="hint">None upcoming.</p>'}
@@ -955,7 +962,7 @@ function openListingEditor(l, done) {
     if (error) { $('lSave').disabled = false; return $('lErr').textContent = /staff_save_listing/.test(error.message) ? 'Run patch-25-outside-events.sql in Supabase first.' : error.message.replace(/^.*?:\s/, ''); }
     toast('Saved'); calCounts = {}; await loadListings(); o.querySelector('.full-x').click(); done && done();
   };
-  if ($('lDel')) $('lDel').onclick = async () => { if (!confirm('Remove this outside event from the calendar? Interested counts and register taps for it go too.')) return;
+  if ($('lDel')) $('lDel').onclick = async () => { if (!confirm('Remove this outside event from the calendar? Saves and register taps for it go too.')) return;
     const { error } = await sb.rpc('staff_delete_listing', { p_id: l.id }); if (error) return toast(friendly(error));
     toast('Removed'); calCounts = {}; await loadListings(); o.querySelector('.full-x').click(); done && done(); };
 }
@@ -1064,7 +1071,7 @@ function handleGo(q) {
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
   else if (go === 'safety' && ['founder', 'admin'].includes(staffRole)) { reg.secs = reg.secs || {}; reg.secs.people = 'safety'; staffSub = 'people'; setView('staff'); }
-  if (go === 'cal' && /^\d{4}-\d\d-\d\d$/.test(p.get('on') || '')) setTimeout(() => openOn(p.get('on'), p.get('ls')), 60);
+  if (go === 'cal' && /^\d{4}-\d\d-\d\d$/.test(p.get('on') || '')) setTimeout(async () => { const id = p.get('ls'); if (p.get('save') === '1' && id && !saves[id] && calList.some(l => l.id === id)) { const e = await savePlan(id); if (!e) toast('Saved to your plans'); } openOn(p.get('on'), id); }, 60);
   if (go === 'cal' && p.get('day') === 'today') { // from a birthday notification: open today's card once the calendar has loaded
     let n = 0; const t = setInterval(() => { const k = calY + '-' + calM; if (calBd[k] || ++n > 30) { clearInterval(t); if (calBd[k]) openDayCard(ttToday(), null); } }, 150); }
 }
@@ -1079,6 +1086,14 @@ let calInfo = null;
 /* Outside events ("Around T&T", patch 25): other organisers' 5Ks, hikes, rides and fitness events on the calendar.
    Escapaid only lists them: Register opens the organiser's own page and each tap is counted for later organiser reports. */
 let calList = [], calCounts = {}, calFl = 'all';
+/* Saved plans: outside events a member saved, with a private note and, for 18+, "I need a ride" (patch 32) */
+let saves = {};
+const RIDE_AREAS = ['Port of Spain and west', 'East-West Corridor', 'East coast', 'Central', 'South', 'Tobago'];
+async function loadSaves() { const { data, error } = await sb.from('listing_saves').select('*').eq('user_id', user.id); if (!error) saves = Object.fromEntries((data || []).map(r => [r.listing_id, { note: r.note || '', ride: r.ride || '' }])); }
+async function savePlan(id, note, ride) { let { error } = await sb.rpc('save_plan', { p_id: id, p_note: note || null, p_ride: ride || null });
+  if (error && /save_plan|schema cache/i.test(error.message)) ({ error } = await sb.from('listing_saves').insert({ listing_id: id, user_id: user.id }));   // before patch 32: a plain save
+  if (error && error.code !== '23505') return error; if (!saves[id]) Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = (c[id].interested || 0) + 1; }); saves[id] = { note: note || '', ride: ride || '' }; saveSnap(); return null; }
+async function dropPlan(id) { const { error } = await sb.from('listing_saves').delete().eq('listing_id', id).eq('user_id', user.id); if (error) return error; delete saves[id]; Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = Math.max(0, (c[id].interested || 0) - 1); }); saveSnap(); return null; }
 async function loadListings() {
   const from = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
   const { data, error } = await sb.from('listings').select('*').gte('date', from).order('date');
@@ -1309,6 +1324,17 @@ function sceneHTML(k) {
 }
 const evScene = () => 'outdoor'; // one outdoor, active-living scene that suits every Escapaid activity
 let dcOpen = null;
+/* under a saved event: a note only they can see, and a ride request the team counts by area */
+function drawPlan(el, id) { if (!el) return; const p = saves[id], adult = !(profile.dob && age(profile.dob) < 18); if (!p) { el.innerHTML = ''; return; }
+  el.innerHTML = `<label for="pn${id}">Your note</label><textarea id="pn${id}" rows="2" maxlength="280" placeholder="Who's coming, what to bring, where to meet">${esc(p.note)}</textarea><small>Not shown to anyone in the app.</small>
+    ${adult ? `<label for="pr${id}">Need a ride?</label><select id="pr${id}"><option value="">No, I'm sorted</option>${RIDE_AREAS.map(a => `<option ${p.ride === a ? 'selected' : ''}>${a}</option>`).join('')}</select><small>Pick where you're coming from. We're counting who needs one before we set up transport, so this isn't a booking.</small>` : ''}<span class="dc-ok" role="status"></span>`;
+  const n = el.querySelector('textarea'), r = el.querySelector('select'), ok = el.querySelector('.dc-ok'); let t;
+  const put = async () => { const e = await savePlan(id, n.value.trim(), r ? r.value : ''); ok.textContent = e ? friendly(e) : 'Saved'; clearTimeout(t); t = setTimeout(() => ok.textContent = '', 2500); };
+  n.onchange = put; if (r) r.onchange = put;
+  mySub().then(x => { if (x || !el.isConnected || el.querySelector('.dc-push')) return; ok.insertAdjacentHTML('beforebegin', '<button class="dc-push" type="button">Turn on notifications to get a reminder</button>');
+    el.querySelector('.dc-push').onclick = () => { document.querySelector('.dc-x').click(); setView('me'); meGo('notif'); }; }, () => {}); }
+async function sendEvent(l) { const W = window.EscWeekend, url = W.url + '?e=' + l.id, text = `Want to do this with me?\n\n${l.title}\n${W.day(l.date)}${l.starts ? ', ' + l.starts : ''}${l.venue ? '\n' + l.venue : ''}`;
+  try { if (navigator.share) return await navigator.share({ text: text + '\n\n' + url }); } catch (e) { if (e.name === 'AbortError') return; } window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n\n' + url), '_blank', 'noopener'); }
 function openDayCard(day, from, focusId) {
   const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), lst = calList.filter(l => l.date === day);
   if (!rows.length && !evs.length && !lst.length) return;
@@ -1345,7 +1371,7 @@ function openDayCard(day, from, focusId) {
         <div class="dc-top"><span class="dc-chip">${cx ? 'Cancelled' : 'Around T&amp;T · ' + esc(lsCat(l))}</span><span class="dc-date">${today ? 'Today' : nice}</span></div></div>
       <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3>${place ? `<p class="dc-place">${pin}${esc(place)}</p>` : ''}
       <ul class="dc-rows">${when ? `<li>${clock}<span><small>Starts</small>${esc(when)}</span></li>` : ''}<li>${tag}<span><small>Entry</small>${esc(l.price || 'See the organiser’s page')}</span></li>${l.note ? `<li>${note}<span><small>Good to know</small>${esc(l.note)}</span></li>` : ''}</ul>
-      ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn dc-ghost dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!c.mine}">${c.mine ? 'Interested ✓' : 'Interested'}${c.interested ? ` · ${c.interested}` : ''}</button>` : ''}</div>`}
+      ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<p class="dc-more">${c.interested ? `<span>${c.interested} saved this</span>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></p>` : ''}`}
       <p class="dc-fine">Not an Escapaid event. Details come from the organiser and can change, so check their page before you go.</p></div></article>`; };
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
   const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard), ...lst.map(lsCard)];
@@ -1364,16 +1390,15 @@ function openDayCard(day, from, focusId) {
   o.querySelector('.dc-x').onclick = close; o.querySelector('.dc-bg').onclick = close;
   o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); o.querySelector('.dc-x').focus();
   const dots = o.querySelectorAll('.dc-dots i');
+  o.querySelectorAll('[data-plan]').forEach(x => drawPlan(x, x.dataset.plan));
   if (focusId) { const fc = o.querySelector(`[data-card="${focusId}"]`); if (fc) requestAnimationFrame(() => { tr.scrollLeft = fc.offsetLeft - first.offsetLeft; }); }
   if (dots.length) tr.addEventListener('scroll', () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
     if (k === 'reg') { const l = calList.find(x => x.id === b.dataset.id); if (!l || !l.link) return; sb.rpc('listing_click', { p_id: l.id }).then(() => {}, () => {}); window.open(l.link, '_blank', 'noopener'); return; }
-    if (k === 'int') { const id = b.dataset.id, c = cnt[id] = cnt[id] || { interested: 0, mine: false }; b.disabled = true;
-      const { error } = c.mine ? await sb.from('listing_saves').delete().eq('listing_id', id).eq('user_id', user.id) : await sb.from('listing_saves').insert({ listing_id: id, user_id: user.id });
-      b.disabled = false; if (error) return toast(friendly(error));
-      c.mine = !c.mine; c.interested = Math.max(0, (c.interested || 0) + (c.mine ? 1 : -1)); b.setAttribute('aria-pressed', c.mine);
-      b.textContent = (c.mine ? 'Interested ✓' : 'Interested') + (c.interested ? ` · ${c.interested}` : ''); if (c.mine) toast('Saved to your interested list'); return; }
+    if (k === 'int') { const id = b.dataset.id, was = !!saves[id]; b.disabled = true; const e2 = was ? await dropPlan(id) : await savePlan(id); b.disabled = false; if (e2) return toast(friendly(e2));
+      b.setAttribute('aria-pressed', !was); b.textContent = was ? 'Save it' : 'Saved ✓'; drawPlan(o.querySelector(`[data-plan="${id}"]`), id); if (!was) toast('Saved to your plans'); if (view === 'cal') renderCal(false); return; }
+    if (k === 'send') { const l = calList.find(x => x.id === b.dataset.id); return l && sendEvent(l); }
     if (k === 'celebrate') { close(); return openBdaySheet(); }
     if (k === 'tile') { close(); setView('me'); return meGo('bday'); }
     if (k === 'profile') { close(); return openProfile(b.dataset.h); }
@@ -1491,10 +1516,10 @@ async function claimProfileBadge() {
 const wnSvg = d => () => `<b class="wn-ic wn-ln"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></b>`;
 const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead: 'What\'s on across T&amp;T, first thing in the Calendar.', items: [
   { ic: wnSvg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2.3 2.3 4.7-4.6"/>'), t: 'This weekend, up top', d: 'Hikes, runs, rides and more, from us and from other organisers. Your kind of thing is marked.' },
-  { ic: wnSvg('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'), t: 'Send it to a friend', d: 'One tap puts the list in your chat. They don\'t need an account to see it.' },
+  { ic: wnSvg('<path d="M6.5 4h11v16L12 15.8 6.5 20z"/>'), t: 'Save your plans', d: 'Save an event, add a private note, and tell us if you need a ride.' },
+  { ic: wnSvg('<path d="M21 4 3 11l7 3 3 7z"/><path d="m10 14 5-5"/>'), t: 'Send it to a friend', d: 'One tap puts it in your chat. They don\'t need an account to see it.' },
   { ic: wnSvg('<path d="M13 3 5 13.5h6L10 21l9-11.5h-6z"/>'), t: 'Opens faster', d: 'The app starts on your last view, even when the signal is weak.' },
-  { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'Report and block', d: 'At the bottom of every profile. Reports go to the Escapaid team and nobody else.' },
-  { ic: wnSvg('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'), t: 'Your account, your call', d: 'Download your data or delete your account in Me, under Account.' }] };
+  { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'You\'re in control', d: 'Report or block at the bottom of any profile. Download your data or delete your account in Me, under Account.' }] };
 async function checkWhatsNew(n = 0) {
   if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0)) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
@@ -1659,8 +1684,8 @@ const saveFile = async (name, obj) => { const blob = new Blob([JSON.stringify(ob
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
-  const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr }); btn.disabled = false; toast('Your data file is ready'); }
+  const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves');
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -2655,10 +2680,10 @@ const RM_SKIP_OB = /[?&]noob\b/.test(location.search);
    then quietly checks for changes, so a weak signal never means a blank screen or being asked to sign in again. */
 const SNAP = 'snap1_', isNet = e => !!e && (navigator.onLine === false || /failed to fetch|networkerror|load failed|network|timed? ?out|aborted/i.test((e.message || '') + ' ' + (e.details || '') + ' ' + (e.name || '')));
 const storedUid = () => { try { const t = JSON.parse(localStorage.getItem(sb.auth.storageKey) || 'null'); return t && t.user ? t.user : null; } catch (e) { return null; } };
-const snapNow = () => ({ v: 1, profile, st: { onTeam, isStaff, staffRole, staffTitle }, mine, inst: window.__inst || [], packs, stamps, credits, events: calEvents, list: calList, hof: { id: hof.id || null, loaded: !!hof.loaded, noTable: !!hof.noTable, status: hof.status, type: hof.type } });
+const snapNow = () => ({ v: 1, profile, st: { onTeam, isStaff, staffRole, staffTitle }, mine, inst: window.__inst || [], packs, stamps, credits, events: calEvents, list: calList, saves, hof: { id: hof.id || null, loaded: !!hof.loaded, noTable: !!hof.noTable, status: hof.status, type: hof.type } });
 const saveSnap = () => { if (user && profile && !leaving) store.set(SNAP + user.id, snapNow()); };
 const clearSnaps = () => { try { Object.keys(localStorage).filter(k => k.startsWith('snap1_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
-function useSnap(n) { profile = n.profile; ({ onTeam, isStaff, staffRole, staffTitle } = n.st); mine = n.mine || {}; window.__inst = n.inst || []; packs = n.packs || []; stamps = n.stamps || []; credits = n.credits || 0; calEvents = n.events || []; calList = n.list || []; Object.assign(hof, n.hof || {});
+function useSnap(n) { profile = n.profile; ({ onTeam, isStaff, staffRole, staffTitle } = n.st); mine = n.mine || {}; window.__inst = n.inst || []; packs = n.packs || []; stamps = n.stamps || []; credits = n.credits || 0; calEvents = n.events || []; calList = n.list || []; saves = n.saves || {}; Object.assign(hof, n.hof || {});
   const c = store.get('designs_v1'); if (c && c.length === 60) designs = c; }
 function staffTab() { if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   if (!isStaff) { const b = document.querySelector('[data-v=staff]'); if (b) { b.remove(); $('tabbar').classList.remove('six'); if (view === 'staff') setView('roam'); } } }
@@ -2676,7 +2701,7 @@ async function loadLive() {
     sb.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(),
     sb.from('events').select('*').order('date'),
-    loadDesigns(), loadMine(), loadListings(), loadHofLink().catch(() => {}), loadBlocks().catch(() => {})]);
+    loadDesigns(), loadMine(), loadListings(), loadHofLink().catch(() => {}), loadBlocks().catch(() => {}), loadSaves().catch(() => {})]);
   if (pr.error) throw pr.error;
   let st = st0; if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle();
   if (!pr.data) return { none: true };
