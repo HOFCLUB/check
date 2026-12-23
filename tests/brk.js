@@ -1,0 +1,14 @@
+(async()=>{ const D=require('./designs.js'),fs=require('fs'); const L=JSON.parse(fs.readFileSync(__dirname+'/listings.json')).filter(l=>l.date>='2026-12-23').map(l=>({...l,checked_at:'2026-12-23T10:00:00Z'}));
+ const nasty='<img src=x onerror=window.__pwn=1>'.slice(0,30), long='Maximiliana Featherstonehaugh-Ramkissoon'; const E=[{id:'e3',seq:3,name:'Born to Roam Pt. 3 · Rio Seco',date:'2027-01-09',starts:'7:00 AM',place:'Salybia',kind:'hike',published:true,paid:true}];
+ L[0].title=nasty+' 5K'; L[1].organiser='"><script>window.__pwn=2</script>'; const prof={display_name:long,handle:'maximiliana_feather',bio:nasty,avatar_url:"javascript:alert(1)",banner_url:"https://evil.example/x.png')"};
+ const rpc={listings:L,events:E,sticker_designs:D,roamers:[{id:'u2',display_name:nasty,handle:'riak',why:'New'}],calendar_birthdays:[{id:'u9',display_name:long,handle:'x',bday:'2026-12-24',mood:nasty}]};
+ const views=['trail','cards','packs','map','cal','social','hof','me','staff'], bad=[];
+ for (const [name,w,h,css,scheme] of [['phone',390,844,'','dark'],['small',320,568,'','light'],['big text',390,844,'html,body{font-size:21px!important}','dark'],['landscape',844,390,'','dark'],['ipad',820,1180,'','light'],['laptop',1366,768,'','dark']]) {
+  const H=await require('./h.js')({role:'founder',w,h,scheme,rpc,profile:prof}); const {p,T}=H; if(css) await p.addStyleTag({content:css}); await T(`designs=${JSON.stringify(D)}; mine={'s1-001':1}; calEvents=${JSON.stringify(E)}; loadListings().then(()=>renderAll())`); await p.waitForTimeout(500);
+  const r=[]; for(const v of views){ await T(`setView('${v}')`); await p.waitForTimeout(700); const o=await p.evaluate(()=>({x:document.documentElement.scrollWidth-innerWidth,y:[...document.querySelectorAll('#s-main .view:not([hidden]) *')].filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.right>innerWidth+2&&!e.closest('svg,.cal-fl,.fl,.reg-seg,.subtabs,[style*=overflow]')&&getComputedStyle(e).position!=='absolute'}).length})); if(o.x>1) r.push(v+' +'+o.x); }
+  await T(`openProfile && setView('cal')`); await p.waitForTimeout(400); await p.setViewportSize({width:h,height:w}); await p.waitForTimeout(400); const rot=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); await p.setViewportSize({width:w,height:h});
+  console.log(name.padEnd(10),'sideways scroll:',r.length?r.join(', '):'none','| after rotating:',rot<=1?'ok':'+'+rot,'| script ran:',await p.evaluate(()=>window.__pwn||'no'),'| evil images:',await p.evaluate(()=>[...document.images].filter(i=>/evil|javascript/.test(i.src)).length),'| errors:',JSON.stringify(H.errs.slice(0,4)));
+  if(name==='small'||name==='ipad'||name==='big text') { await T(`setView('cal')`); await p.waitForTimeout(500); await p.evaluate(()=>scrollTo(0,0)); await H.shot('brk-'+name.replace(' ','')); }
+  await H.b.close(); }
+ // deep link kept through sign in
+ const { chromium }=require('playwright'); })();

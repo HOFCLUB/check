@@ -128,7 +128,7 @@ $('img').onclick = () => {
       $('out').querySelectorAll('[data-i]').forEach(b => b.onclick = () => one(+b.dataset.i));
     }).catch(e => { box.remove(); $('out').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
   };
-  if (window.html2canvas) go(); else { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload = go; s.onerror = () => { $('out').innerHTML = '<p class="err">Image maker could not load. Use Print instead.</p>'; }; document.head.appendChild(s); }
+  if (window.html2canvas) go(); else { const s = document.createElement('script'); s.src = '../vendor/html2canvas.min.js'; s.onload = go; s.onerror = () => { $('out').innerHTML = '<p class="err">Image maker could not load. Use Print instead.</p>'; }; document.head.appendChild(s); }
 };
 $('done').onclick = () => {
   const l = sel(); if (!l.length) return;

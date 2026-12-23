@@ -1,0 +1,24 @@
+/* The Active Weekend: works out which weekend we're on and builds the list. Used by the app (Calendar) and by the public page /weekend/ */
+window.EscWeekend = (() => {
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const noon = s => new Date(s + 'T12:00:00'), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const add = (s, n) => { const d = noon(s); d.setDate(d.getDate() + n); return iso(d); };
+const ttDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' });
+/* Friday to Sunday. Once the weekend has started, from today to Sunday. */
+function range(today) { const w = (noon(today).getDay() + 6) % 7; return w >= 4 ? [today, add(today, 6 - w)] : [add(today, 4 - w), add(today, 6 - w)]; }
+const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : 9999; };
+const order = (a, b) => a.date.localeCompare(b.date) || (a.k === 'esc' ? 0 : 1) - (b.k === 'esc' ? 0 : 1) || mins(a.starts) - mins(b.starts);
+const title = i => i.k === 'esc' ? String(i.title || '').split('·').pop().trim() : i.title;
+const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : ''].filter(Boolean).join(', ');
+const free = i => /\bfree\b/i.test(i.price || '');
+/* items: { k:'esc'|'out', id, title, date, end, starts, place, area, cat, price, by, link, off, checked } */
+function split(items, today) { const [a, b] = range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
+  return { from: a, to: b, now: live.filter(i => i.date <= b && (i.end || i.date) >= a), next: live.filter(i => i.date > b && !i.off) }; }
+const day = (s, o) => noon(s).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' });
+const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMonth() ? `${noon(a).getDate()} to ${day(b, { day: 'numeric', month: 'long' })}` : `${day(a, { day: 'numeric', month: 'short' })} to ${day(b, { day: 'numeric', month: 'short' })}`;
+/* the message people send to a friend or a group */
+function share(s) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
+  return `${s.now.length ? 'This weekend in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}${i.starts ? ', ' + i.starts : ''}\n${title(i)}${place(i) ? ', ' + place(i) : ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
+const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
+return { esc, range, split, share, title, place, free, day, span, add, ttDay, lastChecked, mins, url: 'https://escapaid.app/weekend/' };
+})();

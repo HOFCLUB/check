@@ -1,4 +1,4 @@
-/* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026; birthdays added 16 Dec 2026) */
+/* Escapaid app texts: privacy notice, age rule, community rules (draft v1, 3 Dec 2026; birthdays added 16 Dec; safety, delete and data download 23 Dec 2026) */
 window.ESC_DOCS = (() => {
   const CONTACT = 'escapaid.tt@gmail.com or @official.escapaid on Instagram';
   const contact = CONTACT ? `Contact: ${CONTACT}.` : 'Contact details will be added here before public launch.';
@@ -26,11 +26,11 @@ window.ESC_DOCS = (() => {
 <li>Our app is hosted with a cloud provider (Supabase) that stores the data for us under contract.</li></ul>
 <h3>Photos and posts</h3>
 <ul><li>Only post photos you have the right to share.</li><li>Ask before posting photos of other people, and never post photos of children who aren't yours.</li>
-<li>We may remove content that breaks our community rules.</li><li>Anyone can report a post or profile, and you can block other users.</li></ul>
+<li>We may remove content that breaks our community rules.</li><li>You can report or block any Roamer from the bottom of their profile. Reports go to the Escapaid team, and we don't say who sent them.</li></ul>
 <h3>Your choices</h3>
-<ul><li>You can edit your profile, download your data or delete your account by contacting us.</li>
-<li>Deleting your account removes your profile, posts, photos and pins. We keep a minimal record of check-ins and credit transactions for up to 2 years for audit and fraud prevention, then delete it.</li></ul>
-<p><b>Security.</b> Data is encrypted in transit. Valuable actions like check-ins, packs, trades and credits are verified on our server and logged.</p>
+<ul><li>You can edit your profile, download your data and delete your account in the app: Me, then Account. If you can't get in, contact us and we'll do it for you.</li>
+<li>Deleting your account removes your profile, posts, photos and pins, and closes your login. We keep a minimal record of payments, check-ins and credit transactions for up to 2 years for audit and fraud prevention, without your contact or health details, then delete it.</li></ul>
+<p><b>Security.</b> Data is encrypted in transit. Valuable actions like check-ins, packs, trades and credits are verified on our server and logged. The app keeps a copy of your own latest screens on your phone so it opens without a signal, and clears it when you sign out.</p>
 <p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
 <h3>Age rule</h3>
 <ul><li><b>Under 13:</b> no account. Children can still join Escapaid activities with a parent or guardian under that adult's booking.</li>

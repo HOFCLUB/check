@@ -7,6 +7,8 @@ const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true,
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IMG_BASE = 'https://spzynrujiehnarhvolzf.supabase.co/storage/v1/object/public/avatars/';
+const okImg = u => typeof u === 'string' && u.startsWith(IMG_BASE) && /^[A-Za-z0-9/_.?=&%-]+$/.test(u.slice(IMG_BASE.length)) ? u : null;
 const getTheme = () => { try { return localStorage.getItem('theme') || 'system' } catch (e) { return 'system' } };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,7 +22,7 @@ const TITLES = ['Volunteer', 'Founder & Director', 'Operations Lead', 'Volunteer
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
 /* ---------- small helpers ---------- */
-const BOOT_AT = performance.now(), BOOT_MIN = RM ? 0 : 2300; // let the logo form once before the app appears
+const BOOT_AT = performance.now(), BOOT_MIN = RM ? 0 : document.documentElement.classList.contains('qk') ? 850 : 2300; // the full logo on the first open of the day, a quicker one after that
 let bootHold = false, bootPending = false, bootMinUntil = 0, onBootOut = null;
 function show(id) {
   ['s-auth', 's-onboard', 's-main'].forEach(s => $(s).hidden = s !== id);
@@ -265,9 +267,9 @@ $('obForm').addEventListener('submit', async e => {
 
 /* ---------- data ---------- */
 async function loadDesigns() {
-  const cached = store.get('designs_v1'); if (cached && cached.length === 60) designs = cached;
+  const cached = store.get('designs_v1'); if (cached && cached.length === 60) { designs = cached; if (Date.now() - ls.get('designs_at', 0) < 12 * 36e5) return; }   // card texts hardly change: ask twice a day, not on every open
   const { data, error } = await sb.from('sticker_designs').select('id,num,name,sci,type,realm,rarity,wonder,credits,info,art_url').eq('active', true).order('num');
-  if (!error && data) { designs = data; store.set('designs_v1', data); }
+  if (!error && data) { designs = data; store.set('designs_v1', data); if (data.length === 60) ls.set('designs_at', Date.now()); }
 }
 async function loadMine() {
   const [inst, pk, ci, cr] = await Promise.all([
@@ -276,14 +278,16 @@ async function loadMine() {
     sb.from('checkins').select('event_id,created_at,events(seq,name,date)').eq('user_id', user.id),
     sb.from('credit_ledger').select('delta').eq('user_id', user.id)
   ]);
+  if (inst.error || pk.error || ci.error || cr.error) return;   // keep what is on screen rather than showing zeros
   mine = {}; (inst.data || []).forEach(i => mine[i.design_id] = (mine[i.design_id] || 0) + 1);
   window.__inst = inst.data || [];
   packs = pk.data || []; stamps = (ci.data || []).filter(c => c.events).sort((a, b) => a.events.seq - b.events.seq);
   credits = (cr.data || []).reduce((s, r) => s + r.delta, 0);
 }
-async function refresh() { await loadMine(); renderAll(); }
+async function refresh() { await loadMine(); saveSnap(); renderAll(); }
 
 /* ---------- views ---------- */
+let socStale = true;
 function setView(v) {
   const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs', map: 'map' };
   if (SUB[v]) { sub = SUB[v]; v = 'roam'; }
@@ -292,6 +296,7 @@ function setView(v) {
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
   if (v === 'roam') setSub(sub);
+  if (v === 'social' && socStale) renderSocial();   // Socials (its ad, art and four requests) loads when it's opened, not at every start
   if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
   document.body.classList.toggle('hofmode', v === 'hof'); if (typeof renderAnn === 'function' && annAll.length) renderAnn();
   document.querySelector('.wordmark').textContent = v === 'hof' ? 'HOF CLUB' : 'ESCAPAID';
@@ -312,9 +317,9 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[
 function renderAll() {
   const uniq = Object.keys(mine).length, unopened = packs.filter(p => !p.opened_at).length;
   $('hello').textContent = '@' + profile.handle; $('credits').textContent = credits + ' credits'; $('credits').onclick = openWallet; $('packDot').hidden = !unopened; $('packDot2').hidden = !unopened;
-  renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); renderSocial(); if (view === 'cal') renderCal(); if (view === 'roam' && sub === 'map') drawPins && drawPins();
+  renderRoamHd(uniq); renderPass(uniq); renderAlbum(uniq); renderPacks(); renderMe(); socStale = true; if (view === 'social') renderSocial(); if (view === 'cal') renderCal(); if (view === 'roam' && sub === 'map') drawPins && drawPins();
 }
-function avatarHTML(cls = 'av') { return profile.avatar_url ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
+function avatarHTML(cls = 'av') { return okImg(profile.avatar_url) ? `<img class="${cls}" src="${esc(profile.avatar_url)}" alt="">` : `<div class="${cls}">${esc((profile.display_name[0] || '?').toUpperCase())}</div>`; }
 
 function renderPass(uniq) {
   let finaleAnim = false; try { const six = stamps.find(s => s.events.seq === 6); if (six && localStorage.getItem('finaleSeen') !== '1' && TrailCard.finaleOpen(stamps)) { finaleAnim = true; localStorage.setItem('finaleSeen', '1'); } } catch (e) {}
@@ -335,13 +340,37 @@ function renderRoamHd(uniq) {
   $('roamHd').innerHTML = installBanner() + `<div class="roamhd"><div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
     <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>`;
 }
+/* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
+const INT_CAT = { 'Hikes': ['hike'], 'Runs & 5Ks': ['run'], 'Swimming': ['swim'], 'Beach days': ['swim'], 'Cycling': ['ride'], 'Fitness classes': ['fitness', 'wellness'], 'Sports & games': ['sport'], 'Exploring T&T': ['hike', 'other'] };
+function wkItems() { const cat = { race: 'run', challenge: 'fitness' };
+  return [...calEvents.map(e => ({ k: 'esc', id: e.id, title: e.name, date: e.date, starts: e.starts, place: e.place, cat: cat[e.kind] || e.kind })),
+    ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
+function weekendHTML() {
+  const W = window.EscWeekend; if (!W) return ''; const s = W.split(wkItems(), ttToday()); if (!s.now.length && !s.next.length) return '';
+  const like = new Set((profile.interests || []).flatMap(i => INT_CAT[i] || [])), fit = i => i.k === 'esc' || like.has(i.cat);
+  const now = s.now.slice().sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (fit(a) ? 0 : 1) - (fit(b) ? 0 : 1)), next = s.next.slice(0, Math.max(0, 4 - now.length));
+  const tag = ![...now, ...next].every(i => i.k === 'esc' || like.has(i.cat));   // when everything suits them, the label says nothing
+  const row = i => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc([i.starts, W.place(i)].filter(Boolean).join(' · ') || 'Details inside')}</small></span>${i.off ? '' : i.k === 'esc' ? '<em class="wk-c esc">Escapaid</em>' : tag && like.has(i.cat) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''}</button>`;
+  const ck = W.lastChecked([...now, ...next]);
+  return `<section class="wk" aria-label="This weekend"><div class="wk-h"><div><small>The Active Weekend</small><h3>${now.length ? 'This weekend' : 'Coming up'}</h3></div><span>${W.span(s.from, s.to)}</span></div>
+    ${now.length ? now.map(row).join('') : '<p class="wk-n">Nothing listed for this weekend yet. Here\'s what\'s next.</p>'}
+    ${next.length ? `${now.length ? '<p class="wk-s">After that</p>' : ''}${next.map(row).join('')}` : ''}
+    <button class="btn go wk-go" id="wkShare">Send to a friend</button>
+    <p class="wk-f">${ck ? `Outside events last checked ${W.day(ck, { day: 'numeric', month: 'long' })}. ` : ''}Organisers can change things, so check their page before you go.</p></section>`; }
+function wireWeekend(box) {
+  box.querySelectorAll('.wk-r').forEach(b => b.onclick = () => openOn(b.dataset.wd, b.dataset.wi || null));
+  if ($('wkShare')) $('wkShare').onclick = async () => { const W = window.EscWeekend, text = W.share(W.split(wkItems(), ttToday()));
+    try { if (navigator.share) return await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e.name === 'AbortError') return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
+/* open a day's card from anywhere, on the right month */
+function openOn(day, id) { const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1; if (view !== 'cal') setView('cal'); if (calY !== y || calM !== m) { calY = y; calM = m; calFl = 'all'; renderCal(false); } openDayCard(day, null, id); }
 function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl }) + (calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
-  $('calBook').onclick = () => openBooking();
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl }) + (calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
+  wireWeekend(box); $('calBook').onclick = () => openBooking();
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calFl = 'all'; calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
@@ -372,6 +401,7 @@ async function hofCall(action, data) {
 }
 async function loadHofLink() {
   const { data, error } = await sb.from('hof_links').select('member_id').eq('user_id', user.id).maybeSingle();
+  if (error && isNet(error)) return;
   hof.noTable = !!error; hof.id = data ? data.member_id : null; hof.loaded = true;
   if (hof.id) hofCall('card', { id: hof.id }).then(d => { hof.status = String(d.status || '').toUpperCase(); hof.type = String(d.type || '').toUpperCase(); if (view === 'hof') renderHofLinks(); loadTeam2(); teamSync(); }).catch(() => {});
 }
@@ -638,7 +668,7 @@ async function openTrade(tab, focusDesign) {
     const spares = mySpares();
     B.innerHTML = (data || []).length ? data.map(r => { const g = dOf(r.give_design), w = dOf(r.want_design);
       const can = r.mine ? [] : spares.filter(x => { const xd = dOf(x.design); return xd && g && xd.rarity === g.rarity && x.design !== r.give_design && (!w || x.design === w.id); });
-      return `<div class="panel tr-offer"><div class="tr-who">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="">` : '<i></i>'}<b>${r.mine ? 'Your offer' : esc(r.display_name)}</b>${r.handle && !r.mine ? `<small>@${esc(r.handle)}</small>` : ''}</div>
+      return `<div class="panel tr-offer"><div class="tr-who">${okImg(r.avatar_url) ? `<img src="${esc(r.avatar_url)}" alt="">` : '<i></i>'}<b>${r.mine ? 'Your offer' : esc(r.display_name)}</b>${r.handle && !r.mine ? `<small>@${esc(r.handle)}</small>` : ''}</div>
         <div class="tr-swap">${mini(g, '<em>Gives</em>')}<span class="tr-arrow">⇄</span>${w ? mini(w, '<em>Wants</em>') : `<div class="tmini tany"><b>Any ${g ? g.rarity : ''}</b><em>Wants</em></div>`}</div>
         ${r.mine ? `<button class="btn sm" data-cx="${r.id}">Cancel offer</button>` : can.length ? `<button class="btn go" data-ac="${r.id}">Trade</button>` : `<p class="hint" style="margin:0">${w ? `You need a spare ${esc(w.name)}.` : `You need a spare ${g ? g.rarity : ''} card.`}</p>`}</div>`; }).join('')
       : '<div class="panel"><p style="margin:0">No open offers yet. Be the first: offer one of your spares.</p></div>';
@@ -822,7 +852,7 @@ async function openBooking(preEvent) {
       try {
         let path = null;
         if (S.file && !wait) { if (S.file.size > 8e6) throw new Error('That receipt is too big. Try a screenshot.'); const ext = (S.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-          path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || undefined }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
+          path = `${user.id}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, S.file, { contentType: S.file.type || ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', pdf: 'application/pdf' })[ext] || 'image/jpeg' }); if (up.error) throw new Error('The receipt didn\'t upload. Check your signal and try again.'); }
         const { data, error } = await sb.rpc('book_event', { p: Object.assign({}, P, { team: S.kind === 'hike' && onTeam ? S.team : null, kind: S.kind, event_id: S.event, option: S.option, pass_mode: S.kind === 'pass' ? S.mode : null, member, member_no: member ? hof.id : null, pct: wait ? null : S.pct || null, redemption_code: h && !wait ? h.code : null, receipt_path: path, waitlist: wait }) });
         if (error) throw new Error(error.message.replace(/^.*?:\s/, ''));
         logBooking(data.ref); ls.set(DK, null); ls.set('bk_open', null); idbSet('bk_receipt_' + user.id, null).catch(() => {}); await refresh();
@@ -888,6 +918,9 @@ async function renderOutside(el) {
     <button class="btn" id="lxNew" style="width:100%;margin-bottom:12px">+ Add outside event</button>
     ${up.length ? up.map(row).join('') : '<p class="hint">None upcoming.</p>'}
     ${past.length ? `<details style="margin-top:12px"><summary class="muted">Past outside events (${past.length})</summary>${past.map(row).join('')}</details>` : ''}`;
+  const soonL = up.filter(l => l.date <= EscWeekend.add(today, 14)), stale = l => !l.checked_at || Date.now() - Date.parse(l.checked_at) > 7 * 864e5, old = soonL.filter(stale);
+  if (soonL.length && 'checked_at' in soonL[0]) { $('lxNew').insertAdjacentHTML('beforebegin', `<div class="panel lx-ck"><b>${old.length ? `${old.length} of the next ${soonL.length} need a check` : `The next ${soonL.length} are checked`}</b><p class="muted">Open each organiser's page once a week. If the time, place and price still match, mark them checked. If not, edit or cancel them.</p>${old.length ? `<ul>${old.map(l => `<li>${/^https:/.test(l.link || '') ? `<a href="${esc(l.link)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>` : esc(l.title)}<button class="btn sm" data-ck="${l.id}">Checked</button></li>`).join('')}</ul>` : ''}</div>`);
+    el.querySelectorAll('[data-ck]').forEach(b => b.onclick = async () => { b.disabled = true; const { error: e2 } = await sb.rpc('staff_check_listings', { p_ids: [b.dataset.ck] }); if (e2) { b.disabled = false; return toast(friendly(e2)); } b.textContent = 'Checked ✓'; loadListings(); }); }
   $('lxNew').onclick = () => openListingEditor(null, () => renderOutside(el));
   el.querySelectorAll('[data-lx]').forEach(b => b.onclick = () => openListingEditor(all.find(l => l.id === b.dataset.lx), () => renderOutside(el)));
 }
@@ -1030,6 +1063,8 @@ function handleGo(q) {
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
   else if (go === 'wallet') openWallet();
+  else if (go === 'safety' && ['founder', 'admin'].includes(staffRole)) { reg.secs = reg.secs || {}; reg.secs.people = 'safety'; staffSub = 'people'; setView('staff'); }
+  if (go === 'cal' && /^\d{4}-\d\d-\d\d$/.test(p.get('on') || '')) setTimeout(() => openOn(p.get('on'), p.get('ls')), 60);
   if (go === 'cal' && p.get('day') === 'today') { // from a birthday notification: open today's card once the calendar has loaded
     let n = 0; const t = setInterval(() => { const k = calY + '-' + calM; if (calBd[k] || ++n > 30) { clearInterval(t); if (calBd[k]) openDayCard(ttToday(), null); } }, 150); }
 }
@@ -1046,8 +1081,8 @@ let calInfo = null;
 let calList = [], calCounts = {}, calFl = 'all';
 async function loadListings() {
   const from = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
-  const { data, error } = await sb.from('listings').select('id,title,organiser,category,date,end_date,starts,area,venue,price,link,note,status,source').gte('date', from).order('date');
-  calList = error ? [] : (data || []);
+  const { data, error } = await sb.from('listings').select('*').gte('date', from).order('date');
+  if (!error) calList = data || [];
 }
 async function loadListingCounts(y, m) {
   const key = y + '-' + m; if (calCounts[key]) return calCounts[key];
@@ -1080,7 +1115,7 @@ function bdayIn(dob, y) { const [, m, d] = dob.split('-').map(Number); return m 
 const isBdayToday = dob => !!dob && bdayIn(dob, +ttToday().slice(0, 4)) === ttToday();
 const firstName = () => esc(String(profile.display_name || 'Roamer').trim().split(/\s+/)[0]);
 const bdIni = t => esc(String(t || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase());
-const bdAv = (url, name) => url ? `<img src="${esc(url)}" alt="" loading="lazy">` : bdIni(name);
+const bdAv = (url, name) => okImg(url) ? `<img src="${esc(url)}" alt="" loading="lazy">` : bdIni(name);
 function bdayBadge(y) { const k = 'bday_' + y; if (!BADGES[k]) BADGES[k] = { name: 'Birthday ' + y, how: 'Roamed into ' + y, line: 'Another year in motion. This one is yours.' }; return k; }
 /* The birthday badge: a starburst seal with ribbons and a lit cake, unlike every other badge */
 function bdaySVG(k, cls) {
@@ -1168,7 +1203,7 @@ async function decorateCalBdays(box, y, m) {
   if (!calBd[key]) { const { data, error } = await sb.rpc('calendar_birthdays', { p_from: isoD(new Date(y, m, 1)), p_to: isoD(new Date(y, m + 1, 0)) });
     if (error) { const own = profile.dob && profile.bday_on !== false ? bdayIn(profile.dob, y) : ''; // before patch 18 runs: just your own
       calBd[key] = own && +own.slice(5, 7) === m + 1 ? [{ id: user.id, display_name: profile.display_name, handle: profile.handle, avatar_url: profile.avatar_url, bday: own, style: profile.bday_style, is_me: true }] : []; }
-    else calBd[key] = data || []; }
+    else calBd[key] = noBlocked(data || []); }
   if (!box.isConnected || calY !== y || calM !== m) return;
   const rows = calBd[key], byDay = {}; rows.forEach(r => (byDay[r.bday] = byDay[r.bday] || []).push(r));
   const cells = box.querySelectorAll('.cal-c:not(.pad)'), multi = [];
@@ -1453,21 +1488,21 @@ async function claimProfileBadge() {
   if (!error && data) loadBadges();
 }
 /* What's new: shown once per release to everyone already in the app (team only while BDAY_LIVE is false) */
-const WHATS_NEW = { id: 'birthdays-dec-2026', items: [
-  { ic: () => `<b class="wn-ic">${BD_DECO.cake[1]}</b>`, t: 'Birthdays on the calendar', d: 'Roamer birthdays now show in gold, the day only, never the year. Yours glows. Turn yours off any time in Me.' },
-  { ic: () => `<b class="wn-ic">${BD_DECO.gift[1]}</b>`, t: 'Tap any day', d: 'Birthdays and events open into cards. Send a wish on the day, or follow someone new.' },
-  { ic: () => `<b class="wn-ic">${BD_DECO.crown[1]}</b>`, t: 'Make your tile yours', d: 'Pick a decoration and a card scene, and write your own birthday mood, in Me.' },
-  { ic: () => `<b class="wn-ic">${BD_DECO.sparkle[1]}</b>`, t: 'Meet your birthday twins', d: 'See who shares your day. Same day, same cake.' },
-  { ic: () => `<span class="wn-bdg">${profileCompleteSVG('')}</span>`, t: 'Get Fully Kitted', d: 'Add your photo, a bio and your birthday tile to earn the Fully Kitted badge.' }] };
+const wnSvg = d => () => `<b class="wn-ic wn-ln"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></b>`;
+const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead: 'What\'s on across T&amp;T, first thing in the Calendar.', items: [
+  { ic: wnSvg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2.3 2.3 4.7-4.6"/>'), t: 'This weekend, up top', d: 'Hikes, runs, rides and more, from us and from other organisers. Your kind of thing is marked.' },
+  { ic: wnSvg('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'), t: 'Send it to a friend', d: 'One tap puts the list in your chat. They don\'t need an account to see it.' },
+  { ic: wnSvg('<path d="M13 3 5 13.5h6L10 21l9-11.5h-6z"/>'), t: 'Opens faster', d: 'The app starts on your last view, even when the signal is weak.' },
+  { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'Report and block', d: 'At the bottom of every profile. Reports go to the Escapaid team and nobody else.' },
+  { ic: wnSvg('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'), t: 'Your account, your call', d: 'Download your data or delete your account in Me, under Account.' }] };
 async function checkWhatsNew(n = 0) {
   if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0)) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
   ls.set(key, 1);
-  const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">Birthdays are here</h2>
-    <p class="bd-l">Your day, celebrated by your Crew. Here is what's new.</p>
+  const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">${WHATS_NEW.title}</h2>
+    <p class="bd-l">${WHATS_NEW.lead}</p>
     <ul class="wn-l">${WHATS_NEW.items.map((x, i) => `<li style="--n:${i}">${x.ic()}<span><b>${x.t}</b><small>${x.d}</small></span></li>`).join('')}</ul>
-    <div class="bd-cta"><button class="btn go" id="wnTile">Personalise my tile</button><button class="btn bd-ghost" id="wnCal">See the calendar</button></div></div>`, 'bday');
-  o.querySelector('#wnTile').onclick = () => { o.querySelector('.full-x').click(); setView('me'); meGo('bday'); };
+    <div class="bd-cta"><button class="btn go" id="wnCal">See this weekend</button></div></div>`, 'bday');
   o.querySelector('#wnCal').onclick = () => { o.querySelector('.full-x').click(); setView('cal'); };
 }
 const SETUP_SNOOZE_DAYS = 4;
@@ -1547,10 +1582,10 @@ const ACCENTS = { mango: ['#FF9900', '#F4C46B', 'Mango'], lime: ['#F4FFAE', '#A9
 const UNLOCKS = [{ k: 'banner', n: 3, name: 'Your own banner', how: '3 verified hikes' }, { k: 'accent', n: 6, name: 'Profile colours', how: '6 verified hikes' }, { k: 'frame', n: 7, name: 'Season photo frame', how: 'Finish the season' }];
 const BASE_BANNER = '<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="196" cy="40" r="14" fill="#F4FFAE" opacity=".9"/><path d="M0 100 70 42l30 26 36-38 60 70z" fill="#3E4A12"/><path d="M110 100l70-56 40 30 30-20 50 46z" fill="#1d2208"/><path d="M136 30l9 10-9-3-7 6z" fill="#F4FFAE"/></svg>';
 function bannerHTML(p) {
-  const ac = p.accent && ACCENTS[p.accent], bg = p.banner_url ? `background-image:url('${esc(p.banner_url)}')` : ac ? `background:linear-gradient(135deg,${ac[0]},${ac[1]})` : '';
-  return `<div class="rp-ban${p.banner_url ? ' img' : ''}" style="${bg}">${p.banner_url ? '' : BASE_BANNER}</div>`;
+  const ban = okImg(p.banner_url), ac = p.accent && ACCENTS[p.accent], bg = ban ? `background-image:url('${esc(ban)}')` : ac ? `background:linear-gradient(135deg,${ac[0]},${ac[1]})` : '';
+  return `<div class="rp-ban${ban ? ' img' : ''}" style="${bg}">${ban ? '' : BASE_BANNER}</div>`;
 }
-function rpAvatar(p, ini) { return `<span class="rp-av${p.frame ? ' fr' : ''}">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : ini(p.display_name)}${p.frame ? '<i class="rp-fr-tag" title="Finished the season">★</i>' : ''}</span>`; }
+function rpAvatar(p, ini) { return `<span class="rp-av${p.frame ? ' fr' : ''}">${okImg(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : ini(p.display_name)}${p.frame ? '<i class="rp-fr-tag" title="Finished the season">★</i>' : ''}</span>`; }
 async function toggleFollow(p) { // follow, cancel a request, or unfollow
   return p.following || p.requested ? sb.from('follows').delete().eq('follower', user.id).eq('followee', p.id) : sb.from('follows').insert({ follower: user.id, followee: p.id });
 }
@@ -1578,7 +1613,8 @@ async function openProfile(handle, onChange) {
       ${p.me ? unlockTrack(p.hikes || 0) : ''}
       <div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
-    <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p></div>`;
+    <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p>${p.me ? '' : '<button class="link rp-more" id="rpMore">Report or block</button>'}</div>`;
+    const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
       const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) Object.assign(p, r2.data); draw(); onChange && onChange(); }));
@@ -1590,6 +1626,74 @@ async function openProfile(handle, onChange) {
   draw();
   if (!p.me && p.can_see && !p.interests) sb.rpc('roamer_interests', { p_handle: p.handle }).then(({ data }) => { if (Array.isArray(data) && data.length && B.isConnected) { p.interests = data; draw(); } }, () => {});
 }
+/* ---------- Safety: report, block, my data, delete my account, and the Staff safety inbox (patch 31) ---------- */
+let blockedIds = new Set();
+const soon = (e, fn, msg) => new RegExp(fn + '|schema cache|does not exist', 'i').test((e && e.message) || '') ? msg || 'This switches on soon.' : friendly(e);
+async function loadBlocks() { const { data, error } = await sb.rpc('my_blocks'); if (!error) blockedIds = new Set((data || []).map(b => b.id)); return error ? null : data || []; }
+const noBlocked = rows => blockedIds.size ? (rows || []).filter(r => !blockedIds.has(r.id)) : rows;
+const REPORT_WHY = [['impersonation', 'Pretending to be someone else'], ['harassment', 'Harassment or bullying'], ['photo', 'A photo that shouldn\'t be here'], ['name', 'An offensive name or bio'], ['underage', 'Looks younger than 13'], ['spam', 'Spam or a scam'], ['other', 'Something else']];
+function safetyMenu(p, done) {
+  const o = openFull(`<div class="full-hd"><small>@${esc(p.handle)}</small><h2>Report or block</h2></div>
+    <div class="panel"><h3 style="margin-top:0">Report to the Escapaid team</h3><p class="muted" style="margin:4px 0 12px">They won't be told it was you.</p>
+      <div class="sf-why" role="radiogroup" aria-label="Reason">${REPORT_WHY.map(([k, l]) => `<label><input type="radio" name="sfW" value="${k}"><span>${l}</span></label>`).join('')}</div>
+      <label class="f" for="sfN">Anything that helps (optional)</label><textarea id="sfN" maxlength="500" rows="3"></textarea>
+      <div class="err" id="sfErr" role="alert"></div><button class="btn go wide" id="sfGo">Send report</button></div>
+    <div class="panel"><h3 style="margin-top:0">Block ${esc(p.display_name)}</h3><p class="muted" style="margin:4px 0 12px">You stop following each other, and neither of you can open the other's profile. They aren't told. You can undo it in Me, under Account.</p>
+      <button class="btn wide" id="sfB">Block</button></div>
+    <p class="hint" style="text-align:center">In danger right now? Call the police on 999.</p>`, 'esc');
+  const q = i => o.querySelector(i), close = () => q('.full-x').click();
+  q('#sfGo').onclick = async () => { const w = o.querySelector('[name=sfW]:checked'), e = q('#sfErr'); e.textContent = ''; if (!w) return e.textContent = 'Pick a reason first.';
+    q('#sfGo').disabled = true; const { error } = await sb.rpc('report_roamer', { p_id: p.id, p_reason: w.value, p_note: q('#sfN').value.trim() || null });
+    if (error) { e.textContent = soon(error, 'report_roamer'); q('#sfGo').disabled = false; return; } close(); toast('Report sent. Thank you for looking out.'); };
+  twoTap(q('#sfB'), 'Tap again to block', async () => { const { error } = await sb.rpc('block_roamer', { p_id: p.id }); if (error) return toast(soon(error, 'block_roamer')); blockedIds.add(p.id); calBd = {}; if ($('crew')) renderCrew(); close(); toast('Blocked'); done && done(); });
+}
+async function openBlocked() {
+  const o = openFull(`<div class="full-hd"><small>Account</small><h2>Blocked Roamers</h2></div><ul class="crew-l" id="blL"><li>${escLoad()}</li></ul>`, 'esc'), L = o.querySelector('#blL');
+  const draw = async () => { const rows = await loadBlocks(); if (!rows) { L.innerHTML = '<li class="hint">This switches on soon.</li>'; return; } const mine = rows.filter(r => r.mine);
+    L.innerHTML = mine.length ? mine.map(r => `<li class="crew-r"><span class="lb-a">${okImg(r.avatar_url) ? `<img src="${esc(r.avatar_url)}" alt="">` : esc((r.display_name || '?')[0].toUpperCase())}</span><span class="crew-n"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}</small></span><button class="btn sm" data-ub="${r.id}">Unblock</button></li>`).join('') : '<li class="hint">You haven\'t blocked anyone.</li>';
+    L.querySelectorAll('[data-ub]').forEach(b => b.onclick = async () => { b.disabled = true; const { error } = await sb.rpc('unblock_roamer', { p_id: b.dataset.ub }); if (error) { b.disabled = false; return toast(friendly(error)); } calBd = {}; draw().then(() => $('crew') && renderCrew()); }); };
+  draw();
+}
+const saveFile = async (name, obj) => { const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  try { const f = new File([blob], name, { type: 'application/json' }); if (isIOS && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }   // iPhone and iPad: the share sheet, so it can go to Files or Drive
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+async function downloadMine(btn) { btn.disabled = true;
+  const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
+  const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]);
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr }); btn.disabled = false; toast('Your data file is ready'); }
+function deleteSheet() {
+  openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
+    <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
+    <label class="f" for="delH">Type your username to confirm: <b>${esc(profile.handle)}</b></label><input id="delH" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
+  $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
+  $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); } catch (e) {}
+    const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
+    if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
+    toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
+}
+const LOGWORDS = { staff_insert: 'Added to staff', staff_update: 'Staff role changed', staff_delete: 'Removed from staff', events_changed: 'Event price or places changed', app_settings_changed: 'Reward rules changed', hof_card_linked: 'HOF card linked', hof_card_on_two_accounts: 'One HOF card on two accounts', backup_downloaded: 'Backup downloaded', account_deleted: 'Account deleted', moderated: 'Report handled', patch31_run: 'Security update installed' };
+async function renderSafety(el) {
+  el.innerHTML = escLoad(); const { data: d, error } = await sb.rpc('staff_safety');
+  if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${esc(soon(error, 'staff_safety', 'Run patch-31-security.sql in Supabase to turn this on.'))}</p></div>`; return; }
+  const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), why = k => (REPORT_WHY.find(x => x[0] === k) || [0, k])[1], open = d.reports.filter(r => r.status === 'open'), old = d.reports.filter(r => r.status !== 'open');
+  const card = (r, live) => `<div class="panel reg-card"><div class="row sp"><b>${esc(why(r.reason))}</b><span class="chip ${live ? 'pend' : ''}">${live ? 'OPEN' : esc(String(r.outcome || r.status).toUpperCase())}</span></div>
+    <div class="muted">About ${r.handle ? `<button class="link in" data-h="${esc(r.handle)}">@${esc(r.handle)}</button>` : 'a deleted account'}${r.by_handle ? ` · from @${esc(r.by_handle)}` : ''} · ${when(r.at)}</div>
+    ${r.note ? `<p style="margin:8px 0 0;white-space:pre-line;overflow-wrap:anywhere">${esc(r.note)}</p>` : ''}${live && r.bio ? `<p class="hint" style="overflow-wrap:anywhere">Their bio: ${esc(r.bio)}</p>` : ''}
+    ${live ? `<div class="row" style="margin-top:10px;flex-wrap:wrap">${[['photo', 'Remove photos'], ['bio', 'Clear bio'], ['name', 'Reset name'], ['close', 'Handled'], ['dismiss', 'No problem here']].map(([k, l]) => `<button class="btn sm" data-md="${r.id}" data-ac="${k}">${l}</button>`).join('')}</div>` : ''}</div>`;
+  el.innerHTML = `<h3 class="td-h">Reports${open.length ? `<em>${open.length}</em>` : ''}</h3>${open.length ? open.map(r => card(r, true)).join('') : '<div class="panel"><p class="muted" style="margin:0">No open reports.</p></div>'}
+    ${old.length ? `<details class="sf-old"><summary>Handled (${old.length})</summary>${old.slice(0, 30).map(r => card(r, false)).join('')}</details>` : ''}
+    ${d.log ? `<h3 class="td-h">Backup</h3><div class="panel"><p class="muted" style="margin:0 0 10px">Saves everything in the database as one file. Do it every Sunday and keep it in Google Drive. It holds members' private details, so never send it to anyone.</p>
+      <label class="f" for="bkPw" style="margin-top:0">Your password</label><input type="password" id="bkPw" autocomplete="current-password"><div class="err" id="bkErr" role="alert"></div><button class="btn go" id="bkGo">Download backup</button><p class="hint">Last one on this device: ${esc(ls.get('bk_last', '') || 'never')}</p></div>
+      <h3 class="td-h">Security log</h3><div class="panel">${d.log.length ? `<ul class="sf-log">${d.log.map(l => `<li><b>${esc(LOGWORDS[l.what] || String(l.what).replace(/_/g, ' '))}${l.detail && l.detail.handle ? ' · @' + esc(l.detail.handle) + (l.detail.to ? ' to ' + esc(l.detail.to) : '') : l.detail && l.detail.name ? ' · ' + esc(l.detail.name) : ''}</b><small>${l.handle ? '@' + esc(l.handle) + ' · ' : ''}${when(l.at)}</small></li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Nothing yet. Staff changes, price changes and backups show here.</p>'}</div>` : ''}`;
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => openProfile(b.dataset.h));
+  el.querySelectorAll('[data-md]').forEach(b => twoTap(b, 'Tap again', async () => { const { error: e2 } = await sb.rpc('staff_moderate', { p_report: +b.dataset.md, p_action: b.dataset.ac }); if (e2) throw e2; toast('Done'); renderSafety(el); }));
+  if ($('bkGo')) $('bkGo').onclick = async () => { const b = $('bkGo'), e = $('bkErr'); e.textContent = ''; if (!$('bkPw').value) return e.textContent = 'Type your password first.'; b.disabled = true; b.textContent = 'Preparing…';
+    try { const c = await sb.auth.signInWithPassword({ email: user.email, password: $('bkPw').value }); if (c.error) throw new Error('That password isn\'t right.'); const { data: f, error: e2 } = await sb.rpc('founder_backup'); if (e2) throw e2;
+      saveFile('escapaid-backup-' + ttToday() + '.json', f); ls.set('bk_last', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })); toast('Backup saved to your downloads'); $('bkPw').value = ''; } catch (x) { e.textContent = friendly(x); }
+    b.disabled = false; b.textContent = 'Download backup'; };
+}
 /* Followers / Following lists (patch 26): tap a count on any profile you can see, like Instagram and TikTok */
 async function openFollowList(handle, kind, name, onChange) {
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
@@ -1599,8 +1703,8 @@ async function openFollowList(handle, kind, name, onChange) {
     const L = o.querySelector('#flL'); L.innerHTML = `<li>${escLoad()}</li>`;
     const { data, error } = await sb.rpc('follow_list', { p_handle: handle, p_kind: k });
     if (error) { L.innerHTML = `<li class="hint">${/follow_list/.test(error.message) ? 'Lists switch on soon.' : esc(friendly(error))}</li>`; return; }
-    const rows = data || [];
-    L.innerHTML = rows.length ? rows.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
+    const rows = noBlocked(data || []);
+    L.innerHTML = rows.length ? rows.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${okImg(r.avatar_url) ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me && !r.me ? ' · follows you' : ''}</small></span>
       ${r.me ? '<span class="chip">You</span>' : `<button class="btn sm ${r.following || r.requested ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following || r.requested ? 1 : 0}">${r.following ? 'Following' : r.requested ? 'Requested' : r.follows_me ? 'Follow back' : 'Follow'}</button>`}</li>`).join('')
       : `<li class="hint fl-none">${k === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</li>`;
@@ -1633,7 +1737,7 @@ async function renderLook() {
   $('lkView').onclick = () => openProfile(profile.handle);
   const bi = $('bnIn'); if (bi) bi.onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = '';
     try { const blob = await cropPhoto(f, 1200, 3, 'Adjust your banner'); if (!blob) return; toast('Uploading…'); const path = `${user.id}/banner-${Date.now()}.jpg`;
-      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' }); if (up.error) throw up.error;
       const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
       const { error: e2 } = await sb.from('profiles').update({ banner_url: url }).eq('id', user.id); if (e2) throw e2;
       profile.banner_url = url; renderLook(); toast('Banner updated'); } catch (err) { toast(friendly(err)); } };
@@ -1647,7 +1751,7 @@ async function followRequests() {
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const load = async () => { const { data, error } = await sb.rpc('follow_requests');
     if (error) { L.innerHTML = `<li class="hint">${esc(friendly(error))}</li>`; return; }
-    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="">` : ini(r.display_name)}</span>
+    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${okImg(r.avatar_url) ? `<img src="${esc(r.avatar_url)}" alt="">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}</small></span>
       <span class="fr-b"><button class="btn sm go" data-ok="${r.id}">Approve</button><button class="btn sm" data-no="${r.id}">Decline</button></span></li>`).join('') : '<li class="hint">No requests right now.</li>';
     L.querySelectorAll('[data-h]').forEach(x => x.onclick = () => openProfile(x.dataset.h));
@@ -1679,11 +1783,12 @@ async function renderCrew() {
       sh.data.forEach(r => { r.shared = Array.isArray(r.shared) ? r.shared : []; if (!r.shared.length) return; const into = (r.shared || []).slice(0, 2).join(' & ') + ((r.shared || []).length > 2 ? ' +' + (r.shared.length - 2) : ''), cur = by.get(r.id);
         if (cur) { cur.n_shared = r.shared.length; if (!cur.why || /new/i.test(cur.why)) cur.why = 'Into ' + into; }
         else { const x = { ...r, why: 'Into ' + into, n_shared: (r.shared || []).length }; data.push(x); by.set(r.id, x); } }); }
+    if (data) data = noBlocked(data);
     if (!q && data) { // up to 10 suggestions, best first: follows you, friends of friends, same hike, same interests (most in common first), new Roamers
       const rank = r => r.follows_me ? 0 : /friend|mutual|crew/i.test(r.why || '') ? 1 : /hike|event|went|same/i.test(r.why || '') ? 2 : /^into /i.test(r.why || '') ? 2.5 : /new/i.test(r.why || '') ? 3 : 4;
       data = data.filter(r => !r.following && !r.requested).sort((a, b) => rank(a) - rank(b) || (b.n_shared || 0) - (a.n_shared || 0)).slice(0, 10); }
     if (error) { L.innerHTML = `<li class="hint">${/roamers/.test(error.message) ? 'Finding Roamers switches on soon.' : esc(friendly(error))}</li>`; return; }
-    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
+    L.innerHTML = (data || []).length ? data.map(r => `<li class="crew-r"><span class="lb-a tap" data-h="${esc(r.handle)}">${okImg(r.avatar_url) ? `<img src="${esc(r.avatar_url)}" alt="" loading="lazy">` : ini(r.display_name)}</span>
       <span class="crew-n tap" data-h="${esc(r.handle)}"><b>${esc(r.display_name)}</b><small>@${esc(r.handle)}${r.follows_me ? ' · follows you' : r.why ? ' · ' + esc(r.why.toLowerCase()) : ''}</small></span>
       <button class="btn sm ${r.following || r.requested ? '' : 'go'}" data-fu="${r.id}" data-on="${r.following || r.requested ? 1 : 0}">${r.following ? 'Following' : r.requested ? 'Requested' : r.follows_me ? 'Follow back' : 'Follow'}</button></li>`).join('')
       : `<li class="hint">${q ? 'No Roamers found.' : 'No suggestions yet. Book a hike or invite your friends.'}</li>`;
@@ -1700,6 +1805,7 @@ async function renderCrew() {
   counts(); list(''); loadCrewBdays();
 }
 function renderSocial() {
+  socStale = false;
   $('v-social').innerHTML = `
   <section id="socAd" class="ad6"></section>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
@@ -1887,7 +1993,7 @@ function renderMe() {
   <ul class="me-menu">
     ${row('data-pg="notif"', 'bell', 'Notifications', 'Bookings, packs, reminders and wishes')}
     ${row('data-pg="look"', 'look', 'Appearance', `${thName} · your profile look`)}
-    ${row('data-pg="account"', 'acct', 'Account', 'Email, password and date of birth')}
+    ${row('data-pg="account"', 'acct', 'Account', 'Email, password, blocked list, delete')}
   </ul>
   <h3 class="me-gh">Help</h3>
   <ul class="me-menu">
@@ -1924,7 +2030,8 @@ function renderMe() {
   ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
     <p class="hint" style="margin-top:0">Only you can see these.</p>
-    <ul class="list" style="margin-top:8px">${profile.dob_fixed_at ? '' : '<li><button id="chDob">Fix my date of birth <span>›</span></button></li>'}<li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>`)}`;
+    <ul class="list" style="margin-top:8px">${profile.dob_fixed_at ? '' : '<li><button id="chDob">Fix my date of birth <span>›</span></button></li>'}<li><button id="chPass">Change password <span>›</span></button></li><li><button id="chEmail">Change email <span>›</span></button></li></ul></div>
+    <div class="panel"><h3>Privacy and safety</h3><ul class="list" style="margin-top:8px"><li><button id="acBl">Blocked Roamers <span>›</span></button></li><li><button id="acDl">Download my data <span>›</span></button></li><li><button id="acDel" class="danger">Delete my account <span>›</span></button></li></ul></div>`)}`;
   $('v-me').querySelectorAll('[data-pg]:not(section)').forEach(b => b.onclick = () => meGo(b.dataset.pg));
   const vp = () => profile.handle ? openProfile(profile.handle) : toast('Add a username first');
   $('meViewP').onclick = vp; const av = document.querySelector('.me-pass .mp-l > :first-child'); if (av) { av.style.cursor = 'pointer'; av.onclick = vp; } // the photo opens it too
@@ -1939,7 +2046,7 @@ function renderMe() {
   $('v-me').querySelectorAll('[data-th]').forEach(b => b.onclick = async () => { applyTheme(b.dataset.th); renderMe(); await sb.from('profiles').update({ theme: b.dataset.th }).eq('id', user.id); });
   $('v-me').querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
   $('signOut').onclick = () => signOutNow();
-  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet; if ($('chDob')) $('chDob').onclick = dobSheet;
+  $('chPass').onclick = passwordSheet; $('chEmail').onclick = emailSheet; $('acBl').onclick = openBlocked; $('acDl').onclick = e => downloadMine(e.currentTarget); $('acDel').onclick = deleteSheet; if ($('chDob')) $('chDob').onclick = dobSheet;
   $('meInt').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   $('meSave').onclick = async () => {
     const err = $('meErr'); err.textContent = '';
@@ -1958,15 +2065,7 @@ function renderMe() {
   };
   async function saveAvatar(f) {
     try { const blob = await cropPhoto(f); if (!blob) return; toast('Uploading…'); const path = `${user.id}/avatar-${Date.now()}.jpg`;
-      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
-      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
-      const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
-      profile.avatar_url = url; renderAll(); toast('Photo updated');
-    } catch (err) { toast(friendly(err)); }
-  }
-  async function saveAvatar(f) {
-    try { const blob = await cropPhoto(f); if (!blob) return; toast('Uploading…'); const path = `${user.id}/avatar-${Date.now()}.jpg`;
-      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' }); if (up.error) throw up.error;
       const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
       const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id); if (error) throw error;
       profile.avatar_url = url; renderAll(); toast('Photo updated');
@@ -2144,7 +2243,7 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 /* Staff tabs To do / People / Events all run through here. reg.group picks the tab, reg.secs[group] the section. */
 const REG_GROUPS = {
   todo: [],
-  people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits']],
+  people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['safety', 'Safety']],
   events: [['events', 'Events'], ['bookings', 'Bookings'], ['news', 'News']]
 };
 async function renderRegistry(el, keep) {
@@ -2158,6 +2257,7 @@ async function renderRegistry(el, keep) {
     if (sec === 'events') return renderEvents(B);
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
+    if (sec === 'safety') return renderSafety(B);
     if (sec === 'everyone') return renderPeople(B, redo);
     await regSection(sec, B, el, reg.data, staffRole === 'founder', redo);
     B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
@@ -2183,7 +2283,7 @@ async function renderRegistry(el, keep) {
 }
 async function regSection(sec, B, el, d, founder, redo) {
   const empty = t => `<div class="panel"><p class="muted" style="margin:0">${t}</p></div>`;
-  const rcpt = u => u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">View receipt</a>` : '<span class="hint">No receipt attached</span>';
+  const rcpt = u => /^https:\/\//i.test(u || '') ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">View receipt</a>` : '<span class="hint">No receipt attached</span>';
   if (sec === 'pending') {
     B.innerHTML = d.pending.length ? d.pending.map(m => `<div class="panel reg-card"><div class="row sp"><b>${esc(m.name)}</b><span class="chip pend">PENDING</span></div>
       <div class="muted">${esc(m.num)} · ${esc(m.type)}${m.plan ? ' · ' + esc(m.plan) : ''}${m.joined ? ' · joined ' + m.joined : ''}</div>
@@ -2395,6 +2495,8 @@ async function searchPeople() {
   if (my !== sq) return; $('stRes').innerHTML = (data || []).map(p => `<li><button data-u="${p.id}">${esc(p.display_name)} <span class="muted">@${esc(p.handle)}</span></button></li>`).join('') || '<li class="hint" style="padding:10px 0">No one found.</li>';
   $('stRes').querySelectorAll('[data-u]').forEach(b => b.onclick = () => pick(b.dataset.u));
 }
+const libs = {};
+const loadLib = (src, have) => have() ? Promise.resolve() : libs[src] || (libs[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete libs[src]; s.remove(); rej(new Error('No connection.')); }; document.head.appendChild(s); }));
 async function loadScript(src) { if (window.jsQR) return; await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function startScan() {
   $('stArea').innerHTML = `<div class="scan"><video id="stVid" playsinline muted></video></div><p class="hint" style="text-align:center">Point at the Roamer's QR on their Pass.</p>`;
@@ -2416,7 +2518,7 @@ async function showWho() {
   const w = $('stWho'); if (!w) return; if (!target) return w.innerHTML = '';
   const [ci, wins] = await Promise.all([sb.from('checkins').select('id').eq('event_id', evId).eq('user_id', target.id), sb.from('activity_wins').select('activity').eq('event_id', evId).eq('user_id', target.id)]);
   const inNow = (ci.data || []).length > 0, wn = (wins.data || []).length;
-  w.innerHTML = `<div class="who">${target.avatar_url ? `<img class="av" src="${esc(target.avatar_url)}" alt="">` : `<div class="av">${esc(target.display_name[0].toUpperCase())}</div>`}<div><b>${esc(target.display_name)}</b><div class="muted">@${esc(target.handle)} · ${inNow ? 'Checked in ✓' : 'Not checked in'} · ${wn}/2 wins</div></div></div>
+  w.innerHTML = `<div class="who">${okImg(target.avatar_url) ? `<img class="av" src="${esc(target.avatar_url)}" alt="">` : `<div class="av">${esc(target.display_name[0].toUpperCase())}</div>`}<div><b>${esc(target.display_name)}</b><div class="muted">@${esc(target.handle)} · ${inNow ? 'Checked in ✓' : 'Not checked in'} · ${wn}/2 wins</div></div></div>
     <button class="btn go wide" id="stIn" ${inNow ? 'disabled' : ''}>${inNow ? 'Already checked in' : 'Check in + stamp'}</button>
     <label class="f" for="stAct">Game or challenge won</label><input type="text" id="stAct" maxlength="60" placeholder="e.g. River relay">
     <button class="btn wide" id="stWin" ${!inNow || wn >= 2 ? 'disabled' : ''}>Award win pack</button><div class="res" id="stRes2"></div>`;
@@ -2439,13 +2541,14 @@ const PLACES = [
 const pst = p => p.seq && stamps.some(s => s.events.seq === p.seq) ? 'done' : (p.seq && p.seq === Math.min(...PLACES.filter(q => q.seq && !stamps.some(s => s.events.seq === q.seq)).map(q => q.seq)) ? 'next' : 'lock');
 let mapLive = false;
 function setMapLive(on) { mapLive = on; $('map').classList.toggle('live', on); }
-let mapReady = false, msvg, gW, gP, zoom, cur = d3.zoomIdentity, homeK = 200, sel = 0, drawPins = null;
-const proj = d3.geoMercator().scale(160).translate([0, 0]), path = d3.geoPath(proj);
+let mapReady = false, msvg, gW, gP, zoom, cur = null, homeK = 200, sel = 0, drawPins = null, proj, path;   // the map libraries load the first time the map opens
 const TRI = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-61.97, 10.0], [-61.97, 10.9], [-60.88, 10.9], [-60.88, 10.0], [-61.97, 10.0]]] } };
 function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box.clientHeight, [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad; if (f === TRI) homeK = k; msvg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k)); }
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 async function initMap() {
-  if (mapReady) { setMapLive(false); setTimeout(() => fitTo(TRI, .92, 0), 0); placeCard(); return; } mapReady = true;
+  if (mapReady) { if (msvg) { setMapLive(false); setTimeout(() => fitTo(TRI, .92, 0), 0); } placeCard(); return; } mapReady = true; placeCard();
+  try { await loadLib('vendor/d3.min.js', () => window.d3); await loadLib('vendor/topojson.min.js', () => window.topojson); } catch (e) { mapReady = false; toast('The map needs a connection. Try again in a moment.'); return; }
+  cur = d3.zoomIdentity; proj = d3.geoMercator().scale(160).translate([0, 0]); path = d3.geoPath(proj);
   const box = $('map'); msvg = d3.select(box).insert('svg', ':first-child'); gW = msvg.append('g'); gP = msvg.append('g');
   try {
     const [w, t] = await Promise.all([fetch('world.json').then(r => r.json()), fetch('tt.json').then(r => r.json())]);
@@ -2548,21 +2651,64 @@ const needsOB = p => !RM_SKIP_OB && !p.onboarded_at && !ls.get('ob_done_' + user
 const RM_SKIP_OB = /[?&]noob\b/.test(location.search);
 
 /* ---------- boot ---------- */
+/* A saved copy of the last visit, kept on this phone only and cleared on sign out. The app opens from it straight away,
+   then quietly checks for changes, so a weak signal never means a blank screen or being asked to sign in again. */
+const SNAP = 'snap1_', isNet = e => !!e && (navigator.onLine === false || /failed to fetch|networkerror|load failed|network|timed? ?out|aborted/i.test((e.message || '') + ' ' + (e.details || '') + ' ' + (e.name || '')));
+const storedUid = () => { try { const t = JSON.parse(localStorage.getItem(sb.auth.storageKey) || 'null'); return t && t.user ? t.user : null; } catch (e) { return null; } };
+const snapNow = () => ({ v: 1, profile, st: { onTeam, isStaff, staffRole, staffTitle }, mine, inst: window.__inst || [], packs, stamps, credits, events: calEvents, list: calList, hof: { id: hof.id || null, loaded: !!hof.loaded, noTable: !!hof.noTable, status: hof.status, type: hof.type } });
+const saveSnap = () => { if (user && profile && !leaving) store.set(SNAP + user.id, snapNow()); };
+const clearSnaps = () => { try { Object.keys(localStorage).filter(k => k.startsWith('snap1_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+function useSnap(n) { profile = n.profile; ({ onTeam, isStaff, staffRole, staffTitle } = n.st); mine = n.mine || {}; window.__inst = n.inst || []; packs = n.packs || []; stamps = n.stamps || []; credits = n.credits || 0; calEvents = n.events || []; calList = n.list || []; Object.assign(hof, n.hof || {});
+  const c = store.get('designs_v1'); if (c && c.length === 60) designs = c; }
+function staffTab() { if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
+  if (!isStaff) { const b = document.querySelector('[data-v=staff]'); if (b) { b.remove(); $('tabbar').classList.remove('six'); if (view === 'staff') setView('roam'); } } }
+/* redraw without interrupting someone who is typing or has something open */
+function calmRender(n = 0) { const a = document.activeElement; if (n < 40 && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('s-main').contains(a)) return setTimeout(() => calmRender(n + 1), 3000); renderAll(); }
+function offline(on) { let b = $('offbar'); if (!on) { if (b) b.remove(); return; } if (b || !profile) return; b = document.createElement('div'); b.id = 'offbar'; b.setAttribute('role', 'status'); b.textContent = 'No connection. Showing your last saved view.'; document.body.appendChild(b); }
+function bootOffline() { const b = $('boot'); if (b.querySelector('.boot-off')) return; const d = document.createElement('div'); d.className = 'boot-off'; d.innerHTML = '<b>No connection</b><p>Check your internet, then try again. You\'re still signed in.</p><button class="btn go" type="button">Try again</button>'; b.appendChild(d); d.querySelector('button').onclick = () => location.reload(); addEventListener('online', () => location.reload(), { once: true }); }
+let catching = false, goLater = '';
+addEventListener('offline', () => offline(true));
+addEventListener('online', async () => { if (!profile || catching) return; catching = true; try { await loadLive(); offline(false); } catch (e) {} catching = false; });
+/* everything the home screens need, asked for at the same time */
+async function loadLive() {
+  const was = JSON.stringify(snapNow());
+  const [pr, st0, ev] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(),
+    sb.from('events').select('*').order('date'),
+    loadDesigns(), loadMine(), loadListings(), loadHofLink().catch(() => {}), loadBlocks().catch(() => {})]);
+  if (pr.error) throw pr.error;
+  let st = st0; if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle();
+  if (!pr.data) return { none: true };
+  profile = pr.data;
+  if (!st.error) { onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; }
+  if (!ev.error) calEvents = (ev.data || []).filter(e => e.published !== false);
+  staffTab(); saveSnap();
+  return { changed: JSON.stringify(snapNow()) !== was };
+}
+const goParam = () => { const q = location.search; if (/[?&]go=/.test(q)) return q; const g = ls.get('go_after', null); return g && Date.now() - g.t < 3 * 864e5 ? g.q : ''; };
 async function boot() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) { if (RM_SKIP_OB) { setMode('up'); return show('s-auth'); } openOB(false); return; }
+  const su = storedUid(), snap = su && store.get(SNAP + su.id), fast = !!(snap && snap.v === 1 && snap.profile && snap.profile.id === su.id && (snap.profile.onboarded_at || RM_SKIP_OB || ls.get('ob_done_' + su.id, 0)));
+  try { if (fast) localStorage.setItem('openday', ttToday()); } catch (e) {}
+  if (fast) { user = su; useSnap(snap); applyTheme(getTheme() !== 'system' ? getTheme() : profile.theme); staffTab(); show('s-main'); renderAll(); setView(view); if (navigator.onLine === false) offline(true); }
+  let res, serr = null; try { const r = await sb.auth.getSession(); res = r.data; serr = r.error; } catch (e) { serr = e; }
+  const session = res && res.session;
+  if (!session) {
+    if (serr && isNet(serr) && su) { if (fast) offline(true); else bootOffline(); return; }
+    clearSnaps(); if (fast) { location.reload(); return; }
+    if (/[?&]go=/.test(location.search)) ls.set('go_after', { q: location.search, t: Date.now() });   // keep the place a shared link points to until they're in
+    if (RM_SKIP_OB) { setMode('up'); return show('s-auth'); } openOB(false); return; }
   user = session.user;
-  const { data: p, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  if (error) { show('s-auth'); $('authErr').textContent = friendly(error); return; }
-  if (!p) return show('s-onboard');
-  profile = p; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
-  let st = await sb.from('staff').select('role,title').eq('user_id', user.id).maybeSingle(); if (st.error) st = await sb.from('staff').select('role').eq('user_id', user.id).maybeSingle(); onTeam = !!st.data; isStaff = onTeam && st.data.role !== 'team'; staffRole = st.data ? st.data.role : ''; staffTitle = st.data ? st.data.title || '' : ''; loadHofLink().catch(() => {});
-  if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
+  let r; try { r = await loadLive(); } catch (e) {
+    if (isNet(e)) { if (fast) offline(true); else bootOffline(); return; }
+    if (fast) return; show('s-auth'); $('authErr').textContent = friendly(e); return; }
+  if (r.none) { clearSnaps(); return show('s-onboard'); }
+  offline(false); const p = profile; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   const ob = needsOB(p); if (ob) openOB(true);
-  show('s-main'); await Promise.all([loadDesigns(), loadMine(), loadListings(), sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(e => e.published !== false); })]); renderAll(); setView(view); handleGo(location.search);
+  if (!fast) { show('s-main'); renderAll(); setView(view); } else if (r.changed) calmRender(); const gq = goParam(); ls.set('go_after', null); if (needsOB(p)) goLater = gq; else handleGo(gq);
   loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges();
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
-  const after = () => { setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
+  const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
   const bo = ls.get('bk_open', null);
   if (bo && Date.now() - bo.t < 27e5 && !obFrame) { ls.set('bk_open', null); setTimeout(() => openBooking(bo.event), 300); }
@@ -2571,7 +2717,7 @@ async function boot() {
 let leaving = false;   /* set when the person taps Sign out */
 /* Sign out for sure: end the session on the server if we can, but always clear it on this device, then open a clean address.
    Before, if the server call failed (a blocked or dropped request, as seen on Firefox), the saved session stayed and the reload signed them straight back in. */
-async function signOutNow() { if (leaving) return; leaving = true;
+async function signOutNow() { if (leaving) return; leaving = true; clearSnaps();
   document.querySelectorAll('#signOut,#obOut').forEach(b => { b.disabled = true; b.textContent = 'Signing out…'; });
   try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}   // a stuck server call can hold the lock: don't wait forever, the lines below clear it anyway
@@ -2582,7 +2728,7 @@ sb.auth.onAuthStateChange(ev => {
   /* Only reload for a real sign-out. A token refresh that hiccups (phone waking up, weak signal) can briefly report
      SIGNED_OUT; check again before throwing the person out of what they were doing. */
   if (ev === 'SIGNED_IN' && obFrame && !obMember && !user) { try { obWin().obLanding(); } catch (e) {} }
-  if (ev === 'SIGNED_OUT') { if (leaving) return; setTimeout(async () => { const { data: { session } } = await sb.auth.getSession(); if (!session && user) location.reload(); }, 2500); } if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
+  if (ev === 'SIGNED_OUT') { if (leaving) return; setTimeout(async () => { const { data: { session } } = await sb.auth.getSession(); if (!session && user && navigator.onLine !== false) { clearSnaps(); location.reload(); } }, 2500); } if (ev === 'PASSWORD_RECOVERY') setTimeout(() => passwordSheet(true), 600); });
 /* Coming back to the app: quietly fetch fresh data only after a real break (45s+ away), at most once a minute,
    and only redraw if something actually changed. The old version redrew everything on every window focus, which
    felt like the app reloading (lists rebuilt, animations replayed, open views reset). */
@@ -2591,7 +2737,7 @@ const dataSig = () => JSON.stringify([mine, packs.map(p => [p.id, p.opened_at]),
 async function softRefresh() {
   if (!(user && profile) || $('s-main').hidden || !$('packov').hidden || document.querySelector('.full, .sheet:not([hidden])')) return;
   if (Date.now() - lastSoft < 60000) return; lastSoft = Date.now();
-  const before = dataSig(); try { await loadMine(); } catch (e) { return; } if (dataSig() !== before) renderAll();
+  const before = dataSig(); try { await loadMine(); } catch (e) { return; } if (dataSig() !== before) { saveSnap(); renderAll(); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 45000) softRefresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
@@ -2676,6 +2822,8 @@ async function loadAnn() {
   calEvents.filter(e => e.closes_at && Date.parse(e.closes_at) > now && Date.parse(e.closes_at) - now < 7 * 864e5).forEach(e => {
     const d = new Date(e.closes_at), when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase();
     annAll.push({ id: 'ev' + e.id, body: `Bookings for ${evTitle(e)} close ${when}`, link: '?go=book&ev=' + e.id, brand: 'esc' }); });
+  const wd = (new Date(ttToday() + 'T12:00:00').getDay() + 6) % 7, wk = wd >= 3 && window.EscWeekend ? EscWeekend.split(wkItems(), ttToday()).now.filter(i => !i.off) : [];   // Thursday to Sunday
+  if (wk.length) annAll.push({ id: 'wknd', body: `This weekend: ${EscWeekend.title(wk[0])}${wk.length > 1 ? ` and ${wk.length - 1} more` : ''}`, link: '?go=cal', brand: 'esc' });
   renderAnn();
 }
 function renderAnn() {
@@ -2685,7 +2833,7 @@ function renderAnn() {
   if (off || !list.length) { el.hidden = true; return; }
   el.hidden = false; annI = annI % list.length;
   el.innerHTML = `<i class="ann-dot"></i><div class="ann-vp">${list.map((a, i) => `<button class="ann-it ${i === annI ? 'on' : ''}" data-i="${i}">${esc(a.body)}${a.link ? ' <u>›</u>' : ''}</button>`).join('')}</div>${list.length > 1 ? `<span class="ann-n">${annI + 1}/${list.length}</span>` : ''}<button class="ann-x" aria-label="Hide updates">×</button>`;
-  el.querySelectorAll('.ann-it').forEach(b => b.onclick = () => { const a = list[+b.dataset.i]; if (!a.link) return; if (/^\?go=/.test(a.link)) handleGo(a.link); else window.open(a.link, '_blank', 'noopener'); });
+  el.querySelectorAll('.ann-it').forEach(b => b.onclick = () => { const a = list[+b.dataset.i]; if (!a.link) return; if (/^\?go=/.test(a.link)) handleGo(a.link); else if (/^https:\/\//i.test(a.link)) window.open(a.link, '_blank', 'noopener'); });
   el.querySelector('.ann-x').onclick = () => { try { sessionStorage.setItem('annx', '1'); } catch (e) {} el.hidden = true; clearInterval(annT); };
   if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) annT = setInterval(() => {
     const its = el.querySelectorAll('.ann-it'); if (!its.length) return; its[annI].classList.remove('on'); its[annI].classList.add('out');

@@ -16,6 +16,13 @@ button{font:inherit;color:inherit}
 .bl{fill:currentColor;opacity:0;transform:translateY(60px);animation:bletter .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.55s + var(--i) * 70ms)}
 .bsub{font:600 13px Inter,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--mute);opacity:0;animation:bfade .8s 1.3s forwards}
 .boot::after{content:'';width:54px;height:4px;border-radius:4px;background:linear-gradient(90deg,transparent,var(--mango),transparent) 0 0/200% 100%;animation:btrail 1.4s linear infinite;opacity:.9}
+/* later opens the same day: the same logo, twice as quick */
+.qk .boot .bl{animation-duration:.34s;animation-delay:calc(.08s + var(--i) * 32ms)}
+.qk .boot .bm-draw,.qk .boot .bm{animation-duration:2s}
+.qk .boot .bsub{animation-duration:.3s;animation-delay:.42s}
+.boot-off{position:absolute;left:24px;right:24px;bottom:calc(40px + env(safe-area-inset-bottom));text-align:center;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.boot-off b{font:700 17px Inter,sans-serif;letter-spacing:0}.boot-off p{margin:6px 0 14px;color:var(--mute);font-size:14px}
+#offbar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;background:var(--ink);color:var(--bg);font:600 13px/1.3 Inter,sans-serif;padding:9px 15px;border-radius:99px;box-shadow:0 6px 20px #0005;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
 @keyframes bdraw{0%{stroke-dashoffset:1;opacity:1}34%{stroke-dashoffset:0;opacity:1}50%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes bfill{0%,26%{opacity:0;transform:none}44%{opacity:1;transform:none}78%{opacity:1;transform:none}92%{opacity:0;transform:translateX(18%) skewX(-10deg)}100%{opacity:0;transform:translateX(18%) skewX(-10deg)}}
 @keyframes bletter{to{opacity:1;transform:none}}
@@ -1410,3 +1417,22 @@ body.ob-rot .obrot{display:grid;place-items:center;position:fixed;inset:0;z-inde
 }
 .so-chk{display:inline-block;margin-top:6px;font-size:12px;color:var(--mango,#FF9900);text-decoration:underline;cursor:pointer}
 .so-how{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.5}
+
+/* ---------- Safety ---------- */
+.rp-more{display:block;margin:18px auto 6px;color:var(--mute);font-size:14px}
+.sf-why{display:grid;gap:8px}.sf-why label{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer}.sf-why input{width:auto;min-height:0;margin:0;accent-color:var(--mango)}.sf-why label:has(:checked){border-color:var(--mango)}
+.btn.danger{background:#B3261E;border-color:#B3261E;color:#fff}.btn.danger:disabled{opacity:.45}.list button.danger{color:#E5695F}:root[data-theme=light] .list button.danger{color:#B3261E}
+.sf-old{margin:6px 0 14px}.sf-old summary{cursor:pointer;color:var(--mute);padding:8px 2px}
+.sf-log{list-style:none;margin:0;padding:0}.sf-log li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.sf-log li:last-child{border:0}.sf-log b{font-size:14px;text-transform:none}.sf-log small{color:var(--mute);text-align:right}
+
+/* ---------- The Active Weekend ---------- */
+.wk{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;margin:0 0 16px;box-shadow:var(--shadow)}
+.wk-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px}.wk-h small{display:block;font:600 12px/1.2 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.wk-h h3{font-size:30px;margin:3px 0 0}.wk-h>span{font-size:14px;color:var(--mute);text-align:right;padding-bottom:3px}
+.wk-r{display:flex;align-items:center;gap:13px;width:100%;min-height:64px;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;text-align:left;cursor:pointer}
+.wk-d{flex:none;width:44px;text-align:center;line-height:1}.wk-d small{display:block;font:600 12px/1 Inter,sans-serif;color:var(--mute);margin-bottom:4px}.wk-d b{font:900 27px/1 'Big Shoulders Display',Impact,sans-serif}
+.wk-t{flex:1;min-width:0}.wk-t b{display:block;font:700 16px/1.25 Inter,sans-serif;overflow-wrap:anywhere}.wk-t small{display:block;font-size:14px;line-height:1.35;color:var(--mute);margin-top:2px}
+.wk-c{flex:none;font:600 12px/1 Inter,sans-serif;font-style:normal;border:1px solid var(--line);border-radius:99px;padding:6px 10px}.wk-c.esc{background:var(--mango);border-color:var(--mango);color:#262C02}
+.wk-r.cx .wk-t b{text-decoration:line-through;opacity:.6}.wk-s,.wk-n{margin:12px 0 6px;font-size:14px;color:var(--mute)}.wk-go{width:100%;margin-top:14px}.wk-f{margin:10px 2px 0;font-size:13px;color:var(--mute);line-height:1.45}
+.lx-ck p{margin:4px 0 0;font-size:14px}.lx-ck ul{list-style:none;margin:12px 0 0;padding:0}.lx-ck li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.lx-ck li .btn{flex:none}.lx-ck a{color:var(--ink);text-underline-offset:3px}
+.top>div:first-child{flex:1 1 0;min-width:0}#hello{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wn-ln svg{width:26px;height:26px;fill:none;stroke:#FF9900;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
