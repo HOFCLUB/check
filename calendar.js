@@ -25,10 +25,10 @@ function html(y, m, events, info, ex) {
   for (let i = 0; i < lead; i++) cells += `<span class="cal-c pad" style="--i:${k++}"></span>`;
   for (let d = 1; d <= days; d++) { const ev = mine.filter(e => e.date === iso(d)), ox = outs.filter(l => l.date === iso(d)), past = iso(d) < tIso, more = ox.length + Math.max(0, ev.length - 1); // the dots: everything besides the event that colours the day
     const lab = [ev.map(e => info(e).title).join(', '), ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
-    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}" ` : ''}${more ? `data-day="${iso(d)}" data-n="${more}"` : ev.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${more ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, more))}</b>` : ''}</button>`; }
+    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}" ` : ''}${more ? `data-day="${iso(d)}" data-n="${more}"` : ev.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${iso(d) === tIso ? ', today' : ''}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${iso(d) === tIso ? '<em class="cal-td">Today</em>' : ''}${ev.length ? '<i></i>' : ''}${more ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, more))}</b>` : ''}</button>`; }
   const title = MONTHS[m].toUpperCase();
   const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
-  const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
+  const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${it.d === tIso ? 'Today' : DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
     const l = it.l, c = (ex.counts || {})[l.id], sub = [l.starts, l.organiser || l.area].filter(Boolean).join(' · ');
     return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : esc(sub)}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; }).join('');
@@ -43,7 +43,7 @@ function html(y, m, events, info, ex) {
       <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
-    <div class="cal-key" role="group" aria-label="What a day shows">${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}${tIso.slice(0, 7) === ym ? key('today', 'Today') : ''}</div>
+    <div class="cal-key" role="group" aria-label="What a day shows">${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}</div>
     ${chips}<div class="cal-list">${rows || `<p class="cal-none">${none}</p>`}</div>
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }

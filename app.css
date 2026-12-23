@@ -312,8 +312,8 @@ img.av{display:block}
 .cal-c.pad{background:none}.cal-c.past{color:#F4FFAE66}
 /* A day can be several things at once, so each has its own place. Fill: mango Escapaid (lime Featured, split for both). Inner ring: birthday. Outer ring: today. Bottom dots: other events.
    Top right: the birthday picture. Top left: how many birthdays. The dark line inside the birthday ring keeps it clear on any fill. */
-.cal-c{box-shadow:var(--in,0 0 #0000),var(--out,0 0 #0000),var(--glow,0 0 #0000)}.cal-c.today{--in:inset 0 0 0 1.5px #F4FFAE}
-.cal-c.today.ev,.cal-c.today.bdc{--in:0 0 #0000;--out:0 0 0 1.5px #262C02,0 0 0 3.5px #F4FFAE;z-index:1}
+.cal-c{box-shadow:var(--in,0 0 #0000),var(--out,0 0 #0000),var(--glow,0 0 #0000)}.cal-c.today{--out:0 0 0 1.5px #262C02,0 0 0 4px #F4FFAE;color:#F4FFAE;font-weight:600;z-index:2}.cal-c.today.ev{color:#262C02}
+.cal-td{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:1;padding:3px 5px;border-radius:99px;background:#F4FFAE;color:#262C02;box-shadow:0 0 0 1.5px #262C02;font:800 9px/1 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;pointer-events:none}
 .cal-c.ev{background:#FF9900;color:#262c02;font-weight:600;cursor:pointer}
 .cal-c.ev i{position:absolute;inset:-3px;border-radius:13px;border:2px solid #FF9900;animation:calpulse 2.2s ease-out infinite;pointer-events:none}
 .cal-list{margin-top:18px;border-top:1px solid #F4FFAE2e;text-align:left}
@@ -1064,9 +1064,9 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 
 /* decoration: small, bottom-right corner, idle animation */
 .cal-c.bdc .bd-deco,.bd-sw .bd-deco{position:absolute;right:3px;bottom:3px;width:12px;height:12px;transform-origin:50% 100%;pointer-events:none}.cal-c.bdc .bd-deco{right:5px;top:4px;bottom:auto;width:11px;height:11px}.cal-c.bdc:not(.pad)>span{transform:translateY(2px)}.cal-c.bdc.ox>span{transform:none}
-.cal-c.ox:not(.bdc)>span{transform:translateY(-1px)}
-@media(max-width:374px){.cal-c.ox{font-size:14px}.cal-c.ox:not(.bdc)>span{transform:translateY(-3px)}.cal-c.bdc{font-size:12.5px}.cal-c.bdc .bd-deco{width:9px;height:9px;top:3.5px;right:4px}.cal-c.bdc .bd-ct{font-size:9px;top:4px;left:5px}.cal-c.bdc>span{transform:translateY(3.5px)}.cal-c.bdc.ox>span{transform:translateY(1.5px)}.cal-c .ox-d{bottom:4px}.cal-c .ox-d u{width:3px;height:3px}}
-@media(min-width:700px){.cal-c{font-size:18px}.cal-c.bdc .bd-deco{width:18px;height:18px;top:7px;right:8px}.cal-c.bdc .bd-ct{font-size:13px;top:9px;left:10px}.cal-c .ox-d{bottom:9px;gap:3px}.cal-c .ox-d u{width:5px;height:5px}}
+.cal-c.ox:not(.bdc)>span{transform:translateY(-1px)}.cal-c.today.ox .ox-d{bottom:9px}.cal-c.today.ox:not(.bdc)>span{transform:translateY(-3px)}.cal-c.bdc.today.ox{font-size:13px}.cal-c.bdc.today.ox>span{transform:translateY(1px)}
+@media(max-width:374px){.cal-c.ox{font-size:14px}.cal-c.ox:not(.bdc)>span{transform:translateY(-3px)}.cal-c.bdc{font-size:12.5px}.cal-c.bdc .bd-deco{width:9px;height:9px;top:3.5px;right:4px}.cal-c.bdc .bd-ct{font-size:9px;top:4px;left:5px}.cal-c.bdc>span{transform:translateY(3.5px)}.cal-c.bdc.today.ox{font-size:11.5px}.cal-c.today.ox .ox-d{bottom:7px}.cal-td{font-size:8px;padding:2.5px 4px}.cal-c.bdc.ox>span{transform:translateY(1.5px)}.cal-c .ox-d{bottom:4px}.cal-c .ox-d u{width:3px;height:3px}}
+@media(min-width:700px){.cal-td{font-size:12px;padding:4px 8px;bottom:-11px}.cal-c.today.ox .ox-d{bottom:13px}.cal-c{font-size:18px}.cal-c.bdc.today.ox{font-size:18px}.cal-c.bdc .bd-deco{width:18px;height:18px;top:7px;right:8px}.cal-c.bdc .bd-ct{font-size:13px;top:9px;left:10px}.cal-c .ox-d{bottom:9px;gap:3px}.cal-c .ox-d u{width:5px;height:5px}}
 .bd-sw .bd-deco{width:13px;height:13px;right:4px;bottom:4px}
 .bd-deco.k-cake{animation:bdk-cake 2.6s ease-in-out infinite}
 .bd-deco.k-gift{animation:bdk-gift 3.2s ease-in-out infinite}

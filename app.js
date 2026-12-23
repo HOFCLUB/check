@@ -1207,7 +1207,7 @@ async function decorateCalBdays(box, y, m) {
     cell.removeAttribute('tabindex'); cell.onclick = () => openDayCard(day, cell);
     if (cols.length > 1) multi.push({ el: cell, cols, decos, i: 0 });
   });
-  const ky = box.querySelector('.cal-key'); if (ky && rows.length && !ky.querySelector('[data-key=bdc]')) { const k = EscCal.key('bdc', 'Birthday', `<b class="bd-deco">${bdDeco('cake')}</b>`), t = ky.querySelector('[data-key=today]'); t ? t.insertAdjacentHTML('beforebegin', k) : ky.insertAdjacentHTML('beforeend', k); ky.querySelector('.bdc').style.setProperty('--bd', BD_ROSE); }
+  const ky = box.querySelector('.cal-key'); if (ky && rows.length && !ky.querySelector('[data-key=bdc]')) { const k = EscCal.key('bdc', 'Birthday', `<b class="bd-deco">${bdDeco('cake')}</b>`); ky.insertAdjacentHTML('beforeend', k); ky.querySelector('.bdc').style.setProperty('--bd', BD_ROSE); }
   if (multi.length && !RM) calBdTimer = setInterval(() => { if (!box.isConnected) return clearInterval(calBdTimer);
     multi.forEach(c => { c.i = (c.i + 1) % c.cols.length; c.el.style.setProperty('--bd', c.cols[c.i]); const dk = c.el.querySelector('.bd-deco'); dk.innerHTML = bdDeco(c.decos[c.i]); dk.className = 'bd-deco k-' + bdK(c.decos[c.i]); c.el.classList.remove('sw'); void c.el.offsetWidth; c.el.classList.add('sw'); setTimeout(() => c.el.classList.remove('sw'), 600); }); }, 2600);
   const list = box.querySelector('.cal-list'); if (!list) return;
