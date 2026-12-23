@@ -10,6 +10,9 @@ const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''
 const EV_CAT = { hike: 'hike', run: 'run', race: 'run', challenge: 'fitness' }; // Escapaid event kinds that match a filter
 // the key under the month: one small tile for each thing a day can show, drawn with the same styles as the days themselves
 const key = (c, t, x) => `<span data-key="${c}"><b class="cal-c ${c}" aria-hidden="true">${x || ''}</b>${t}</span>`;
+// people open or close the key themselves and it stays that way; it starts open
+const open = () => { try { return localStorage.getItem('esc_key') !== '0'; } catch (e) { return true; } };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.cal-kb'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; try { localStorage.setItem('esc_key', on ? '1' : '0'); } catch (x) {} });
 // ex: { list: outside events, counts: {id: {interested}}, filter: 'all' | 'esc' | category }
 function html(y, m, events, info, ex) {
   ex = ex || {}; const list = ex.list || [], fl = ex.filter || 'all';
@@ -43,7 +46,7 @@ function html(y, m, events, info, ex) {
       <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
-    <div class="cal-key" role="group" aria-label="What a day shows">${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}</div>
+    <button class="cal-kb" aria-expanded="${open()}" aria-controls="calKey">How to read the calendar</button><div class="cal-key" id="calKey" role="group" aria-label="What a day shows"${open() ? '' : ' hidden'}>${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}</div>
     ${chips}<div class="cal-list">${rows || `<p class="cal-none">${none}</p>`}</div>
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
