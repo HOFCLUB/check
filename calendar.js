@@ -13,8 +13,17 @@ const key = (c, t, x) => `<span data-key="${c}"><b class="cal-c ${c}" aria-hidde
 // people open or close the key themselves and it stays that way; it starts open
 const SHOW = 6;   // events listed under the month before "Show all"
 let listOpen = '';
-/* One line for each month: what it's good for and where the long weekends are. Staff can change these in Controls ("Mar 2027: ..."), so nobody needs the code. */
-const NOTES = { '2026-12': 'Christmas and Boxing Day are Fri 25 and Sat 26', '2027-01': 'Dry season is starting. Good month for hikes and long runs', '2027-02': 'Carnival is Mon 8 and Tue 9', '2027-03': 'Turtle season starts on the 1st. Long weekend from Fri 26 to Tue 30', '2027-04': 'Still dry, and the poui start to bloom', '2027-05': 'Long weekend from Sat 29 to Mon 31', '2027-06': 'Rainy season starts, so check the trail first', '2027-07': 'Long weekend coming: Sat 31 to Mon 2 August', '2027-08': 'Last month of turtle season. Emancipation holiday is Mon 2', '2027-09': 'Republic Day is Fri 24, so that\'s a long weekend', '2027-10': 'Divali is Fri 29, so that\'s a long weekend', '2027-11': 'Rainy season is still here, so check the trail first', '2027-12': 'Long weekend from Sat 25 to Mon 27' };
+/* One line for each month, worked out for any year: the season, Carnival, and where the long weekends fall. A line staff write in Controls ("Mar 2027: ...") replaces it. */
+const SEASON = [['Dry season is starting', 'Good month for hikes and long runs'], ['Dry season', 'The trails are at their best'], ['Turtle season starts on the 1st'], ['Still dry, and the poui start to bloom'], ['Last month of the dry season'], ['Rainy season starts, so check the trail first'], ['Rainy season', 'Go early and check the trail first'], ['Last month of turtle season'], ['Rainy season', 'Go early and check the trail first'], ['Rainy season', 'Go early and check the trail first'], ['Rainy season is still here, so check the trail first'], ['Rainy season is easing off']];
+const DIVALI = { 2027: '10-29' };   // set by the moon, so it's added once it's announced
+function easter(y) { const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b / 4 | 0) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c / 4 | 0) - h - c % 4) % 7, k = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * k + 114; return new Date(y, (n / 31 | 0) - 1, n % 31 + 1, 12); }
+function daysOff(y) { const S = new Set(), k = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`, put = d => { d = new Date(d); while (S.has(k(d)) || d.getDay() === 0) d.setDate(d.getDate() + 1); S.add(k(d)); }, e = easter(y), off = n => { const d = new Date(e); d.setDate(d.getDate() + n); return d; };
+  [off(-2), off(1), off(60), ...[[1, 1], [3, 30], [5, 30], [6, 19], [8, 1], [8, 31], [9, 24], [12, 25], [12, 26]].map(([m, d]) => new Date(y, m - 1, d, 12)), ...(DIVALI[y] ? [new Date(`${y}-${DIVALI[y]}T12:00:00`)] : [])].forEach(put); return { has: d => S.has(k(d)), carnival: [off(-48), off(-47)] }; }
+function autoNote(y, m) { const H = daysOff(y), N = daysOff(y + 1), free = d => [0, 6].includes(d.getDay()) || (d.getFullYear() === y ? H : N).has(d), day = d => `${DOW[d.getDay()]} ${d.getDate()}${d.getMonth() === m ? '' : ' ' + MONTHS[d.getMonth()]}`;
+  if (H.carnival[0].getMonth() === m) return `Carnival is ${DOW[1]} ${H.carnival[0].getDate()} and ${DOW[2]} ${H.carnival[1].getDate()}${H.carnival[1].getMonth() === m ? '' : ' ' + MONTHS[H.carnival[1].getMonth()]}`;
+  for (let d = new Date(y, m, 1, 12); d.getMonth() === m; d.setDate(d.getDate() + 1)) { if (!free(d)) continue; const a = new Date(d), b = new Date(d); for (;;) { a.setDate(a.getDate() - 1); if (!free(a)) { a.setDate(a.getDate() + 1); break; } } for (;;) { b.setDate(b.getDate() + 1); if (!free(b)) { b.setDate(b.getDate() - 1); break; } }
+    if (Math.round((b - a) / 864e5) >= 2) return `${SEASON[m][0]}. Long weekend: ${day(a)} to ${day(b)}`; d.setTime(b.getTime()); if (d.getMonth() !== m) break; }
+  return SEASON[m].join('. '); }
 /* "Oct 2027: something" on each line, into { '2027-10': ['something'] } */
 function byMonth(text) { const o = {}; String(text || '').split('\n').forEach(l => { const r = /^\s*([a-z]{3})[a-z]*\s+(20\d\d)\s*:\s*(.+?)\s*$/i.exec(l), i = r ? MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === r[1].toLowerCase()) : -1; if (i >= 0) { const k = `${r[2]}-${String(i + 1).padStart(2, '0')}`; (o[k] = o[k] || []).push(r[3]); } }); return o; }
 const open = () => { try { return localStorage.getItem('esc_key') !== '0'; } catch (e) { return true; } };
@@ -47,17 +56,18 @@ function html(y, m, events, info, ex) {
   // short list first, the rest one tap away; what already happened goes to the bottom
   const gone = ym === now ? items.filter(i => i.d < tIso).length : 0, head = rows.slice(gone, gone + SHOW), rest = rows.slice(gone + SHOW), left = rows.length - gone;
   const listed = `${head.join('') || (gone ? '<p class="cal-none">Nothing else this month.</p>' : `<p class="cal-none">${none}</p>`)}${rest.length ? `<div${listOpen === ym ? '' : ' hidden'}>${rest.join('')}</div>${listOpen === ym ? '' : `<button class="cal-mb" data-ym="${ym}">Show all ${left}</button>`}` : ''}${gone ? `<details class="cal-old"><summary>Earlier this month (${gone})</summary>${rows.slice(0, gone).join('')}</details>` : ''}`;
-  // the next twelve months, one tap each; the bar shows how much is on
+  // the months ahead, one tap each; the bar shows how much is on
+  const ahead = Math.max(3, Math.min(36, +ex.ahead || 18));
   const num = {}; [...events, ...list.filter(l => l.status !== 'cancelled')].forEach(e => { if (e.date) num[e.date.slice(0, 7)] = (num[e.date.slice(0, 7)] || 0) + 1; });
   const at = (y * 12 + m) - (today.getFullYear() * 12 + today.getMonth());
-  const strip = Array.from({ length: 12 }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth() + i, 1), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, n = num[k] || 0; return `<button data-ym="${k}" aria-label="${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${n} event${n === 1 ? '' : 's'}"${k === ym ? ' aria-current="true"' : ''}>${MONTHS[d.getMonth()].slice(0, 3)}<i style="--w:${Math.min(1, n / 16).toFixed(2)}"></i></button>`; }).join('');
-  const note = (byMonth(ex.months)[ym] || [NOTES[ym]])[0] || '', tba = fl === 'all' ? byMonth(ex.watch)[ym] || [] : [];
+  const strip = Array.from({ length: ahead }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth() + i, 1), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, n = num[k] || 0; return `<button data-ym="${k}" aria-label="${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${n} event${n === 1 ? '' : 's'}"${k === ym ? ' aria-current="true"' : ''}>${MONTHS[d.getMonth()].slice(0, 3)}${i && !d.getMonth() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}<i style="--w:${Math.min(1, n / 16).toFixed(2)}"></i></button>`; }).join('');
+  const note = (byMonth(ex.months)[ym] || [autoNote(y, m)])[0], tba = fl === 'all' ? byMonth(ex.watch)[ym] || [] : [];
   return `<div class="calp">${wave('tl')}${wave('br')}
     <svg class="cal-logo" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>
     <div class="cal-k">The Escapaid calendar</div>
     <div class="cal-nav"><button class="cal-arw" data-mv="-1" aria-label="Previous month"${at < -1 ? ' disabled' : ''}>‹</button>
       <h2 class="cal-m" aria-live="polite">${[...title].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2>
-      <button class="cal-arw" data-mv="1" aria-label="Next month"${at > 10 ? ' disabled' : ''}>›</button></div>
+      <button class="cal-arw" data-mv="1" aria-label="Next month"${at > ahead - 2 ? ' disabled' : ''}>›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}<div class="cal-yr" role="group" aria-label="Go to a month">${strip}</div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
@@ -65,5 +75,5 @@ function html(y, m, events, info, ex) {
     ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Usually this month, date not out yet</b>${tba.slice(0, 5).map(t => { const [n, u] = t.split('|').map(x => x.trim()); return /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`; }).join('')}</div>` : ''}
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
-return { html, key, byMonth, NOTES, MONTHS, CATS };
+return { html, key, byMonth, autoNote, MONTHS, CATS };
 })();
