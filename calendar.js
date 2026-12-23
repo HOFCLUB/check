@@ -71,7 +71,7 @@ function html(y, m, events, info, ex) {
     ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}<div class="cal-yr" role="group" aria-label="Go to a month">${strip}</div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
     <button class="cal-kb" aria-expanded="${open()}" aria-controls="calKey">How to read the calendar</button><div class="cal-key" id="calKey" role="group" aria-label="What a day shows"${open() ? '' : ' hidden'}>${monthEv.length ? key('ev', 'Escapaid') : ''}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}${now === ym ? key('today', 'Today', `<span>${today.getDate()}</span>`) : ''}</div>
-    ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Usually this month, date not out yet</b>${tba.slice(0, 5).map(t => { const [n, u] = t.split('|').map(x => x.trim()); return /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`; }).join('')}</div>` : ''}
+    ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Expected this month, not confirmed yet</b>${tba.slice(0, 5).map(t => { const [n, u] = t.split('|').map(x => x.trim()); return /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`; }).join('')}</div>` : ''}
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
 return { html, key, byMonth, autoNote, MONTHS, CATS };
