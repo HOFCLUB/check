@@ -1317,7 +1317,7 @@ function calendarSheet(l) { const W = EscWeekend, i = { k: 'out', id: l.id, titl
 async function sendEvent(l) { const W = window.EscWeekend, url = W.url + '?e=' + l.id, text = `Want to do this with me?\n\n${l.title}\n${W.day(l.date)}${l.starts ? ', ' + l.starts : ''}${l.venue ? '\n' + l.venue : ''}`;
   try { if (navigator.share) return await navigator.share({ text: text + '\n\n' + url }); } catch (e) { if (e.name === 'AbortError') return; } window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n\n' + url), '_blank', 'noopener'); }
 function openDayCard(day, from, focusId) {
-  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), lst = calList.filter(l => l.date === day);
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), lst = calList.filter(l => l.date === day).sort((a, b) => EscWeekend.mins(a.starts) - EscWeekend.mins(b.starts));
   if (!rows.length && !evs.length && !lst.length) return;
   const cnt = calCounts[day.slice(0, 4) + '-' + (+day.slice(5, 7) - 1)] || {};
   const myMD = profile.dob ? profile.dob.slice(5) : '', when = new Date(day + 'T12:00:00'), today = day === ttToday();

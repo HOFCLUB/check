@@ -6,6 +6,7 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const wave = (pos) => `<svg class="cal-wv ${pos}" viewBox="0 0 380 380" aria-hidden="true"><g fill="none" stroke="#F4FFAE" stroke-width="6" opacity=".3">${WAVE.map(p => `<polyline points="${p}"/>`).join('')}</g></svg>`;
 const CATS = { run: ['Run', 'Runs'], hike: ['Hike', 'Hikes'], ride: ['Ride', 'Rides'], swim: ['Swim', 'Swims'], fitness: ['Fitness', 'Fitness'], sport: ['Sport', 'Sports'], wellness: ['Wellness', 'Wellness'], other: ['Event', 'Other'] };
+const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : 9999; }; // "6:30 AM" to minutes, so a morning event is never listed after an evening one
 const EV_CAT = { hike: 'hike', run: 'run', race: 'run', challenge: 'fitness' }; // Escapaid event kinds that match a filter
 // ex: { list: outside events, counts: {id: {interested}}, filter: 'all' | 'esc' | category }
 function html(y, m, events, info, ex) {
@@ -15,7 +16,7 @@ function html(y, m, events, info, ex) {
   const today = new Date(); const tIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const ym = iso(1).slice(0, 7);
   const monthEv = events.filter(e => e.date && e.date.slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date));
-  const monthLs = list.filter(l => l.date && l.date.slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date) || String(a.starts || '').localeCompare(String(b.starts || '')));
+  const monthLs = list.filter(l => l.date && l.date.slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date) || mins(a.starts) - mins(b.starts));
   const evOk = e => fl === 'all' || fl === 'esc' || EV_CAT[e.kind] === fl, lsOk = l => fl === 'all' || l.category === fl;
   const mine = monthEv.filter(evOk), outs = monthLs.filter(lsOk);
   let cells = ''; let k = 0;
@@ -24,7 +25,7 @@ function html(y, m, events, info, ex) {
     const lab = [ev.length ? info(ev[0]).title : '', ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
     cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}"` : ox.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${ox.length ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, ox.length))}</b>` : ''}</button>`; }
   const title = MONTHS[m].toUpperCase();
-  const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || (a.e ? -1 : b.e ? 1 : 0));
+  const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || (a.e ? 0 : 1) - (b.e ? 0 : 1) || mins(a.t) - mins(b.t));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
     const l = it.l, c = (ex.counts || {})[l.id], sub = [l.starts, l.organiser || l.area].filter(Boolean).join(' · ');
