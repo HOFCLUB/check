@@ -1,5 +1,5 @@
 # App checks
-From the repo folder:  `python3 -m http.server 8765 &`  then  `mkdir -p tests/out && for t in boot safe weekend plan send brk deep offline; do echo "== $t"; node tests/$t.js; done`
+From the repo folder:  `python3 -m http.server 8765 &`  then  `mkdir -p tests/out && for t in boot safe weekend day plan send brk deep offline; do echo "== $t"; node tests/$t.js; done`
 
 - boot: first open, saved view, slow network, no network, signed out elsewhere
 - safe: report, block, unblock, delete account, my data, staff safety inbox, backup

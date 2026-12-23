@@ -26,7 +26,7 @@ out('weekend', `${head('This weekend in T&amp;T · Escapaid', 'Hikes, runs, ride
 <section class="box"><h2>Hosting something?</h2><p>If you run a hike, a 5K, a ride or a class, we'll list it here for free. Send it in the app and you'll see how many people save it and tap through to you.</p><a class="btn" href="../?go=tip&mine=1&from=w">List your event free</a> <a class="more" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Or message us on Instagram</a></section>
 <p class="fine"><span id="ck"></span>Unless it says Escapaid, these events are run by other people. Times and prices can change, so check the organiser's page before you go.</p>${foot}</main>
 <noscript><p class="in">Turn on JavaScript to see this weekend's list, or follow @official.escapaid on Instagram.</p></noscript>
-<script src="../weekend.js?v=2"></script><script src="page.js?v=4"></script></body></html>`);
+<script src="../weekend.js?v=3"></script><script src="page.js?v=4"></script></body></html>`);
 info('privacy', 'Privacy notice', 'What the Escapaid app collects, why, who can see it and how to delete it.', lift(D.privacy));
 info('rules', 'Community rules', 'How we treat each other on Escapaid.', lift(D.rules) + '<h2>If someone breaks them</h2><p>Open their profile, scroll to the bottom and tap <b>Report or block</b>. The Escapaid team reads every report. We can remove photos, names and bios, and close accounts.</p>');
 info('support', 'Support', 'Get help with the Escapaid app.', `<h1>Support</h1><p>Message <a href="https://ig.me/m/official.escapaid">@official.escapaid</a> on Instagram, or email <a href="mailto:escapaid.tt@gmail.com">escapaid.tt@gmail.com</a>.</p>
