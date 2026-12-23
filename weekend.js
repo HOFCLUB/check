@@ -12,13 +12,13 @@ const title = i => i.k === 'esc' ? String(i.title || '').split('·').pop().trim(
 const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : ''].filter(Boolean).join(', ');
 const free = i => /\bfree\b/i.test(i.price || '');
 /* items: { k:'esc'|'out', id, title, date, end, starts, place, area, cat, price, by, link, off, checked } */
-function split(items, today) { const [a, b] = range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
+function split(items, today, r) { const [a, b] = r || range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
   return { from: a, to: b, now: live.filter(i => i.date <= b && (i.end || i.date) >= a), next: live.filter(i => i.date > b && !i.off) }; }
 const day = (s, o) => noon(s).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' });
 const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMonth() ? `${noon(a).getDate()} to ${day(b, { day: 'numeric', month: 'long' })}` : `${day(a, { day: 'numeric', month: 'short' })} to ${day(b, { day: 'numeric', month: 'short' })}`;
 /* the message people send to a friend or a group */
-function share(s) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
-  return `${s.now.length ? 'This weekend in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}${i.starts ? ', ' + i.starts : ''}\n${title(i)}${place(i) ? ', ' + place(i) : ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
+function share(s, name) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
+  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}${i.starts ? ', ' + i.starts : ''}\n${title(i)}${place(i) ? ', ' + place(i) : ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
 /* who it suits: the labels staff tick, and the short words on the filter buttons */
 const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers welcome', 'Walkers'], kids: ['Kids welcome', 'Kids'], dogs: ['Dogs welcome', 'Dogs'], wheels: ['Wheelchair friendly', 'Wheelchair friendly'] };
 const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];

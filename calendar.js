@@ -11,9 +11,15 @@ const EV_CAT = { hike: 'hike', run: 'run', race: 'run', challenge: 'fitness' }; 
 // the key under the month: one small tile for each thing a day can show, drawn with the same styles as the days themselves
 const key = (c, t, x) => `<span data-key="${c}"><b class="cal-c ${c}" aria-hidden="true">${x || ''}</b>${t}</span>`;
 // people open or close the key themselves and it stays that way; it starts open
+const SHOW = 6;   // events listed under the month before "Show all"
+let listOpen = '';
+/* One line for each month: what it's good for and where the long weekends are. Staff can change these in Controls ("Mar 2027: ..."), so nobody needs the code. */
+const NOTES = { '2026-12': 'Christmas and Boxing Day are Fri 25 and Sat 26', '2027-01': 'Dry season is starting. Good month for hikes and long runs', '2027-02': 'Carnival is Mon 8 and Tue 9', '2027-03': 'Turtle season starts on the 1st. Long weekend from Fri 26 to Tue 30', '2027-04': 'Still dry, and the poui start to bloom', '2027-05': 'Long weekend from Sat 29 to Mon 31', '2027-06': 'Rainy season starts, so check the trail first', '2027-07': 'Long weekend coming: Sat 31 to Mon 2 August', '2027-08': 'Last month of turtle season. Emancipation holiday is Mon 2', '2027-09': 'Republic Day is Fri 24, so that\'s a long weekend', '2027-10': 'Divali is Fri 29, so that\'s a long weekend', '2027-11': 'Rainy season is still here, so check the trail first', '2027-12': 'Long weekend from Sat 25 to Mon 27' };
+/* "Oct 2027: something" on each line, into { '2027-10': ['something'] } */
+function byMonth(text) { const o = {}; String(text || '').split('\n').forEach(l => { const r = /^\s*([a-z]{3})[a-z]*\s+(20\d\d)\s*:\s*(.+?)\s*$/i.exec(l), i = r ? MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === r[1].toLowerCase()) : -1; if (i >= 0) { const k = `${r[2]}-${String(i + 1).padStart(2, '0')}`; (o[k] = o[k] || []).push(r[3]); } }); return o; }
 const open = () => { try { return localStorage.getItem('esc_key') !== '0'; } catch (e) { return true; } };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.cal-kb'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; try { localStorage.setItem('esc_key', on ? '1' : '0'); } catch (x) {} });
-// ex: { list: outside events, counts: {id: {interested}}, filter: 'all' | 'esc' | category }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.cal-mb'); if (a) { listOpen = a.dataset.ym; a.previousElementSibling.hidden = false; a.remove(); return; } const b = e.target.closest && e.target.closest('.cal-kb'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; try { localStorage.setItem('esc_key', on ? '1' : '0'); } catch (x) {} });
+// ex: { list: outside events, counts: {id: {interested}}, filter: 'all' | 'esc' | category, months, watch: the two lists staff can edit }
 function html(y, m, events, info, ex) {
   ex = ex || {}; const list = ex.list || [], fl = ex.filter || 'all';
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
@@ -28,27 +34,36 @@ function html(y, m, events, info, ex) {
   for (let i = 0; i < lead; i++) cells += `<span class="cal-c pad" style="--i:${k++}"></span>`;
   for (let d = 1; d <= days; d++) { const ev = mine.filter(e => e.date === iso(d)), ox = outs.filter(l => l.date === iso(d)), past = iso(d) < tIso, more = ox.length + Math.max(0, ev.length - 1); // the dots: everything besides the event that colours the day
     const lab = [ev.map(e => info(e).title).join(', '), ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
-    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}" ` : ''}${more ? `data-day="${iso(d)}" data-n="${more}"` : ev.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${iso(d) === tIso ? ', today' : ''}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${iso(d) === tIso ? '<em class="cal-td">Today</em>' : ''}${ev.length ? '<i></i>' : ''}${more ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, more))}</b>` : ''}</button>`; }
+    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}" ` : ''}${more ? `data-day="${iso(d)}" data-n="${more}"` : ev.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${iso(d) === tIso ? ', today' : ''}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${more ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, more))}</b>` : ''}</button>`; }
   const title = MONTHS[m].toUpperCase();
   const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${it.d === tIso ? 'Today' : DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
     const l = it.l, c = (ex.counts || {})[l.id], sub = [l.starts, l.organiser || l.area].filter(Boolean).join(' · ');
-    return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : esc(sub)}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; }).join('');
+    return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : esc(sub)}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; });
   const cats = [...new Set(monthLs.map(l => l.category))].filter(c => CATS[c]);
   const chips = monthLs.length ? `<div class="cal-fl" role="group" aria-label="Show">${[['all', 'All'], ...(monthEv.length ? [['esc', 'Escapaid']] : []), ...cats.map(c => [c, CATS[c][1]])].map(([v, t]) => `<button data-fl="${v}" aria-pressed="${fl === v}">${t}</button>`).join('')}</div>` : '';
-  const none = fl === 'all' ? 'Nothing on the calendar yet this month. Stay tuned.' : 'Nothing in this filter this month.';
+  const now = tIso.slice(0, 7), none = fl !== 'all' ? 'Nothing in this filter this month.' : ym > now ? `Nothing confirmed for ${MONTHS[m]} yet. Most events here are announced a few weeks before.` : 'Nothing on the calendar this month.';
+  // short list first, the rest one tap away; what already happened goes to the bottom
+  const gone = ym === now ? items.filter(i => i.d < tIso).length : 0, head = rows.slice(gone, gone + SHOW), rest = rows.slice(gone + SHOW), left = rows.length - gone;
+  const listed = `${head.join('') || (gone ? '<p class="cal-none">Nothing else this month.</p>' : `<p class="cal-none">${none}</p>`)}${rest.length ? `<div${listOpen === ym ? '' : ' hidden'}>${rest.join('')}</div>${listOpen === ym ? '' : `<button class="cal-mb" data-ym="${ym}">Show all ${left}</button>`}` : ''}${gone ? `<details class="cal-old"><summary>Earlier this month (${gone})</summary>${rows.slice(0, gone).join('')}</details>` : ''}`;
+  // the next twelve months, one tap each; the bar shows how much is on
+  const num = {}; [...events, ...list.filter(l => l.status !== 'cancelled')].forEach(e => { if (e.date) num[e.date.slice(0, 7)] = (num[e.date.slice(0, 7)] || 0) + 1; });
+  const at = (y * 12 + m) - (today.getFullYear() * 12 + today.getMonth());
+  const strip = Array.from({ length: 12 }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth() + i, 1), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, n = num[k] || 0; return `<button data-ym="${k}" aria-label="${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${n} event${n === 1 ? '' : 's'}"${k === ym ? ' aria-current="true"' : ''}>${MONTHS[d.getMonth()].slice(0, 3)}<i style="--w:${Math.min(1, n / 16).toFixed(2)}"></i></button>`; }).join('');
+  const note = (byMonth(ex.months)[ym] || [NOTES[ym]])[0] || '', tba = fl === 'all' ? byMonth(ex.watch)[ym] || [] : [];
   return `<div class="calp">${wave('tl')}${wave('br')}
     <svg class="cal-logo" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>
     <div class="cal-k">The Escapaid calendar</div>
-    <div class="cal-nav"><button class="cal-arw" data-mv="-1" aria-label="Previous month">‹</button>
+    <div class="cal-nav"><button class="cal-arw" data-mv="-1" aria-label="Previous month"${at < -1 ? ' disabled' : ''}>‹</button>
       <h2 class="cal-m" aria-live="polite">${[...title].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2>
-      <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
+      <button class="cal-arw" data-mv="1" aria-label="Next month"${at > 10 ? ' disabled' : ''}>›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
+    ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}<div class="cal-yr" role="group" aria-label="Go to a month">${strip}</div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
-    <button class="cal-kb" aria-expanded="${open()}" aria-controls="calKey">How to read the calendar</button><div class="cal-key" id="calKey" role="group" aria-label="What a day shows"${open() ? '' : ' hidden'}>${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}</div>
-    ${chips}<div class="cal-list">${rows || `<p class="cal-none">${none}</p>`}</div>
+    <button class="cal-kb" aria-expanded="${open()}" aria-controls="calKey">How to read the calendar</button><div class="cal-key" id="calKey" role="group" aria-label="What a day shows"${open() ? '' : ' hidden'}>${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}${now === ym ? key('today', 'Today', `<span>${today.getDate()}</span>`) : ''}</div>
+    ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Usually this month, date not out yet</b>${tba.slice(0, 5).map(t => { const [n, u] = t.split('|').map(x => x.trim()); return /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`; }).join('')}</div>` : ''}
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
-return { html, key, MONTHS, CATS };
+return { html, key, byMonth, NOTES, MONTHS, CATS };
 })();
