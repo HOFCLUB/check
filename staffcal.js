@@ -4,10 +4,11 @@
 window.EscStaffCal = async (B, x) => {
 const { sb, esc, toast, friendly, twoTap, openFull, W } = x, $ = s => B.querySelector(s), today = x.today();
 const CATS = Object.entries(x.cats), msg = e => /could not find|schema cache|does not exist/i.test(e.message || '') ? 'Run the latest calendar patch in Supabase first.' : friendly({ message: String(e.message || e).replace(/^.*?:\s(?=[a-z])/, '') });
-let tab = window.__calTab || 'on', all = [], counts = {}, rides = {}, tips = [], C = x.ctl, find = '';
+let tab = window.__calTab || 'on', all = [], counts = {}, rides = {}, tips = [], flags = [], C = x.ctl, find = '';
 const nice = d => W.day(d, { weekday: 'short', day: 'numeric', month: 'short' });
 async function load() { const r = await sb.from('listings').select('*').order('date'); if (r.error) throw r.error; all = r.data || [];
   if ('tips' in C) { const t = await sb.rpc('staff_tips'); tips = t.data || []; }
+  if ('flags' in C) { const f = await sb.rpc('staff_flags'); flags = f.data || []; }
   await loadFeed();
   const up = all.filter(l => l.date >= today); counts = {}; rides = {}; if (!up.length) return;
   const [c, d] = await Promise.all([sb.rpc('listing_counts', { p_from: today, p_to: up[up.length - 1].date }), C.rides ? sb.rpc('staff_ride_counts') : { data: [] }]);
@@ -15,17 +16,24 @@ async function load() { const r = await sb.from('listings').select('*').order('d
 const refresh = async () => { C = await x.changed(); await load(); draw(); };
 function draw() {
   window.__calTab = tab;
-  B.innerHTML = `<div class="reg-seg cal-seg">${[['on', 'What\'s on'], ['sent', 'Sent in' + (tips.length ? ' · ' + tips.length : '')], ['add', 'Add'], ['num', 'Numbers'], ['undo', 'Undo'], ['ctl', 'Controls']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="scB"></div>`;
+  B.innerHTML = `<div class="reg-seg cal-seg">${[['on', 'What\'s on'], ['sent', 'Sent in' + (tips.length + flags.length ? ' · ' + (tips.length + flags.length) : '')], ['add', 'Add'], ['num', 'Numbers'], ['undo', 'Undo'], ['ctl', 'Controls']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="scB"></div>`;
   B.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   ({ on: drawOn, sent: drawSent, add: drawAdd, num: drawNum, undo: drawUndo, ctl: drawCtl })[tab]($('#scB'));
 }
 
 /* ---- Sent in: events from organisers and members, waiting for a check ---- */
+const WHAT = { when: 'Date or time', where: 'Place', price: 'Price', link: 'The link', cancelled: 'Says it\'s cancelled', other: 'Something else' };
+/* one card per event somebody says is wrong: fix it, or say it's right. Whoever told us hears back when it's fixed. */
+const flagCards = () => flags.length ? `<h3 class="td-h">Somebody says it's wrong<em>${flags.length}</em></h3>${flags.map(f => `<div class="panel" data-fl="${f.id}"><b>${esc(f.title)}</b><div class="muted">${esc([nice(f.date), f.starts, f.venue].filter(Boolean).join(' · '))}</div><ul class="sc-said">${f.said.map(s => `<li><b>${WHAT[s.what] || WHAT.other}</b>${s.note ? `<span>${esc(s.note)}</span>` : ''}<small>@${esc(s.handle)}</small></li>`).join('')}</ul>${/^https:/.test(f.link || '') ? `<p style="margin:0 0 12px"><a href="${esc(f.link)}" target="_blank" rel="noopener noreferrer">Open the organiser's page ↗</a></p>` : ''}
+      ${f.ours ? '<p class="hint">This is one of ours. Change it under Events, then tap Fixed.</p><button class="btn go wide" data-fok>Fixed</button>' : '<button class="btn go wide" data-fix>Fix it</button>'}<button class="btn wide" data-fr style="margin-top:10px">It's right as it is</button></div>`).join('')}` : '';
+function wireFlags(el) { el.querySelectorAll('[data-fl]').forEach(c => { const f = flags.find(k => k.id === c.dataset.fl), done = async fixed => { const { error } = await sb.rpc('staff_flag_done', { p_id: f.id, p_fixed: fixed }); if (error) return toast(msg(error)); toast(fixed ? 'Fixed. We told whoever wrote in.' : 'Left as it is'); refresh(); };
+    if (c.querySelector('[data-fix]')) c.querySelector('[data-fix]').onclick = () => { const l = all.find(k => k.id === f.id); if (l) edit(l, null, () => done(true)); }; if (c.querySelector('[data-fok]')) c.querySelector('[data-fok]').onclick = () => done(true); c.querySelector('[data-fr]').onclick = () => done(false); }); }
 function drawSent(el) {
-  el.innerHTML = tips.length ? tips.map(t => `<div class="panel" data-tip="${t.id}"><div class="row sp"><b>${esc(t.title)}</b><span class="chip ${t.mine ? 'active' : 'pend'}">${t.mine ? 'ORGANISER' : 'SPOTTED'}</span></div><div class="muted">${nice(t.date)}${t.starts ? ' · ' + esc(t.starts) : ''}${t.venue || t.area ? ' · ' + esc([t.venue, t.area].filter(Boolean).join(', ')) : ''}</div>
+  el.innerHTML = flagCards() + (tips.length ? (flags.length ? '<h3 class="td-h">Events sent in</h3>' : '') + tips.map(t => `<div class="panel" data-tip="${t.id}"><div class="row sp"><b>${esc(t.title)}</b><span class="chip ${t.mine ? 'active' : 'pend'}">${t.mine ? 'ORGANISER' : 'SPOTTED'}</span></div><div class="muted">${nice(t.date)}${t.starts ? ' · ' + esc(t.starts) : ''}${t.venue || t.area ? ' · ' + esc([t.venue, t.area].filter(Boolean).join(', ')) : ''}</div>
       ${t.flyer ? '<div class="st-fl"><span class="muted">Loading the flyer</span></div>' : ''}${t.note ? `<p style="margin:8px 0">${esc(t.note)}</p>` : ''}${t.link ? `<p style="margin:8px 0"><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">Open their link ↗</a></p>` : ''}
       <p class="hint">From ${esc(t.by)} (@${esc(t.handle)})${t.before ? `, ${t.before} added before` : ', first one'}.${(t.like || []).length ? ` Already on that day: ${t.like.map(l => esc(l.title)).join(', ')}.` : ''}</p>
-      <button class="btn go wide" data-y>Check it and add</button><div class="row" style="margin-top:10px">${(t.like || []).length ? '<button class="btn" data-h style="flex:1">We have it</button>' : ''}<button class="btn" data-n style="flex:1">Not this one</button></div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">Nothing waiting. When an organiser or a member sends an event, it comes here first.</p></div>';
+      <button class="btn go wide" data-y>Check it and add</button><div class="row" style="margin-top:10px">${(t.like || []).length ? '<button class="btn" data-h style="flex:1">We have it</button>' : ''}<button class="btn" data-n style="flex:1">Not this one</button></div></div>`).join('') : '<div class="panel"><p class="muted" style="margin:0">Nothing waiting. When somebody sends an event, or says a detail is wrong, it comes here first.</p></div>');
+  wireFlags(el);
   el.querySelectorAll('[data-tip]').forEach(c => { const t = tips.find(k => k.id === c.dataset.tip), q = s => c.querySelector(s);
     if (t.flyer) sb.storage.from('flyers').createSignedUrl(t.flyer, 900).then(({ data }) => { q('.st-fl').innerHTML = data && data.signedUrl ? `<img src="${esc(data.signedUrl)}" alt="Flyer for ${esc(t.title)}">` : '<span class="muted">The flyer didn\'t load.</span>'; });
     const answer = async (what, p, why) => { const { data, error } = await sb.rpc('staff_tip_answer', { p_id: t.id, p_what: what, p_listing: p || null, p_reason: why || null }); if (error) { toast(msg(error)); return false; } if (data.flyer) sb.storage.from('flyers').remove([data.flyer]); toast(what === 'no' ? 'Told them' : 'On the calendar. We told them.'); await refresh(); return true; };
@@ -106,7 +114,7 @@ function drawOn(el) {
 }
 
 /* ---- one event ---- `give`: hand the values back instead of saving (used while checking a pasted batch) */
-function edit(l, give) {
+function edit(l, give, after) {
   l = l || { category: 'run', status: 'published', tags: [] }; const v = k => esc(l[k] || ''), tags = l.tags || [];
   const o = openFull(`<div class="full-hd"><small>Outside event</small><h2>${l.id ? 'Edit' : 'Add'}</h2></div>${l.removed_at ? '<div class="callout">This one was removed. Saving brings it back.</div>' : ''}
     <div class="bk-sec"><h3><span>1</span>What and who</h3>
@@ -136,7 +144,7 @@ function edit(l, give) {
     venue: q('lVenue').value.trim(), area: q('lArea').value.trim(), region: q('lReg').value, price: q('lPrice').value.trim(), closes_on: q('lClose').value, link: q('lLink').value.trim(), note: q('lNote').value.trim(), source: q('lSrc').value.trim(), status: q('lStat').value });
   q('lSave').onclick = async () => { const p = read(), bad = problem(p); if (bad) return q('lErr').textContent = bad; if (give) { give(p); return close(); }
     if (p.region === l.region && p.area !== (l.area || '')) p.region = '';   // the town changed: work the area out again
-    q('lSave').disabled = true; const { error } = await sb.rpc('staff_save_listing', { p }); if (error) { q('lSave').disabled = false; return q('lErr').textContent = msg(error); } toast('Saved'); close(); refresh(); };
+    q('lSave').disabled = true; const { error } = await sb.rpc('staff_save_listing', { p }); if (error) { q('lSave').disabled = false; return q('lErr').textContent = msg(error); } toast('Saved'); close(); after ? after() : refresh(); };
   if (q('lCopy')) q('lCopy').onclick = () => { const p = read(); close(); setTimeout(() => edit({ ...p, id: '', date: '', closes_on: '', end_date: '' }), 300); };
   if (q('lRep')) twoTap(q('lRep'), 'Tap again', async () => { const { data, error } = await sb.rpc('staff_repeat_listing', { p_id: l.id, p_times: +q('lTimes').value }); if (error) return toast(msg(error)); toast(data ? `Added ${data} more` : 'Those weeks are already there'); close(); refresh(); });
   if (q('lDel')) twoTap(q('lDel'), 'Tap again to remove', async () => { const { error } = await sb.rpc('staff_remove_listings', { p_ids: [l.id] }); if (error) return toast(msg(error)); toast('Removed. Undo is one tab over.'); close(); refresh(); });
@@ -186,7 +194,7 @@ async function drawUndo(el) { el.innerHTML = x.escLoad(); const { data, error } 
 
 /* ---- Controls ---- */
 function drawCtl(el) {
-  const SW = [...('tips' in C ? [['tips', 'Send an event', 'Members and organisers can send events in. They wait in Sent in until you check them.']] : []), ['weekend_panel', 'This weekend on the Calendar', 'The panel at the top of the Calendar tab.'], ['public_page', 'Public page', 'escapaid.app/weekend, for people without an account. Off shows a "back soon" note.'], ['crew_going', 'Crew going', 'Members can let people they follow, who follow them back, see they\'re going. 18 and over.'], ['did_you_go', 'Did you go?', 'Asks after an event they saved, and counts weekends out in a row.'], ['reminders', 'Reminders', 'Phone notifications: saved plans, sign-up closing, changes, and the weekend note. Never on a Friday or Saturday, except when an event someone saved changes.'], ['rides', 'Ask who needs a ride', 'Only counts requests by area. Keep it off until you have a plan for transport.']];
+  const SW = [...('flags' in C ? [['flags', 'Something wrong? Tell us', 'Members can tell us once per event that a detail is wrong. It comes to Sent in. Only you and admins can change an event.']] : []), ...('tips' in C ? [['tips', 'Send an event', 'Members and organisers can send events in. They wait in Sent in until you check them.']] : []), ['weekend_panel', 'This weekend on the Calendar', 'The panel at the top of the Calendar tab.'], ['public_page', 'Public page', 'escapaid.app/weekend, for people without an account. Off shows a "back soon" note.'], ['crew_going', 'Crew going', 'Members can let people they follow, who follow them back, see they\'re going. 18 and over.'], ['did_you_go', 'Did you go?', 'Asks after an event they saved, and counts weekends out in a row.'], ['reminders', 'Reminders', 'Phone notifications: saved plans, sign-up closing, changes, and the weekend note. Never on a Friday or Saturday, except when an event someone saved changes.'], ['rides', 'Ask who needs a ride', 'Only counts requests by area. Keep it off until you have a plan for transport.']];
   const TX = [['t_months', 'Line under each month', 1500, 'Mar 2027: Turtle season starts on the 1st'], ['t_watch', 'Yearly events waiting on a date', 1500, 'Oct 2027: Name of the event | https://their-page'], ['t_panel', 'Panel title in the app', 30, 'This weekend'], ['t_headline', 'Headline on the public page', 40, 'The active weekend'], ['t_intro', 'Line under the headline', 160, 'What\'s on around T&T this weekend. Hikes, runs, rides and more. Pick one and bring somebody.'], ['t_push_title', 'Weekend notification, title', 50, 'Your weekend is ready'], ['t_push_end', 'Weekend notification, last line', 60, 'Pick one and go.']];
   el.innerHTML = `<div class="panel">${SW.map(([k, t, d]) => `<label class="sc-sw"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" role="switch" data-k="${k}" ${C[k] ? 'checked' : ''}></label>`).join('')}</div>
     <div class="panel"><h3 style="margin-top:0">Timing</h3><label class="f" for="cDay">Weekend reminder goes out on</label><select id="cDay" data-n="reminder_day">${[[2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday']].map(([v, l]) => `<option value="${v}" ${+C.reminder_day === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
