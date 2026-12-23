@@ -56,10 +56,9 @@ function html(y, m, events, info, ex) {
   // short list first, the rest one tap away; what already happened goes to the bottom
   const gone = ym === now ? items.filter(i => i.d < tIso).length : 0, head = rows.slice(gone, gone + SHOW), rest = rows.slice(gone + SHOW), left = rows.length - gone;
   const listed = `${head.join('') || (gone ? '<p class="cal-none">Nothing else this month.</p>' : `<p class="cal-none">${none}</p>`)}${rest.length ? `<div${listOpen === ym ? '' : ' hidden'}>${rest.join('')}</div>${listOpen === ym ? '' : `<button class="cal-mb" data-ym="${ym}">Show all ${left}</button>`}` : ''}${gone ? `<details class="cal-old"><summary>Earlier this month (${gone})</summary>${rows.slice(0, gone).join('')}</details>` : ''}`;
-  // the months ahead, one tap each; the bar shows how much is on
-  const ahead = Math.max(3, Math.min(36, +ex.ahead || 18));
+  // the months ahead, one tap each; the bar shows how much is on. It starts with 18 and keeps growing as they look further, so the calendar has no end.
   const num = {}; [...events, ...list.filter(l => l.status !== 'cancelled')].forEach(e => { if (e.date) num[e.date.slice(0, 7)] = (num[e.date.slice(0, 7)] || 0) + 1; });
-  const at = (y * 12 + m) - (today.getFullYear() * 12 + today.getMonth());
+  const at = (y * 12 + m) - (today.getFullYear() * 12 + today.getMonth()), ahead = Math.max(18, at + 7);
   const strip = Array.from({ length: ahead }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth() + i, 1), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, n = num[k] || 0; return `<button data-ym="${k}" aria-label="${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${n} event${n === 1 ? '' : 's'}"${k === ym ? ' aria-current="true"' : ''}>${MONTHS[d.getMonth()].slice(0, 3)}${i && !d.getMonth() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}<i style="--w:${Math.min(1, n / 16).toFixed(2)}"></i></button>`; }).join('');
   const note = (byMonth(ex.months)[ym] || [autoNote(y, m)])[0], tba = fl === 'all' ? byMonth(ex.watch)[ym] || [] : [];
   return `<div class="calp">${wave('tl')}${wave('br')}
@@ -67,7 +66,7 @@ function html(y, m, events, info, ex) {
     <div class="cal-k">The Escapaid calendar</div>
     <div class="cal-nav"><button class="cal-arw" data-mv="-1" aria-label="Previous month"${at < -1 ? ' disabled' : ''}>‹</button>
       <h2 class="cal-m" aria-live="polite">${[...title].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2>
-      <button class="cal-arw" data-mv="1" aria-label="Next month"${at > ahead - 2 ? ' disabled' : ''}>›</button></div>
+      <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}<div class="cal-yr" role="group" aria-label="Go to a month">${strip}</div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
