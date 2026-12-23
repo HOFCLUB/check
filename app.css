@@ -1301,7 +1301,7 @@ p,li,small,.hint,figcaption,dd,.mm-t small{text-wrap:pretty}
 .fl-tabs{margin:0}.fl-l{margin-top:4px}.fl-none{padding:24px 0;text-align:center}
 
 /* Outside events on the calendar ("Around T&T", patch 25): lime marks, so mango stays Escapaid's own and gold stays birthdays */
-.cal-c.ox{cursor:pointer;background:#F4FFAE17}
+.cal-c.ox{cursor:pointer}.cal-c.ox:not(.ev){background:#F4FFAE17}
 .cal-c .ox-d{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px;pointer-events:none}
 .cal-c .ox-d u{display:block;width:4px;height:4px;border-radius:50%;background:#F4FFAE;text-decoration:none}
 .cal-c.ev .ox-d u{background:#262c02}
