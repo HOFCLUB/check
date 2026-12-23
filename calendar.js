@@ -8,6 +8,8 @@ const wave = (pos) => `<svg class="cal-wv ${pos}" viewBox="0 0 380 380" aria-hid
 const CATS = { run: ['Run', 'Runs'], hike: ['Hike', 'Hikes'], ride: ['Ride', 'Rides'], swim: ['Swim', 'Swims'], fitness: ['Fitness', 'Fitness'], sport: ['Sport', 'Sports'], wellness: ['Wellness', 'Wellness'], other: ['Event', 'Other'] };
 const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : 9999; }; // "6:30 AM" to minutes, so a morning event is never listed after an evening one
 const EV_CAT = { hike: 'hike', run: 'run', race: 'run', challenge: 'fitness' }; // Escapaid event kinds that match a filter
+// the key under the month: one small tile for each thing a day can show, drawn with the same styles as the days themselves
+const key = (c, t, x) => `<span data-key="${c}"><b class="cal-c ${c}" aria-hidden="true">${x || ''}</b>${t}</span>`;
 // ex: { list: outside events, counts: {id: {interested}}, filter: 'all' | 'esc' | category }
 function html(y, m, events, info, ex) {
   ex = ex || {}; const list = ex.list || [], fl = ex.filter || 'all';
@@ -41,9 +43,9 @@ function html(y, m, events, info, ex) {
       <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
-    ${monthLs.length ? `<div class="cal-key"><span><i class="k-esc"></i>Escapaid</span><span><i class="k-ox"></i>Other events</span></div>` : ''}
+    <div class="cal-key" role="group" aria-label="What a day shows">${key('ev', 'Escapaid')}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}${tIso.slice(0, 7) === ym ? key('today', 'Today') : ''}</div>
     ${chips}<div class="cal-list">${rows || `<p class="cal-none">${none}</p>`}</div>
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
-return { html, MONTHS, CATS };
+return { html, key, MONTHS, CATS };
 })();
