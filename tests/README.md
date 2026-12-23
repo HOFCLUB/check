@@ -4,7 +4,7 @@ From the repo folder:  `python3 -m http.server 8765 &`  then  `mkdir -p tests/ou
 - boot: first open, saved view, slow network, no network, signed out elsewhere
 - safe: report, block, unblock, delete account, my data, staff safety inbox, backup
 - weekend: the This weekend panel, sharing, staff "last checked"
-- plan: save an event, private note, ride request, Your plans, staff ride counts, under-18 rule
+- plan: filters, saved plans, private note, Crew going, did you go, add to calendar, directions, and the whole Staff calendar (edit, batch, undo, controls), under-18 rule
 - brk: every tab on six screen sizes, big text, rotation, very long names, code typed into names
 - deep: a shared link still opens the right day after signing in
 - offline: the real service worker with the server off, slow, and on Cloudflare-style addresses

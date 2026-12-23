@@ -19,6 +19,21 @@ const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMont
 /* the message people send to a friend or a group */
 function share(s) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
   return `${s.now.length ? 'This weekend in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}${i.starts ? ', ' + i.starts : ''}\n${title(i)}${place(i) ? ', ' + place(i) : ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
+/* who it suits: the labels staff tick, and the short words on the filter buttons */
+const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers welcome', 'Walkers'], kids: ['Kids welcome', 'Kids'], dogs: ['Dogs welcome', 'Dogs'], wheels: ['Wheelchair friendly', 'Wheelchair friendly'] };
+const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];
+const late = i => { const m = mins(i.starts); return m >= 720 && m < 9999; };
+const FILTERS = { free: ['Free', free], late: ['After midday', late], ...Object.fromEntries(Object.entries(TAGS).map(([k, v]) => [k, [v[1], i => (i.tags || []).includes(k)]])) };
+const suits = i => (i.tags || []).filter(t => TAGS[t]).map(t => TAGS[t][0]);
+const closes = (i, today) => i.closes && i.closes >= today ? (i.closes === today ? 'Sign-up closes today' : 'Sign-up closes ' + day(i.closes)) : '';
+/* one tap into the phone's own calendar, and directions to the door */
+const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+function times(i) { const m = mins(i.starts), end = i.end && i.end > i.date ? i.end : null; if (m >= 9999 || end) return { all: 1, a: i.date.replace(/-/g, ''), b: add(end || i.date, 1).replace(/-/g, '') }; const s = new Date(i.date + 'T00:00:00-04:00').getTime() + m * 6e4; return { a: z(new Date(s)), b: z(new Date(s + 72e5)) }; }
+const where = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : '', 'Trinidad and Tobago'].filter(Boolean).join(', ');
+const gcal = (i, link) => { const t = times(i); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title(i)) + '&dates=' + t.a + '/' + t.b + '&location=' + encodeURIComponent(where(i)) + '&details=' + encodeURIComponent(link || url); };
+const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), d = t.all ? ';VALUE=DATE:' : ':'; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escapaid//Active Weekend//EN', 'BEGIN:VEVENT', 'UID:' + i.id + '@escapaid.app', 'DTSTAMP:' + z(new Date()), 'DTSTART' + d + t.a, 'DTEND' + d + t.b, 'SUMMARY:' + e(title(i)), 'LOCATION:' + e(where(i)), 'DESCRIPTION:' + e(link || url), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
+const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
+const url = 'https://escapaid.app/weekend/';
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { esc, range, split, share, title, place, free, day, span, add, ttDay, lastChecked, mins, url: 'https://escapaid.app/weekend/' };
+return { esc, range, split, share, title, place, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, suits, closes, gcal, ics, maps };
 })();
