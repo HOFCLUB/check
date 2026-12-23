@@ -21,9 +21,9 @@ function html(y, m, events, info, ex) {
   const mine = monthEv.filter(evOk), outs = monthLs.filter(lsOk);
   let cells = ''; let k = 0;
   for (let i = 0; i < lead; i++) cells += `<span class="cal-c pad" style="--i:${k++}"></span>`;
-  for (let d = 1; d <= days; d++) { const ev = mine.filter(e => e.date === iso(d)), ox = outs.filter(l => l.date === iso(d)), past = iso(d) < tIso;
-    const lab = [ev.length ? info(ev[0]).title : '', ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
-    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}"` : ox.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${ox.length ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, ox.length))}</b>` : ''}</button>`; }
+  for (let d = 1; d <= days; d++) { const ev = mine.filter(e => e.date === iso(d)), ox = outs.filter(l => l.date === iso(d)), past = iso(d) < tIso, more = ox.length + Math.max(0, ev.length - 1); // the dots: everything besides the event that colours the day
+    const lab = [ev.map(e => info(e).title).join(', '), ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
+    cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}" ` : ''}${more ? `data-day="${iso(d)}" data-n="${more}"` : ev.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${more ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, more))}</b>` : ''}</button>`; }
   const title = MONTHS[m].toUpperCase();
   const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
@@ -41,7 +41,7 @@ function html(y, m, events, info, ex) {
       <button class="cal-arw" data-mv="1" aria-label="Next month">›</button></div>
     <div class="cal-y"><i></i>${y}<i></i></div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
-    ${monthLs.length ? `<div class="cal-key"><span><i class="k-esc"></i>Escapaid</span><span><i class="k-ox"></i>Around T&amp;T</span></div>` : ''}
+    ${monthLs.length ? `<div class="cal-key"><span><i class="k-esc"></i>Escapaid</span><span><i class="k-ox"></i>Other events</span></div>` : ''}
     ${chips}<div class="cal-list">${rows || `<p class="cal-none">${none}</p>`}</div>
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }

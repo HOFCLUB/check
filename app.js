@@ -1207,6 +1207,7 @@ async function decorateCalBdays(box, y, m) {
     cell.removeAttribute('tabindex'); cell.onclick = () => openDayCard(day, cell);
     if (cols.length > 1) multi.push({ el: cell, cols, decos, i: 0 });
   });
+  const ky = box.querySelector('.cal-key'); if (ky && rows.length && !ky.querySelector('.k-bd')) ky.insertAdjacentHTML('beforeend', '<span><i class="k-bd"></i>Birthday</span>');
   if (multi.length && !RM) calBdTimer = setInterval(() => { if (!box.isConnected) return clearInterval(calBdTimer);
     multi.forEach(c => { c.i = (c.i + 1) % c.cols.length; c.el.style.setProperty('--bd', c.cols[c.i]); const dk = c.el.querySelector('.bd-deco'); dk.innerHTML = bdDeco(c.decos[c.i]); dk.className = 'bd-deco k-' + bdK(c.decos[c.i]); c.el.classList.remove('sw'); void c.el.offsetWidth; c.el.classList.add('sw'); setTimeout(() => c.el.classList.remove('sw'), 600); }); }, 2600);
   const list = box.querySelector('.cal-list'); if (!list) return;
@@ -1214,7 +1215,7 @@ async function decorateCalBdays(box, y, m) {
   if (mine || others.length) { const none = list.querySelector('.cal-none'); if (none) none.remove(); }
   if (mine) { const dt = new Date(mine.bday + 'T12:00:00'), r = document.createElement('button'); r.className = 'cal-row bd-row'; r.style.setProperty('--bd', bdayCol(mine.style));
     r.innerHTML = `<span class="cal-db"><small>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()]}</small><b>${mine.bday.slice(8)}</b></span><span class="cal-rx"><b>Your birthday</b><small>Celebrate in motion</small></span><span class="cal-chip">${bdDeco(mine.deco)}</span>`;
-    r.onclick = () => openDayCard(mine.bday, null); const after = [...list.querySelectorAll('.cal-row')].find(x => { const b = x.querySelector('.cal-db b'); return b && +b.textContent > +mine.bday.slice(8); }); list.insertBefore(r, after || null); }
+    r.onclick = () => openDayCard(mine.bday, null); const after = [...list.querySelectorAll('.cal-row')].find(x => { const b = x.querySelector('.cal-db b'); return b && +b.textContent >= +mine.bday.slice(8); }); list.insertBefore(r, after || null); }
   if (others.length) { const r = document.createElement('button'); r.className = 'cal-row bd-row bd-all';
     r.innerHTML = `<span class="cal-db bd-stack">${others.slice(0, 3).map(o => `<i style="--bd:${bdayCol(o.style)}">${bdAv(o.avatar_url, o.display_name)}</i>`).join('')}</span><span class="cal-rx"><b>Roamer birthdays</b><small>${others.length} this month · tap to see who</small></span><span class="cal-chip">${BD_DECO.gift[1]}</span>`;
     r.onclick = openMonthBdays; list.appendChild(r); }
