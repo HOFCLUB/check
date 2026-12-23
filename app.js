@@ -297,7 +297,7 @@ function setView(v) {
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + v);
   if (v === 'roam') setSub(sub);
   if (v === 'social' && socStale) renderSocial();   // Socials (its ad, art and four requests) loads when it's opened, not at every start
-  if (v === 'staff') renderStaff(); if (v === 'cal') renderCal(true); if (v === 'hof') renderHof(); window.scrollTo(0, 0);
+  if (v === 'staff') renderStaff(); if (v === 'cal') { renderCal(true); calSeen(); } if (v === 'hof') renderHof(); window.scrollTo(0, 0);
   document.body.classList.toggle('hofmode', v === 'hof'); if (typeof renderAnn === 'function' && annAll.length) renderAnn();
   document.querySelector('.wordmark').textContent = v === 'hof' ? 'HOF CLUB' : 'ESCAPAID';
 }
@@ -351,7 +351,8 @@ function weekendHTML() {
   if (!s.now.length && !s.next.length) return '';
   const like = new Set((profile.interests || []).flatMap(i => INT_CAT[i] || [])), fit = i => i.k === 'esc' || like.has(i.cat), soon = s.next.filter(i => i.date <= W.add(td, 28)), pool = [...s.now, ...soon];
   const area = pool.some(i => i.region === ls.get('wk_area', '')) ? ls.get('wk_area', '') : '', fls = Object.keys(W.FILTERS).filter(k => { const n = pool.filter(W.FILTERS[k][1]).length; return n && n < pool.length; }); if (!fls.includes(wkFl)) wkFl = '';
-  const ok = i => (!area || i.region === area || (i.k === 'esc' && !i.region)) && (!wkFl || W.FILTERS[wkFl][1](i)), narrowed = area || wkFl;
+  const kindOf = i => i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : EscCal.CATS[i.cat] ? i.cat : 'other', kinds = Object.keys(EscCal.CATS).filter(k => pool.some(i => kindOf(i) === k)), kind = kinds.length > 1 && kinds.includes(ls.get('wk_kind', '')) ? ls.get('wk_kind', '') : '';
+  const ok = i => (!kind || kindOf(i) === kind) && (!area || i.region === area || (i.k === 'esc' && !i.region)) && (!wkFl || W.FILTERS[wkFl][1](i)), narrowed = area || wkFl || kind;
   const now = s.now.filter(ok).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (fit(a) ? 0 : 1) - (fit(b) ? 0 : 1)), next = soon.filter(ok).slice(0, narrowed ? 6 : Math.max(0, 4 - now.length));
   const tag = ![...now, ...next].every(fit);   // when everything suits them, the label says nothing
   const chip = i => { if (i.off) return ''; if (i.k === 'esc') return '<em class="wk-c esc">Escapaid</em>'; if (saves[i.id] && wkTab !== 'mine') return '<em class="wk-c on">Saved</em>'; if (i.closes && i.closes >= td && i.closes <= W.add(td, 5)) return `<em class="wk-c">Closes ${i.closes === td ? 'today' : W.day(i.closes, { weekday: 'short' })}</em>`; return tag && like.has(i.cat) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''; };
@@ -363,7 +364,7 @@ function weekendHTML() {
     ${mineL.map(i => row(i, `${saves[i.id].note ? `<small class="wk-note">${esc(saves[i.id].note)}</small>` : ''}`)).join('')}
     <p class="wk-f">Tap one to change your note or take it off the list. Signing up is still on the organiser's page.</p></section>`;
   const ck = W.lastChecked([...now, ...next]), areas = W.AREAS.filter(a => pool.some(i => i.region === a));
-  const bar = pool.length > 4 && (fls.length || areas.length > 1) ? `<div class="wk-fl">${areas.length > 1 ? `<select id="wkArea" aria-label="Area"><option value="">Anywhere</option>${areas.map(a => `<option ${a === area ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}${fls.map(k => `<button data-wf="${k}" aria-pressed="${wkFl === k}">${W.FILTERS[k][0]}</button>`).join('')}</div>` : '';
+  const bar = pool.length > 4 && (fls.length || areas.length > 1 || kinds.length > 1) ? `<div class="wk-fl">${kinds.length > 1 ? `<select id="wkKind" aria-label="Type"><option value="">Anything</option>${kinds.map(k => `<option value="${k}" ${k === kind ? 'selected' : ''}>${EscCal.CATS[k][0]}</option>`).join('')}</select>` : ''}${areas.length > 1 ? `<select id="wkArea" aria-label="Area"><option value="">Anywhere</option>${areas.map(a => `<option ${a === area ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}${fls.map(k => `<button data-wf="${k}" aria-pressed="${wkFl === k}">${W.FILTERS[k][0]}</button>`).join('')}</div>` : '';
   return `<section class="wk" aria-label="${esc(name)}"><div class="wk-h"><div><small>The Active Weekend</small><h3>${s.now.length ? esc(name) : 'Coming up'}</h3></div><span>${W.span(s.from, s.to)}</span></div>${tabs}${asked}${bar}
     ${now.length ? now.map(i => row(i)).join('') : `<p class="wk-n">${narrowed ? 'Nothing like that this weekend.' : 'Nothing listed for this weekend yet.'}${next.length ? ' Here\'s what\'s next.' : ''}</p>`}
     ${next.length ? `${now.length ? '<p class="wk-s">After that</p>' : ''}${next.map(i => row(i)).join('')}` : ''}
@@ -371,6 +372,7 @@ function weekendHTML() {
     <p class="wk-f">${ck ? `Outside events last checked ${W.day(ck, { day: 'numeric', month: 'long' })}. ` : ''}Organisers can change things, so check their page before you go.</p></section>`; }
 function wireWeekend(box) {
   box.querySelectorAll('.wk-r').forEach(b => b.onclick = () => openOn(b.dataset.wd, b.dataset.wi || null));
+  if ($('wkKind')) $('wkKind').onchange = e => { ls.set('wk_kind', e.target.value); renderCal(false); };
   if ($('wkArea')) $('wkArea').onchange = e => { ls.set('wk_area', e.target.value); renderCal(false); };
   box.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { wkFl = wkFl === b.dataset.wf ? '' : b.dataset.wf; renderCal(false); });
   box.querySelectorAll('[data-went] [data-w]').forEach(b => b.onclick = async () => { const id = b.closest('[data-went]').dataset.went, yes = b.dataset.w === '1'; b.disabled = true; const { error } = await sb.rpc('plan_went', { p_id: id, p_went: yes }); if (error) { b.disabled = false; return toast(friendly(error)); }
@@ -381,13 +383,17 @@ function wireWeekend(box) {
     window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
 /* open a day's card from anywhere, on the right month */
 function openOn(day, id) { const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1; if (view !== 'cal') setView('cal'); if (calY !== y || calM !== m) { calY = y; calM = m; calFl = 'all'; renderCal(false); } openDayCard(day, null, id); }
+/* Send an event (sendin.js) and the once-a-day "opened the calendar" mark that tells us if it's worth coming back to */
+async function sendLib() { await loadLib('sendin.js?v=1', () => window.EscSendIn); if (!sendLib.up) { sendLib.up = true; EscSendIn.init({ sb, esc, toast, friendly, openFull, shrink, openOn, today: ttToday, cats: EscCal.CATS, userId: () => user.id, day: d => EscWeekend.day(d), sent: () => { ls.set('sentin', 1); if (view === 'cal') renderCal(false); } }); } return EscSendIn; }
+async function sendIn(mine) { try { (await sendLib()).form(mine); } catch (e) { toast('No connection. Try again in a moment.'); } }
+function calSeen() { if (!user || !('tips' in ctl) || ls.get('calday_' + user.id, '') === ttToday()) return; const from = ls.get('cal_from', null); sb.rpc('cal_seen', { p_from: from }).then(({ error }) => { if (!error) { ls.set('calday_' + user.id, ttToday()); ls.set('cal_from', null); } }, () => {}); }
 function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl }) + (calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
-  wireWeekend(box); $('calBook').onclick = () => openBooking();
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl }) + (ctl.tips ? '<button class="cal-sug cal-sugb" id="calSend">Running an event, or saw a flyer? <b>Send it in, it\'s free</b></button><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
+  wireWeekend(box); $('calBook').onclick = () => openBooking(); if ($('calSend')) { $('calSend').onclick = () => sendIn(); if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { calFl = 'all'; calM += +b.dataset.mv; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(true); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
@@ -1020,8 +1026,11 @@ async function renderPushPanel(el) {
 }
 function handleGo(q) {
   const p = new URLSearchParams(q || ''), go = p.get('go'); if (!go) return;
+  if (p.get('from') === 'w') ls.set('cal_from', 'weekend');
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
+  else if (go === 'tip') { setView('cal'); setTimeout(() => ctl.tips ? sendIn(p.get('mine') === '1') : toast('This switches on soon. For now, message us on Instagram.'), 300); }
+  else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
   else if (go === 'bookings') openMyBookings();
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
@@ -1659,8 +1668,8 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
-  const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves');
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv }); btn.disabled = false; toast('Your data file is ready'); }
+  const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined);
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1668,7 +1677,7 @@ function deleteSheet() {
     <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
   $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
   $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
-    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); } catch (e) {}
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); } catch (e) {}
     const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
     if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
     toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
@@ -2255,8 +2264,8 @@ async function renderRegistry(el, keep) {
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
     const B = $('regBody');
     if (sec === 'events') return renderEvents(B);
-    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=1', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
-      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
+    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=2', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
+      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
@@ -2275,12 +2284,14 @@ async function renderRegistry(el, keep) {
   // One inbox: every list that is waiting on someone, stacked, each with its own action buttons
   const parts = [['pending', 'New sign-ups', d.pending.length], ['tops', 'Staff tops to confirm', d.tops.length], ['dues', 'Dues to verify', d.dues.length], ['alerts', 'Alerts', d.alerts.length]];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
-    <div id="tdBk"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
+    <div id="tdBk"></div><div id="tdTp"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
     ${parts.some(x => x[2]) ? '' : '<div class="panel"><p class="muted" style="margin:0">All clear. Nothing is waiting on you.</p></div>'}`;
   $('regRe').onclick = () => redo();
   sb.rpc('staff_bookings', { p_event: null }).then(({ data }) => { const n = (data || []).filter(b => b.status === 'submitted').length, x = $('tdBk'); if (!x || !n) return;
     x.innerHTML = `<button class="panel td-bk" id="tdBkGo"><span><b>${n} booking${n > 1 ? 's' : ''} to confirm paid</b><small>Open Events › Bookings</small></span><i>›</i></button>`;
     $('tdBkGo').onclick = () => { reg.group = 'events'; reg.secs.events = 'bookings'; reg.ev = ''; staffSub = 'events'; renderStaff(); }; });
+  sb.rpc('staff_tips').then(({ data }) => { const n = (data || []).length, x = $('tdTp'); if (!x || !n) return;
+    x.innerHTML = `<button class="panel td-bk" id="tdTpGo"><span><b>${n} event${n > 1 ? 's' : ''} sent in</b><small>Open Events › Calendar › Sent in</small></span><i>›</i></button>`; $('tdTpGo').onclick = () => { window.__calTab = 'sent'; reg.group = 'events'; reg.secs.events = 'calendar'; staffSub = 'events'; renderStaff(); }; }, () => {});
   for (const [k, , n] of parts) if (n) { const B = $('td_' + k); await regSection(k, B, el, d, founder, redo); B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy)); }
 }
 async function regSection(sec, B, el, d, founder, redo) {
