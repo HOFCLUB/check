@@ -48,7 +48,7 @@ function html(y, m, events, info, ex) {
   const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${it.d === tIso ? 'Today' : DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
-    const l = it.l, c = (ex.counts || {})[l.id], sub = [l.starts, l.organiser || l.area].filter(Boolean).join(' · ');
+    const l = it.l, c = (ex.counts || {})[l.id], sub = [EscWeekend.time(l), l.organiser || l.area].filter(Boolean).join(' · ');
     return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : esc(sub)}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; });
   const cats = [...new Set(monthLs.map(l => l.category))].filter(c => CATS[c]);
   const chips = monthLs.length ? `<div class="cal-fl" role="group" aria-label="Show">${[['all', 'All'], ...(monthEv.length ? [['esc', 'Escapaid']] : []), ...cats.map(c => [c, CATS[c][1]])].map(([v, t]) => `<button data-fl="${v}" aria-pressed="${fl === v}">${t}</button>`).join('')}</div>` : '';
@@ -71,7 +71,7 @@ function html(y, m, events, info, ex) {
     ${note ? `<p class="cal-note">${esc(note)}</p>` : ''}<div class="cal-yr" role="group" aria-label="Go to a month">${strip}</div>
     <div class="cal-grid">${DOW.map(d => `<span class="cal-h">${d[0]}</span>`).join('')}${cells}</div>
     <button class="cal-kb" aria-expanded="${open()}" aria-controls="calKey">How to read the calendar</button><div class="cal-key" id="calKey" role="group" aria-label="What a day shows"${open() ? '' : ' hidden'}>${monthEv.length ? key('ev', 'Escapaid') : ''}${monthLs.length ? key('ox', 'Other events', '<b class="ox-d"><u></u><u></u></b>') : ''}${now === ym ? key('today', 'Today', `<span>${today.getDate()}</span>`) : ''}</div>
-    ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Expected this month, not confirmed yet</b>${tba.slice(0, 5).map(t => { const [n, u] = t.split('|').map(x => x.trim()); return /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`; }).join('')}</div>` : ''}
+    ${chips}<div class="cal-list">${listed}</div>${tba.length ? `<div class="cal-tba"><b>Expected, not confirmed yet</b>${tba.slice(0, 6).map(t => { const [n, ...r] = t.split('|').map(x => x.trim()), u = r.find(x => /^https:\/\//.test(x)), w = r.find(x => x && x !== u) || 'Date TBA'; return `<p>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span>${esc(n)}</span>`}<small>${esc(w)}</small></p>`; }).join('')}</div>` : ''}
     <p class="cal-ft"><span>Save it · Pick your days · See you out there</span></p></div>`;
 }
 return { html, key, byMonth, autoNote, MONTHS, CATS };

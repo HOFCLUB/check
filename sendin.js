@@ -1,14 +1,14 @@
 /* Send an event: an organiser lists their own for free, or a member drops a flyer they saw. The team checks it before it goes on the calendar.
    Loaded only when someone opens it. The database checks everything again. */
 window.EscSendIn = (() => {
-let X; const lab = { waiting: 'We\'re checking it', on: 'On the calendar', have: 'We already had it', no: 'Not this one' };
+let X; const K = v => EscWeekend.known(v), lab = { waiting: 'We\'re checking it', on: 'On the calendar', have: 'We already had it', no: 'Not this one' };
 const why = e => { const m = String((e && e.message) || e || ''); return /schema cache|could not find|does not exist/i.test(m) ? 'This switches on soon. For now, message us on Instagram.' : X.friendly({ message: m.charAt(0).toUpperCase() + m.slice(1) }); };
 function form(mine) {
   let blob = null, url = ''; const o = X.openFull(`<div class="full-hd"><small>Free to list</small><h2>Send us an event</h2></div><p class="muted" style="margin:0 0 14px">A run, hike, ride, class, swim, anything active in T&T. We check every one before it goes on the calendar.</p>
     <div class="si-seg" role="group" aria-label="Whose event is it?"><button data-m="1" aria-pressed="${!!mine}">I'm running it</button><button data-m="0" aria-pressed="${!mine}">I saw it somewhere</button></div>
     <div class="si-fl" id="siBox"><p><b>Got a flyer?</b><br>Add a photo or screenshot and we'll fill in the rest from it.</p></div><label class="btn wide si-up">Add the flyer<input type="file" accept="image/*" id="siF"></label>
     <label class="f" for="siT">Name of the event</label><input id="siT" maxlength="90" placeholder="e.g. Sunset Ride">
-    <div class="row"><div style="flex:1"><label class="f" for="siD">Date</label><input id="siD" type="date" min="${X.today()}"></div><div style="flex:1"><label class="f" for="siS">Start time</label><input id="siS" maxlength="20" placeholder="6:00 AM"></div></div>
+    <div class="row"><div style="flex:1"><label class="f" for="siD">Date</label><input id="siD" type="date" min="${X.today()}"></div><div style="flex:1"><label class="f" for="siS">Start time</label><input id="siS" maxlength="20" placeholder="6:00 AM"></div></div><p class="hint">Time or place not announced yet? Leave it blank and it shows as TBA.</p>
     <label class="f" for="siL">Sign-up or info link</label><input id="siL" type="url" inputmode="url" placeholder="https://…"><p class="hint" id="siH">A link or a flyer, one of the two. We need something to check.</p>
     <details class="si-more"><summary>More details (helps us add it faster)</summary><label class="f" for="siC">Type</label><select id="siC">${Object.entries(X.cats).map(([k, c]) => `<option value="${k}" ${k === 'other' ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
       <label class="f" for="siV">Venue</label><input id="siV" maxlength="100" placeholder="e.g. Queen's Park Savannah"><label class="f" for="siA">Town</label><input id="siA" maxlength="60" placeholder="e.g. Port of Spain">
@@ -21,7 +21,7 @@ function form(mine) {
     if (v('siT').length < 3) return er('Add the name of the event.'); if (!v('siD')) return er('Add the date.'); if (!link && !blob) return er('Add a link or a photo of the flyer, so we can check it.');
     b.disabled = true; b.textContent = 'Sending…'; q('siE').textContent = ''; let path = null;
     if (blob) { path = `${X.userId()}/${Date.now()}.jpg`; const up = await X.sb.storage.from('flyers').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) return er('The flyer didn\'t upload. Check your signal and try again.'); }
-    const { data, error } = await X.sb.rpc('tip_send', { p: { mine, title: v('siT'), date: v('siD'), starts: v('siS'), link, category: v('siC'), venue: v('siV'), area: v('siA'), price: v('siP'), organiser: v('siO'), note: v('siN'), flyer: path } });
+    const { data, error } = await X.sb.rpc('tip_send', { p: { mine, title: v('siT'), date: v('siD'), starts: K(v('siS')), link, category: v('siC'), venue: K(v('siV')), area: K(v('siA')), price: K(v('siP')), organiser: v('siO'), note: v('siN'), flyer: path } });
     if (error || (data && data.have)) { if (path) X.sb.storage.from('flyers').remove([path]); if (error) return er(why(error)); o.querySelector('.full-x').click(); X.toast('We already have that one'); return setTimeout(() => X.openOn(data.date, data.have), 350); }
     o.querySelector('.full-x').click(); X.toast(mine ? 'Got it. We\'ll tell you when it\'s live.' : 'Got it. Thanks for looking out.'); if (X.sent) X.sent(); };
 }

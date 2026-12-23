@@ -10,6 +10,10 @@ const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''
 const order = (a, b) => a.date.localeCompare(b.date) || mins(a.starts) - mins(b.starts) || (a.k === 'esc' ? 0 : 1) - (b.k === 'esc' ? 0 : 1);   // by the clock, ours and everybody else's alike
 const title = i => i.k === 'esc' ? String(i.title || '').split('·').pop().trim() : i.title;
 const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : ''].filter(Boolean).join(', ');
+/* What isn't announced shows as TBA everywhere. The database keeps it blank, so nothing has to be cleaned up when the real detail comes out, and TBA times go last in the day. */
+const known = v => { const s = String(v || '').trim(); return /^(tb[acd]|unknown|unsure|n\/?a|none|not (yet )?(sure|known|announced|confirmed)( yet)?|to be (announced|confirmed)|[?.\s-]*)$/i.test(s) ? '' : s; };
+const time = i => known(i.starts) || 'Time TBA', spot = i => known(i.place) ? place(i) : known(i.area) ? i.area + ', place TBA' : 'Place TBA';
+const line = i => !known(i.starts) && !known(i.place) && !known(i.area) ? 'Time and place TBA' : time(i) + ' · ' + spot(i);
 const free = i => /\bfree\b/i.test(i.price || '');
 /* items: { k:'esc'|'out', id, title, date, end, starts, place, area, cat, price, by, link, off, checked } */
 function split(items, today, r) { const [a, b] = r || range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
@@ -18,7 +22,7 @@ const day = (s, o) => noon(s).toLocaleDateString('en-GB', o || { weekday: 'short
 const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMonth() ? `${noon(a).getDate()} to ${day(b, { day: 'numeric', month: 'long' })}` : `${day(a, { day: 'numeric', month: 'short' })} to ${day(b, { day: 'numeric', month: 'short' })}`;
 /* the message people send to a friend or a group */
 function share(s, name) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
-  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}${i.starts ? ', ' + i.starts : ''}\n${title(i)}${place(i) ? ', ' + place(i) : ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
+  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}, ${time(i)}\n${title(i)}, ${spot(i)}`).join('\n\n')}\n\nWhich one are we doing?`; }
 /* who it suits: the labels staff tick, and the short words on the filter buttons */
 const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers welcome', 'Walkers'], kids: ['Kids welcome', 'Kids'], dogs: ['Dogs welcome', 'Dogs'], wheels: ['Wheelchair friendly', 'Wheelchair friendly'] };
 const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];
@@ -30,10 +34,11 @@ const closes = (i, today) => i.closes && i.closes >= today ? (i.closes === today
 const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
 function times(i) { const m = mins(i.starts), end = i.end && i.end > i.date ? i.end : null; if (m >= 9999 || end) return { all: 1, a: i.date.replace(/-/g, ''), b: add(end || i.date, 1).replace(/-/g, '') }; const s = new Date(i.date + 'T00:00:00-04:00').getTime() + m * 6e4; return { a: z(new Date(s)), b: z(new Date(s + 72e5)) }; }
 const where = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : '', 'Trinidad and Tobago'].filter(Boolean).join(', ');
-const gcal = (i, link) => { const t = times(i); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title(i)) + '&dates=' + t.a + '/' + t.b + '&location=' + encodeURIComponent(where(i)) + '&details=' + encodeURIComponent(link || url); };
-const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), d = t.all ? ';VALUE=DATE:' : ':'; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escapaid//Active Weekend//EN', 'BEGIN:VEVENT', 'UID:' + i.id + '@escapaid.app', 'DTSTAMP:' + z(new Date()), 'DTSTART' + d + t.a, 'DTEND' + d + t.b, 'SUMMARY:' + e(title(i)), 'LOCATION:' + e(where(i)), 'DESCRIPTION:' + e(link || url), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
+const about = (i, link) => (known(i.starts) && known(i.place) ? '' : `${!known(i.starts) ? 'Time' : 'Place'}${!known(i.starts) && !known(i.place) ? ' and place' : ''} TBA when this was saved. Check before you go.\n`) + (link || url);
+const gcal = (i, link) => { const t = times(i); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title(i)) + '&dates=' + t.a + '/' + t.b + '&location=' + encodeURIComponent(where(i)) + '&details=' + encodeURIComponent(about(i, link)); };
+const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), d = t.all ? ';VALUE=DATE:' : ':'; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escapaid//Active Weekend//EN', 'BEGIN:VEVENT', 'UID:' + i.id + '@escapaid.app', 'DTSTAMP:' + z(new Date()), 'DTSTART' + d + t.a, 'DTEND' + d + t.b, 'SUMMARY:' + e(title(i)), 'LOCATION:' + e(where(i)), 'DESCRIPTION:' + e(about(i, link)), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
 const url = 'https://escapaid.app/weekend/';
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { esc, range, split, share, title, place, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, suits, closes, gcal, ics, maps };
+return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, suits, closes, gcal, ics, maps };
 })();
