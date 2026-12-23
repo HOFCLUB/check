@@ -402,7 +402,7 @@ function renderCal(animate) {
       <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
   calInfo = info;
-  box.querySelectorAll('.cal-c[data-ev], .cal-row[data-ev]').forEach(b => { const e = calEvents.find(x => x.id === b.dataset.ev); if (e) b.onclick = () => openDayCard(e.date, b.classList.contains('cal-c') ? b : null); });
+  box.querySelectorAll('.cal-c[data-ev], .cal-row[data-ev]').forEach(b => { const e = calEvents.find(x => x.id === b.dataset.ev); if (e) b.onclick = () => b.classList.contains('cal-c') ? openDayCard(e.date, b) : openDayCard(e.date, null, e.id); });
   box.querySelectorAll('.cal-c[data-day]').forEach(b => b.onclick = () => openDayCard(b.dataset.day, b));
   box.querySelectorAll('.cal-row[data-ls]').forEach(b => { const l = calList.find(x => x.id === b.dataset.ls); if (l) b.onclick = () => openDayCard(l.date, null, l.id); });
   box.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { calFl = b.dataset.fl; renderCal(false); });
@@ -1337,11 +1337,11 @@ function openDayCard(day, from, focusId) {
     const mission = e.mission || (f.place && f.place.mission), sc = evScene(e, f);
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
-    return `<article class="dc-card dc-ev"><div class="dc-band"><div class="dc-scene sc-${sc}" aria-hidden="true">${sceneHTML(sc)}</div>
+    return `<article class="dc-card dc-ev" data-card="${e.id}"><div class="dc-band"><div class="dc-scene sc-${sc}" aria-hidden="true">${sceneHTML(sc)}</div>
         <div class="dc-top"><span class="dc-chip">${done ? 'Roamed ✓' : esc(f.tag)}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
         <svg class="dc-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 36 200 20s120-22 200 2v18H0z"/></svg></div>
       <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3>${place ? `<p class="dc-place">${pin}${esc(place)}</p>` : ''}
-      <ul class="dc-rows">${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
+      <ul class="dc-rows">${e.starts ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(e.starts)}</span></li>` : ''}${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
       <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? '<p class="dc-note">You were there. It\'s on your Trail Card.</p>' : ''}</div></div></article>`; };
   const lsCard = l => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
@@ -1356,13 +1356,17 @@ function openDayCard(day, from, focusId) {
       ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<div class="dc-quick"><button data-dc="cal" data-id="${l.id}">Add to calendar</button>${l.venue ? `<button data-dc="map" data-id="${l.id}">Directions</button>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></div><p class="dc-more">${crewGo[l.id] ? `<b>${esc(crewLine(l.id))}</b>` : c.interested > 2 ? `${c.interested} people saved this` : ''}</p>` : ''}`}
       <p class="dc-fine">Not an Escapaid event. Details come from the organiser and can change, so check their page before you go.</p></div></article>`; };
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
-  const cards = [...mine.map(bdCard), ...others.map(bdCard), ...evs.map(evCard), ...lst.map(lsCard)];
+  const at = x => { const m = EscWeekend.mins(x.starts); return m === 9999 && !x.category ? -1 : m; };
+  const evts = [...evs, ...lst].sort((a, b) => at(a) - at(b)), deck = [...mine, ...others, ...evts];
+  const cards = deck.map(x => 'bday' in x ? bdCard(x) : x.category ? lsCard(x) : evCard(x));
+  const stop = x => 'bday' in x ? ['Birthday', x.is_me ? 'You' : String(x.display_name).split(/\s+/)[0]] : [x.starts || 'Any time', x.category ? x.title : (calInfo ? calInfo(x).title : x.name)];
   const nEv = evs.length + lst.length;
   const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', nEv ? `${nEv} event${nEv > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   if (dcOpen) dcOpen.remove();
   const o = document.createElement('div'); o.className = 'dc'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }));
   o.innerHTML = `<div class="dc-bg"></div><div class="dc-in"><div class="dc-hd"><div><small>${when.toLocaleDateString('en-GB', { weekday: 'long' })}${tag ? ' · ' + tag : ''}</small><h2>${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</h2></div><button class="dc-x" aria-label="Close">×</button></div>
-    <div class="dc-track">${cards.join('')}</div>${cards.length > 1 ? `<div class="dc-dots">${cards.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>`;
+    ${cards.length > 1 ? `<div class="dc-rail" role="group" aria-label="Go to">${deck.map((x, i) => { const [t, n] = stop(x); return `<button data-stop="${i}" aria-pressed="${!i}"><b>${esc(t)}</b><span>${esc(n)}</span></button>`; }).join('')}</div>` : ''}
+    <div class="dc-track">${cards.join('')}</div></div>`;
   document.body.appendChild(o); document.body.classList.add('noscroll'); dcOpen = o;
   const tr = o.querySelector('.dc-track'), first = o.querySelector('.dc-card');
   if (from && !RM) { const a = from.getBoundingClientRect(), b = first.getBoundingClientRect();
@@ -1371,10 +1375,16 @@ function openDayCard(day, from, focusId) {
   const close = () => { if (!o.isConnected) return; o.classList.remove('open'); o.classList.add('out'); document.body.classList.remove('noscroll'); setTimeout(() => { o.remove(); if (dcOpen === o) dcOpen = null; }, RM ? 0 : 280); };
   o.querySelector('.dc-x').onclick = close; o.querySelector('.dc-bg').onclick = close;
   o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); o.querySelector('.dc-x').focus();
-  const dots = o.querySelectorAll('.dc-dots i');
+  const stops = [...o.querySelectorAll('.dc-rail button')], all = [...o.querySelectorAll('.dc-card')], rail = o.querySelector('.dc-rail');
+  const go = (i, smooth) => tr.scrollTo({ left: all[i].offsetLeft - first.offsetLeft, behavior: smooth && !RM ? 'smooth' : 'instant' });
+  const mark = i => { stops.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); const b = stops[i]; if (b) rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: RM ? 'instant' : 'smooth' }); };
+  stops.forEach((b, i) => b.onclick = () => go(i, true));
   o.querySelectorAll('[data-plan]').forEach(x => drawPlan(x, x.dataset.plan));
-  if (focusId) { const fc = o.querySelector(`[data-card="${focusId}"]`); if (fc) requestAnimationFrame(() => { tr.scrollLeft = fc.offsetLeft - first.offsetLeft; }); }
-  if (dots.length) tr.addEventListener('scroll', () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
+  // opens on the event they tapped; today, on the next one still to come; otherwise at the start of the day
+  const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), next = today && !rows.length ? deck.findIndex(x => at(x) >= nowM) : 0;
+  const start = focusId ? all.findIndex(c => c.dataset.card === focusId) : next;
+  if (start > 0) requestAnimationFrame(() => go(start));
+  if (stops.length) { let was = -1; const see = () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); if (i !== was) { was = i; mark(i); } }; tr.addEventListener('scroll', see, { passive: true }); }
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
     if (k === 'reg') { const l = calList.find(x => x.id === b.dataset.id); if (!l || !l.link) return; sb.rpc('listing_click', { p_id: l.id }).then(() => {}, () => {}); window.open(l.link, '_blank', 'noopener'); return; }

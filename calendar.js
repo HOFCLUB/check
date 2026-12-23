@@ -25,7 +25,7 @@ function html(y, m, events, info, ex) {
     const lab = [ev.length ? info(ev[0]).title : '', ox.length ? `${ox.length} event${ox.length > 1 ? 's' : ''} around T&T` : ''].filter(Boolean).join(', ');
     cells += `<button class="cal-c ${ev.length ? 'ev' : ''} ${ox.length ? 'ox' : ''} ${iso(d) === tIso ? 'today' : ''} ${past ? 'past' : ''}" style="--i:${k++}" ${ev.length ? `data-ev="${ev[0].id}"` : ox.length ? `data-day="${iso(d)}"` : 'tabindex="-1"'} aria-label="${d} ${MONTHS[m]}${lab ? ', ' + esc(lab) : ''}"><span>${d}</span>${ev.length ? '<i></i>' : ''}${ox.length ? `<b class="ox-d">${'<u></u>'.repeat(Math.min(3, ox.length))}</b>` : ''}</button>`; }
   const title = MONTHS[m].toUpperCase();
-  const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || (a.e ? 0 : 1) - (b.e ? 0 : 1) || mins(a.t) - mins(b.t));
+  const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
     const l = it.l, c = (ex.counts || {})[l.id], sub = [l.starts, l.organiser || l.area].filter(Boolean).join(' · ');

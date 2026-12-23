@@ -7,7 +7,7 @@ const ttDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/
 /* Friday to Sunday. Once the weekend has started, from today to Sunday. */
 function range(today) { const w = (noon(today).getDay() + 6) % 7; return w >= 4 ? [today, add(today, 6 - w)] : [add(today, 4 - w), add(today, 6 - w)]; }
 const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : 9999; };
-const order = (a, b) => a.date.localeCompare(b.date) || (a.k === 'esc' ? 0 : 1) - (b.k === 'esc' ? 0 : 1) || mins(a.starts) - mins(b.starts);
+const order = (a, b) => a.date.localeCompare(b.date) || mins(a.starts) - mins(b.starts) || (a.k === 'esc' ? 0 : 1) - (b.k === 'esc' ? 0 : 1);   // by the clock, ours and everybody else's alike
 const title = i => i.k === 'esc' ? String(i.title || '').split('·').pop().trim() : i.title;
 const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : ''].filter(Boolean).join(', ');
 const free = i => /\bfree\b/i.test(i.price || '');
