@@ -14,7 +14,7 @@ const head = (t, d, slug, extra = '', net) => `<!doctype html><html lang="en"><h
 <meta name="theme-color" content="#262C02"><link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2"><link rel="apple-touch-icon" href="../icons/icon-180.png">${extra}
 <link rel="stylesheet" href="../fonts.css?v=1"><link rel="stylesheet" href="../page.css?v=3"></head>`;
 const foot = `<footer class="foot"><a href="../weekend/">This weekend</a><a href="../support/">Support</a><a href="../privacy/">Privacy</a><a href="../rules/">Community rules</a><a href="../delete-account/">Delete account</a><span>Escapaid Health and Wellness Ltd, Trinidad and Tobago</span></footer>`;
-const tie = h => h.replace(/<td>([^<]*) ([^ <]+)<\/td>/g, (m, a, b) => a.trim().split(/\s+/).length > 2 ? `<td>${a}&nbsp;${b}</td>` : m);   // in a table, the last two words stay together so none is left alone on a line
+const tie = h => h.replace(/<td>([^<]*) ([^ <]+)<\/td>/g, (m, a, b) => a.trim().split(/\s+/).length > 2 ? `<td>${a}&nbsp;${b}</td>` : m).replace(/ ([^ <>&]+)<\/(li|p)>/g, '&nbsp;$1</$2>');   // the last two words stay together so none is left alone on a line
 const out = (slug, html) => { html = tie(html); fs.mkdirSync(path.join(root, slug), { recursive: true }); fs.writeFileSync(path.join(root, slug, 'index.html'), html + '\n'); console.log('made', slug + '/'); };
 const info = (slug, title, desc, body) => out(slug, `${head(title + ' · Escapaid', desc, slug)}<body><main class="in doc"><div class="bar"><a href="../">${logo}</a></div>${body}${foot}</main></body></html>`);
 const lift = h => h.replace(/<h3>/g, '<h2>').replace(/<\/h3>/g, '</h2>').replace(/<h2>([^<]*)<\/h2>/, '<h1>$1</h1>');   // the page's first heading is the title
