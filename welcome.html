@@ -23,9 +23,9 @@ body{display:flex;justify-content:center;color:var(--li);font-family:Inter,sans-
 .app.go .trail{opacity:1}
 .trail svg{width:100%;height:100%;overflow:visible}
 .trail .path{fill:none;stroke:#F4FFAE40;stroke-width:2.5;stroke-dasharray:1 8;stroke-linecap:round}
-.trail .done{fill:none;stroke:var(--li);stroke-width:2.5;stroke-dasharray:1 8;stroke-linecap:round}
+.trail .done{fill:none;stroke:var(--li);stroke-width:3;stroke-linecap:round}
 .trail .nd{fill:var(--dk);stroke:#F4FFAE66;stroke-width:2;transition:all .4s}.trail .nd.on{fill:var(--li);stroke:var(--li)}
-.trail .me{fill:var(--mg);transition:transform .7s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 0 6px #FF9900aa)}
+.trail .me{fill:var(--mg);filter:drop-shadow(0 0 6px #FF9900aa)}
 .trail .flag path{fill:var(--mg)}.trail .flag line{stroke:var(--li);stroke-width:2}
 /* screens */
 .sc{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(72px + var(--sat,env(safe-area-inset-top,0px))) 24px calc(40px + var(--sab,env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none;transform:translateX(40px);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.25,1);overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
@@ -557,12 +557,16 @@ window.obStart = () => document.documentElement.classList.remove('hold');
 window.obLanding = () => landing();
 /* the screen itself never scrolls sideways (focus or taps near the edge can nudge it) */
 app.addEventListener('scroll', () => { if (app.scrollLeft || app.scrollTop) { app.scrollLeft = 0; app.scrollTop = 0; } }); let cur = 0; const picks = new Set(); let pace = null;
-const NODES = [[6, 26], [6, 26], [120, 10], [240, 22], [330, 10]], DONE = [0, 0, 36, 72, 100];
+/* the trail at the top. Tapping "Let's roam" already counts: step 1 opens with the first stretch walked, and every choice moves you on a little (people finish more often when they can see they've started) */
+const LEG = [0, .2, .5, .8, 1]; let walked = 0, walkId = 0;
+function walk(to, wait = 0) { const P = $('#tDone'), L = P.getTotalLength(), from = walked, id = ++walkId, put = v => { walked = v; const q = P.getPointAtLength(L * v); $('#tMe').style.transform = `translate(${q.x}px,${q.y}px)`; P.setAttribute('stroke-dasharray', v ? `${v * 100} 200` : '0 200'); };
+  if (RM || document.hidden) return put(to); const t0 = performance.now() + wait, ms = 500 + Math.abs(to - from) * 1600; const f = t => { if (id !== walkId) return; const k = Math.max(0, Math.min(1, (t - t0) / ms)); put(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+const nudge = () => { if (cur > 0 && cur < 4) walk(LEG[cur] + ((cur === 1 && picks.size) || (cur === 2 && pace) ? .1 : 0)); };
 function show(n) {
   const prev = $$('.sc')[cur]; prev.classList.remove('on'); prev.classList.toggle('was', n > cur);
   const nx = $$('.sc')[n]; nx.classList.remove('was'); nx.classList.add('on'); cur = n;
   app.classList.toggle('go', n > 0 && n < 4);
-  $('#tMe').style.transform = `translate(${NODES[n][0]}px,${NODES[n][1]}px)`; $('#tDone').setAttribute('stroke-dasharray', `${DONE[n]} 100`);
+  walk(LEG[n] + ((n === 1 && picks.size) || (n === 2 && pace) ? .1 : 0), n === 1 && !walked ? 350 : 0);
   $$('.trail .nd').forEach((d, i) => d.classList.toggle('on', i < n));
   if (n === 3) { buildCal(); goCard(card); }
   if (n === 4) home(); setFoot(); if (n === 3) fitAll();
@@ -571,10 +575,10 @@ $$('[data-next]').forEach(b => b.onclick = () => show(cur + 1));
 if (MEMBER) $('#toSignIn').style.visibility = 'hidden';
 $('#toSignIn').onclick = () => { signIn(); requestAnimationFrame(() => show(4)); };
 $$('#ints .opt').forEach(t => t.onclick = () => { t.classList.toggle('on'); picks[t.classList.contains('on') ? 'add' : 'delete'](t.dataset.v);
-  $('#go1').disabled = !picks.size; $('#cnt').innerHTML = picks.size ? `<b>${picks.size}</b> picked. ${picks.size >= 5 ? 'Ouu, going after it all!' : 'Nice taste.'}` : ''; buzz(8); });
+  $('#go1').disabled = !picks.size; $('#cnt').innerHTML = picks.size ? `<b>${picks.size}</b> picked. ${picks.size >= 5 ? 'Ouu, going after it all!' : 'Nice taste.'}` : ''; buzz(8); nudge(); });
 const SAY = { 1: 'We all start somewhere.', 2: 'Easy does it. Good vibes first.', 3: 'Love that energy.', 4: 'Say less. Let’s go.' };
 $$('#pace .pc').forEach(p => { const v = +p.dataset.v; [...p.querySelectorAll('u')].forEach((u, i) => u.classList.toggle('f', i < v));
-  p.onclick = () => { $$('#pace .pc').forEach(x => x.classList.remove('on')); p.classList.add('on'); pace = p.dataset.l; $('#go2').disabled = false; const s = $('#say'); s.classList.remove('on'); void s.offsetWidth; s.textContent = SAY[v]; s.classList.add('on'); buzz(8); }; });
+  p.onclick = () => { $$('#pace .pc').forEach(x => x.classList.remove('on')); p.classList.add('on'); pace = p.dataset.l; $('#go2').disabled = false; const s = $('#say'); s.classList.remove('on'); void s.offsetWidth; s.textContent = SAY[v]; s.classList.add('on'); buzz(8); nudge(); }; });
 
 /* journey mountains: three generated ridges that drift as you progress */
 function ridge(seed, base, amp, w) { let r = seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; let x = 0, d = `M0 150V${150 - base}`, up = true;

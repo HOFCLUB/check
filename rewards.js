@@ -22,7 +22,7 @@ function shine(o) {
   const d = document.createElement('div'); d.className = 'bdg-cel pl-cel'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', o.label);
   d.innerHTML = `<div class="bdg-in"><small>${o.label}</small><div class="bdg-stage${o.tall ? ' tall' : ''}"><i class="bdg-halo"></i><i class="bdg-rays"></i>${o.stage}</div><h2>${e(o.title)}</h2><p>${e(o.text)}</p>${o.foot ? `<p class="bdg-where">${o.foot}</p>` : ''}
     <div class="row" style="gap:10px;justify-content:center">${o.no ? `<button class="btn" data-no>${o.no}</button>` : ''}<button class="btn go" data-yes>${o.yes}</button></div></div>`;
-  document.body.appendChild(d); const shut = go => { d.classList.add('out'); setTimeout(() => { d.remove(); if (go && o.onYes) o.onYes(); else X.next(); }, 300); };
+  document.body.appendChild(d); if (window.EscSound) setTimeout(() => EscSound.fx('win'), 250); const shut = go => { d.classList.add('out'); setTimeout(() => { d.remove(); if (go && o.onYes) o.onYes(); else X.next(); }, 300); };
   d.querySelector('[data-yes]').onclick = () => shut(true); const n = d.querySelector('[data-no]'); if (n) n.onclick = () => shut(false);
   d.addEventListener('keydown', k => { if (k.key === 'Escape') shut(false); }); d.querySelector('[data-yes]').focus(); if (navigator.vibrate) try { navigator.vibrate([20, 60, 40]); } catch (x) {}
 }

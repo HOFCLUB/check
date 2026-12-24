@@ -1,0 +1,38 @@
+/* Sounds for the app, the weekend page, the gift and the map. Real things, recorded: steelpan, wood, paper, hands, water, birds. Put together for Escapaid with tools/sound (24 Dec 2026), all in the key of G.
+   EscSound.fx('save')       a short effect (snd/fx-1.mp3). Names are in AT below.
+   EscSound.scene('beach')   a second of what that kind of day sounds like, for the moving posters (snd/days-1.mp3)
+   EscSound.sea(true)        the map's world: the sea, with birds by day and crickets and tree frogs after dark. seaAt(0 to 1) is how near the coast the map is looking
+   Two switches, kept on the phone: 'fx' (effects) and 'sea' (the map). Nothing plays before a tap or in the background, and on iPhone it never stops somebody's music.
+   A new sound file needs a new name (fx-2.mp3), because phones keep the old one. */
+window.EscSound = (() => {
+const BASE = new URL('snd/', document.currentScript ? document.currentScript.src : location.href).href, AT = {"fx":{"tap0":[0.06,0.048],"tap1":[0.138,0.05],"tap2":[0.218,0.046],"go":[0.294,0.225],"tab0":[0.549,0.332],"tab1":[0.911,0.319],"tab2":[1.26,0.283],"tab3":[1.574,0.306],"tab4":[1.91,0.288],"save":[2.228,0.449],"drop":[2.707,0.432],"page0":[3.169,0.184],"page1":[3.382,0.184],"page2":[3.596,0.19],"send":[3.816,0.469],"five0":[4.315,0.263],"five1":[4.608,0.277],"pin":[4.916,0.406],"stamp":[5.351,0.435],"win":[5.816,1.433],"charge":[7.279,0.649],"tear":[7.959,0.586],"flip0":[8.574,0.365],"flip1":[8.97,0.469],"flip2":[9.468,0.497],"flip3":[9.996,1.106],"flip4":[11.131,1.791],"spin":[12.953,1.933],"ding":[14.916,0.845],"end":[15.791,1.762]},"days":{"s-run":[0.06,1.074],"s-hike":[1.164,1.454],"s-explore":[2.648,1.802],"s-swim":[4.479,1.206],"s-beach":[5.716,2.467],"s-ride":[8.213,1.294],"s-sport":[9.538,1.716],"s-fitness":[11.284,1.791],"s-wellness":[13.105,2.174]},"gift":{"g-open":[0.06,1.805],"g-drop0":[1.895,0.36],"g-drop1":[2.286,0.365],"g-drop2":[2.681,0.343],"g-drop3":[3.054,0.341],"g-drop4":[3.425,0.318],"g-drop5":[3.773,0.305],"g-drop6":[4.108,0.309],"g-turn":[4.448,0.438],"g-bells":[4.916,1.38],"g-bye":[6.326,0.375]}};
+const LOOP = { sea: ['sea-1.mp3', 26], day: ['day-1.mp3', 29], night: ['night-1.mp3', 23] };
+let ac = null, bus = null, sets = { fx: 1, sea: 1 }, bufs = {}, ready = {}, turn = {}, lastAt = 0, on1 = new Set(); try { sets = { ...sets, ...JSON.parse(localStorage.getItem('esc_snd') || '{}') }; } catch (e) {}
+const rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now();
+const slow = () => { const c = navigator.connection; return !!c && (c.saveData || /2g/.test(c.effectiveType || '')); };
+function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} ac = new A(); bus = ac.createGain(); bus.connect(ac.destination); }
+  if (ac.state !== 'running' && ac.resume && !document.hidden) { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } return ac; }
+/* files are unpacked without waiting for a tap, so the first sound is on time */
+function get(file) { return bufs[file] = bufs[file] || fetch(BASE + file).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, p = new O(1, 1, 44100).decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); })).catch(e => { delete bufs[file]; throw e; }); }
+/* a bank is one file with many sounds. The click at the front says where it really starts on this phone */
+function load(name) { return ready[name] ? Promise.resolve() : get(name + '-1.mp3').then(b => { const x = b.getChannelData(0); let i = 0; while (i < b.sampleRate * .4 && Math.abs(x[i]) < .35) i++; ready[name] = { b, at: i / b.sampleRate }; }); }
+/* no two are exactly the same: a hair faster or slower, a hair louder or softer, like a hand would */
+function play(bank, k, wait = 0, v = 1) { const B = ready[bank], a = AT[bank][k]; if (!B || !a || !wake()) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B.b; s.playbackRate.value = rnd(.985, 1.015); g.gain.value = v * rnd(.88, 1.06); s.connect(g).connect(bus); s.start(ac.currentTime + wait, B.at + a[0], a[1] + .01); on1.add(s); s.onended = () => { on1.delete(s); g.disconnect(); }; return true; }
+const many = { tap: 3, page: 3, five: 2 };
+function fx(k, i) { if (!sets.fx || document.hidden) return; const n = now(); if (k === 'tap' && n - lastAt < 60) return; lastAt = n; const name = many[k] ? k + (turn[k] = ((turn[k] || 0) + 1) % many[k]) : i === undefined ? k : k + i; if (!ready.fx) { load('fx').catch(() => {}); return; } try { play('fx', name); } catch (e) {} }
+let scAt = 0; function scene(k) { if (!sets.fx || document.hidden || !ac || ac.state !== 'running') return false; const n = now(); if (n - scAt < 900) return false; if (!ready.days) { load('days').catch(() => {}); return false; } scAt = n; try { return play('days', AT.days['s-' + k] ? 's-' + k : 's-explore'); } catch (e) { return false; } }
+
+/* ---------- the map's world ---------- */
+let W = null, want = false, dark = false, near = .7;
+function layer(k) { if (W.l[k]) return W.l[k]; const g = ac.createGain(), L = W.l[k] = { g }, mine = W; g.gain.value = 0; g.connect(W.m); get(LOOP[k][0]).then(b => { if (W !== mine) return; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + LOOP[k][1]; s.connect(g); s.start(0, rnd(.1, LOOP[k][1])); L.s = s; }).catch(() => { delete mine.l[k]; }); return L; }
+const mix = (s = 1.4) => { if (!W) return; const t = ac.currentTime, to = (k, v) => layer(k).g.gain.setTargetAtTime(v, t, s); to('sea', .16 + .84 * near); const a = dark ? 'night' : 'day', b = dark ? 'day' : 'night'; to(a, 1 - .62 * near); if (W.l[b]) to(b, 0); };
+function sea(v) { want = !!v; if (v && sets.sea && !document.hidden) { if (W || !wake()) return; const m = ac.createGain(); m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(.8, ac.currentTime + 2.2); m.connect(bus); W = { m, l: {} }; mix(.5); }
+  else if (W) { const o = W; W = null; try { o.m.gain.cancelScheduledValues(ac.currentTime); o.m.gain.setTargetAtTime(0, ac.currentTime, .25); } catch (e) {} setTimeout(() => { Object.values(o.l).forEach(x => { try { x.s && x.s.stop(); } catch (e) {} }); o.m.disconnect(); }, 1600); } }
+
+document.addEventListener('visibilitychange', () => { const w = want; if (document.hidden) { sea(false); want = w; setTimeout(() => { if (document.hidden && ac && ac.state === 'running') ac.suspend().catch(() => {}); }, 900); } else if (ac && (w || sets.fx)) { wake(); if (w) sea(true); } });
+/* phones only allow sound after a tap: this wakes it, and wakes it again if the phone put it to sleep */
+['pointerup', 'touchend', 'click', 'keydown'].forEach(k => addEventListener(k, () => { if (sets.fx || (want && sets.sea)) try { wake(); if (want && sets.sea && !W) sea(true); } catch (e) {} }, { capture: true, passive: true }));
+return { fx, scene, sea, load, play, on: k => !!sets[k], cut: () => on1.forEach(s => { try { s.stop(); } catch (e) {} }), slow,
+  set: (k, v) => { sets[k] = v ? 1 : 0; try { localStorage.setItem('esc_snd', JSON.stringify(sets)); } catch (e) {} if (k === 'sea') { const w = want; sea(false); want = w; if (v && w) sea(true); } },
+  night: v => { if (dark === !!v) return; dark = !!v; mix(3); }, seaAt: v => { v = Math.max(0, Math.min(1, v)); if (Math.abs(v - near) < .04) return; near = v; mix(); }, playing: () => !!W, layers: () => W ? Object.fromEntries(Object.entries(W.l).map(([k, x]) => [k, !!x.s])) : {} };
+})();

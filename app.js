@@ -292,6 +292,7 @@ let socStale = true;
 function setView(v) {
   const SUB = { pass: 'trail', trail: 'trail', album: 'cards', cards: 'cards', packs: 'packs', map: 'map' };
   if (SUB[v]) { sub = SUB[v]; v = 'roam'; }
+  if (window.EscSound && EscSound.playing()) EscSound.sea(false);   // leaving the map leaves its world
   if (v === 'me' && meSub && typeof meGo === 'function') meGo('', true);
   view = v;
   document.querySelectorAll('.tabbar button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -388,7 +389,8 @@ function wireWeekend(box) {
   if ($('wkAll')) $('wkAll').onclick = () => { wkAll = true; renderCal(false); };
   if ($('wkPick')) $('wkPick').onclick = openPick; if ($('wkPick2')) $('wkPick2').onclick = openPick;
   box.querySelectorAll('[data-ws]').forEach(b => b.onclick = async () => { const id = b.dataset.ws, on = !saves[id]; b.disabled = true; b.setAttribute('aria-pressed', on); const e = on ? await savePlan(id) : await dropPlan(id); b.disabled = false; if (e) { b.setAttribute('aria-pressed', !on); return toast(friendly(e)); } saveSnap(); toast(on ? 'Saved to your plans' : 'Off your plans'); if ($('wkDk')) wkAt = $('wkDk').scrollLeft; renderCal(false); });
-  const dk = $('wkDk'); if (dk) { if (view === 'cal') wkSeen = true; if (wkAt) dk.scrollLeft = wkAt; wkAt = 0; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle('ds-off', x.intersectionRatio < .2)), { threshold: [0, .2] }); dk.querySelectorAll('.wk-p').forEach(c => io.observe(c)); } }
+  const dk = $('wkDk'); if (dk) { if (view === 'cal') wkSeen = true; if (wkAt) dk.scrollLeft = wkAt; wkAt = 0; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle('ds-off', x.intersectionRatio < .2)), { threshold: [0, .2] }); dk.querySelectorAll('.wk-p').forEach(c => io.observe(c)); }
+    let at = 0, st = 0; dk.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const L = [...dk.querySelectorAll('.wk-p')], n = L.reduce((b, c, i) => Math.abs(c.offsetLeft - dk.scrollLeft) < Math.abs(L[b].offsetLeft - dk.scrollLeft) ? i : b, 0); if (n === at) return; at = n; const k = (L[n].querySelector('.ds') || { className: '' }).className.match(/ds-([a-z]+)/); if (window.EscSound && k) EscSound.scene(k[1]); }, 140); }, { passive: true }); }
   if ($('wkShare')) $('wkShare').onclick = async () => { const W = window.EscWeekend, td = ttToday(), wk = (wkTab || ls.get('wk_tab', '')) === 'week', text = wk ? W.share(W.split(wkItems(), td, [td, W.add(td, 6)]), 'This week') : W.share(W.split(wkItems(), td));
     try { if (navigator.share) return await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e.name === 'AbortError') return; }
     window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
@@ -1092,8 +1094,8 @@ const crewLine = id => { const c = crewGo[id] || []; if (!c.length) return ''; c
 async function savePlan(id, v = {}) { const o = saves[id], w = { note: '', ride: '', crew: false, went: null, ...(o || {}), ...v };
   let { error } = await sb.rpc('save_plan', { p_id: id, p_note: w.note || null, p_ride: w.ride || null, p_crew: !!w.crew });
   if (error && /save_plan|schema cache/i.test(error.message)) ({ error } = await sb.from('listing_saves').insert({ listing_id: id, user_id: user.id }));   // before patch 32: a plain save
-  if (error && error.code !== '23505') return error; if (!o) Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = (c[id].interested || 0) + 1; }); const l = calList.find(x => x.id === id); if (l) { w.date = l.date; w.title = l.title; } saves[id] = w; saveSnap(); if (view === 'cal') renderCal(false); return null; }
-async function dropPlan(id) { const { error } = await sb.from('listing_saves').delete().eq('listing_id', id).eq('user_id', user.id); if (error) return error; delete saves[id]; Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = Math.max(0, (c[id].interested || 0) - 1); }); saveSnap(); if (view === 'cal') renderCal(false); return null; }
+  if (error && error.code !== '23505') return error; if (!o) snd('save'); if (!o) Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = (c[id].interested || 0) + 1; }); const l = calList.find(x => x.id === id); if (l) { w.date = l.date; w.title = l.title; } saves[id] = w; saveSnap(); if (view === 'cal') renderCal(false); return null; }
+async function dropPlan(id) { const { error } = await sb.from('listing_saves').delete().eq('listing_id', id).eq('user_id', user.id); if (error) return error; snd('drop'); delete saves[id]; Object.values(calCounts).forEach(c => { if (c[id]) c[id].interested = Math.max(0, (c[id].interested || 0) - 1); }); saveSnap(); if (view === 'cal') renderCal(false); return null; }
 /* weekends out in a row: events they say they made it to, plus Escapaid check-ins */
 function weeksOut() { const mon = d => { const w = (new Date(d + 'T12:00:00').getDay() + 6) % 7; return EscWeekend.add(d, -w); }, set = new Set([...Object.values(saves).filter(x => x.went && x.date).map(x => mon(x.date)), ...stamps.filter(x => x.events && x.events.date).map(x => mon(x.events.date))]);
   let w = mon(ttToday()), n = 0; if (!set.has(w)) w = EscWeekend.add(w, -7); while (set.has(w)) { n++; w = EscWeekend.add(w, -7); } return n; }
@@ -1558,16 +1560,19 @@ const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead:
   { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'You\'re in control', d: 'Report or block at the bottom of any profile. Download your data or delete your account in Me, under Account.' }] };
 /* Christmas 2026: the same news, wrapped (gift.js). For anybody who hasn't opened the app since the changes. Merry Christmas until Boxing Day, Happy holidays until 6 January, then the plain list above. See it any time at ?go=gift */
 const GIFT = { id: 'xmas-2026', from: '2026-12-24', xmas: '2026-12-26', to: '2027-01-06' };
-const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && !ls.get('wn_' + GIFT.id + '_' + user.id, 0) && !ls.get('wn_' + WHATS_NEW.id + '_' + user.id, 0); };
-async function openGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
-  if (!force) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
-  EscGift.init({ esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
-    cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', done: go => { if (go) setView('cal'); setTimeout(() => celebrateBadges(), 700); } });
+const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && (d > GIFT.from || ctl.diary === 'on') && !ls.get('wn_' + GIFT.id + '_' + user.id, 0); };   // everybody gets it once. On the first day it waits for the map to be switched on, so nobody opens it without it
+let gifting = false;
+async function openGift(force) { if (gifting) return; gifting = true; try { await giveGift(force); } finally { gifting = false; } }
+async function giveGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
+  if (!force || giftDue()) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
+  EscGift.init({ sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
+    cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', has: k => k === 'map' ? mapOpen() : ctl.activity === 'on' && grown(), done: go => { if (go) setView(go === 'map' ? 'map' : 'cal'); setTimeout(() => celebrateBadges(), 700); } });
   EscGift.open(ttToday() <= GIFT.xmas ? 'xmas' : 'holiday'); }
 async function checkWhatsNew(n = 0) {
-  if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0)) return;
+  if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0) && !giftDue()) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
   if (giftDue()) try { return await openGift(); } catch (e) {}   // no signal: the plain list instead
+  if (ls.get(key, 0)) return;
   ls.set(key, 1);
   const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">${WHATS_NEW.title}</h2>
     <p class="bd-l">${WHATS_NEW.lead}</p>
@@ -1631,7 +1636,7 @@ async function loadBadges() {
 }
 function celebrateBadges() {
   if (document.querySelector('.bdg-cel')) return; const b = myBadges.find(x => !x.seen_at); if (!b) return rewardNews();
-  const d = BADGES[b.badge], o = document.createElement('div'); o.className = 'bdg-cel'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Badge unlocked');
+  const d = BADGES[b.badge], o = document.createElement('div'); o.className = 'bdg-cel'; setTimeout(() => snd('win'), 250); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Badge unlocked');
   o.innerHTML = `<div class="bdg-in"><small>Badge unlocked</small><div class="bdg-stage"><i class="bdg-halo"></i><i class="bdg-rays"></i>${badgeSVG(b.badge, 'big')}</div>
     <h2>${esc(d.name)}</h2><p>${esc(d.line)}</p><p class="bdg-where">Your badges live in <b>Me → Badges</b>. More unlock as you roam.</p>
     <div class="row" style="gap:10px;justify-content:center"><button class="btn" id="bdgOk">Nice</button><button class="btn go" id="bdgGo">See my badges</button></div></div>`;
@@ -1907,6 +1912,12 @@ async function loadRewards() {
     await EscRewards.load(); } catch (e) { return; }
   drawRewards(); if (!tourDue() && !giftDue()) celebrateBadges();   // the gift comes first, then the location cards
 }
+/* sounds (sound.js): loaded after the first tap, never before. snd('save') plays one; Me, Appearance and sound turns them off */
+const soundOn = k => { try { return JSON.parse(localStorage.getItem('esc_snd') || '{}')[k] !== 0; } catch (e) { return true; } };
+const loadSound = () => loadLib('sound.js?v=1', () => window.EscSound).then(() => window.EscSound), snd = (k, i) => { if (window.EscSound) EscSound.fx(k, i); };
+addEventListener('pointerdown', () => setTimeout(() => loadSound().then(S => S.load('fx')).catch(() => {}), 50), { once: true, passive: true });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,a,summary,label.chk,[role=button]'); if (!b || b.disabled || !window.EscSound || b.closest('.full-gift,.packov,.xm-s,[data-quiet]')) return;
+  if (b.closest('.tabbar')) return snd('tab', [...b.parentNode.children].filter(x => x.offsetParent).indexOf(b) % 5); if (b.dataset.ws || b.dataset['5'] || b.dataset.x === 'snd') return; snd(b.classList.contains('go') ? 'go' : 'tap'); }, true);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
   const { data: f } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', id).maybeSingle(); if (f && f.accepted === false) { toast('Request sent'); return 'requested'; } return 'following'; };
@@ -1996,10 +2007,10 @@ async function openPack(pid) {
     if (busy) return; busy = true; $('poHint').textContent = '';
     const wait = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
     // 1. anticipation: shake builds, the seam starts leaking the best card's light
-    pk.classList.add('charge'); ov.classList.add('r' + R); buzz(R >= 3 ? [20, 40, 20, 40, 30] : 15);
+    pk.classList.add('charge'); snd('charge'); ov.classList.add('r' + R); buzz(R >= 3 ? [20, 40, 20, 40, 30] : 15);
     await wait(R >= 3 ? 1300 : R === 2 ? 1000 : 750);
     // 2. tear: top flies off, light bursts out
-    pk.classList.remove('charge'); pk.classList.add('torn');
+    pk.classList.remove('charge'); pk.classList.add('torn'); snd('tear');
     const r = pk.getBoundingClientRect(), st = $('poStage').getBoundingClientRect();
     const bx = r.left + r.width / 2 - st.left, by = r.top + r.height * .17 - st.top;
     flash($('poStage'), L[0], R >= 3 ? 700 : 420, R >= 3 ? 1 : .7); sparks($('poStage'), bx, by, L, 18 + R * 10, 1 + R * .15);
@@ -2014,7 +2025,7 @@ async function openPack(pid) {
       if (el.classList.contains('flip') || el.classList.contains('go')) return; el.classList.add('go');
       const c = cards[+el.dataset.i], k = RANK[c.d.rarity], cr = el.getBoundingClientRect(), sr = ov.getBoundingClientRect(), x = cr.left + cr.width / 2 - sr.left, y = cr.top + cr.height / 2 - sr.top, col = RLIGHT[c.d.rarity];
       if (k >= 3) { ov.classList.add('dim'); el.classList.add('build'); buzz([25, 60, 25, 60, 25]); await wait(k === 4 ? 1100 : 800); el.classList.remove('build'); }
-      el.classList.add('flip'); if (k >= 1) flash(ov, col[0], 300 + k * 120, .35 + k * .15);
+      el.classList.add('flip'); snd('flip', k); if (k >= 1) flash(ov, col[0], 300 + k * 120, .35 + k * .15);
       setTimeout(() => { sparks(ov, x, y, col, [0, 8, 16, 28, 44][k], .6 + k * .2); if (k >= 2) buzz(k >= 3 ? [50, 40, 120] : 25); }, RM ? 0 : 260 + k * 60);
       setTimeout(() => ov.classList.remove('dim'), RM ? 0 : 1400);
       el.querySelector('.tag').innerHTML = `<b>${c.isNew ? 'NEW' : 'DUPLICATE'}</b> · ${c.d.rarity.toUpperCase()}`;
@@ -2044,7 +2055,7 @@ function meGo(k, noHist) {
 }
 addEventListener('popstate', () => { if (meSub) meGo('', true); });
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); renderPushPanel($('mePush')); if (window.EscSocial) { EscSocial.draws(); if (EscSocial.on()) EscSocial.prefs($('meSoc')); } attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); document.querySelectorAll('[data-snd]').forEach(x => x.onchange = () => loadSound().then(S => { S.set(x.dataset.snd, x.checked); if (x.checked) S.fx('save'); }).catch(() => toast('No connection. Try again in a moment.'))); renderPushPanel($('mePush')); if (window.EscSocial) { EscSocial.draws(); if (EscSocial.on()) EscSocial.prefs($('meSoc')); } attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -2090,7 +2101,7 @@ function renderMe() {
   <h3 class="me-gh">Settings</h3>
   <ul class="me-menu">
     ${row('data-pg="notif"', 'bell', 'Notifications', 'Bookings, packs, followers and wishes')}
-    ${row('data-pg="look"', 'look', 'Appearance', `${thName} · your profile look`)}
+    ${row('data-pg="look"', 'look', 'Appearance and sound', `${thName} · sounds ${soundOn('fx') ? 'on' : 'off'}`)}
     ${row('data-pg="account"', 'acct', 'Account', 'Email, password, blocked list, delete')}
   </ul>
   <h3 class="me-gh">Help</h3>
@@ -2124,7 +2135,7 @@ function renderMe() {
   ${pg('bday', 'Birthday tile', '<div class="panel" id="meBday"></div>')}
   ${pg('badges', 'Badges', '<div class="panel me-badges" id="meBadges"></div>')}
   ${pg('notif', 'Notifications', '<div id="mePush"></div><div id="meSoc"></div>')}
-  ${pg('look', 'Appearance', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel me-look" id="meLook"></div>`)}
+  ${pg('look', 'Appearance and sound', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel"><h3>Sound</h3><label class="chk"><input type="checkbox" data-snd="fx" ${soundOn('fx') ? 'checked' : ''}><span>Sound effects<br><small class="muted">Taps, saves, packs and unlocks</small></span></label><label class="chk"><input type="checkbox" data-snd="sea" ${soundOn('sea') ? 'checked' : ''}><span>The sea and nature in your map<br><small class="muted">Waves near the coast, birds inland, crickets and frogs at night</small></span></label><details class="sf-old" style="margin-top:6px"><summary>Who made the sounds</summary><p class="hint" style="margin:8px 0 0">Put together for Escapaid from real recordings. Waves: Luftrum (CC BY 3.0). Steelpan notes: FluidR3 by Frank Wen (CC BY 3.0). Birds: kvgarlic. Wind: felix.blume. Night: Lisa Redfern. Wood, paper and hands: Kenney, the Wyzowl SFX Kit and OpenGameArt artists.</p></details></div><div class="panel me-look" id="meLook"></div>`)}
   ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
     <p class="hint" style="margin-top:0">Only you can see these.</p>
@@ -2666,7 +2677,7 @@ function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerH
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
 async function mapLib() { await Promise.all([loadLib('map.js?v=1', () => window.EscMap), loadLib('diary.js?v=1', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
-  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls }); }
+  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
 async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
   try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
 async function initMap() {
