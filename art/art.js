@@ -3,5 +3,5 @@ window.ESC_ART = ['s1-001', 's1-002', 's1-003', 's1-004', 's1-005', 's1-006', 's
 // art files are 5:4 (1000x800), framed so the whole subject shows in the card window
 // Holo cards with a transparent cut-out (art/<id>-cut.png); others wait for theirs
 window.ESC_CUT = ['s1-037'];
-// location cards whose picture ships with the app (art/pl/<id>.webp, 5:4). Staff can also add one from the event editor, which wins over these.
+// location cards whose picture ships with the app (art/pl/<id>.webp, upright 3:4). Staff can also add one from the event editor, which wins over these.
 window.ESC_PLACE = [];
