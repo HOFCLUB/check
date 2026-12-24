@@ -3,7 +3,7 @@
 window.EscPick = (() => {
 let X, W;
 /* Any day ideas, one on each line:  Interest, Interest | Name | One line about it | Area | Cost | link, or the place for directions | months it runs (optional)
-   Every one was read on the organiser's own page or a named guide on 23 December 2026. Staff can replace this list in Staff, Events, Calendar, Controls. */
+   Every one was read on the organiser's own page or a named guide on 23 and 24 December 2026. Staff can replace this list in Staff, Events, Calendar, Controls. */
 const IDEAS = `Runs & 5Ks | Queen's Park Savannah loop | About 3.7 km around on the path. Busiest from early evening, when it cools | Port of Spain and west | Free | Queen's Park Savannah, Port of Spain
 Hikes, Exploring T&T | Edith Falls with a guide | 2 hours, moderate. The CDA runs it for groups of 10 or more | Port of Spain and west | TT$40 | https://www.chaguaramas.com/booking
 Hikes | Covigne River Trail with a guide | 4 hours and hard work. The CDA runs it for groups of 10 or more | Port of Spain and west | TT$80 | https://www.chaguaramas.com/booking
@@ -13,8 +13,12 @@ Beach days, Swimming | Vessigny Beach | Down south, with lifeguards from 10 AM |
 Beach days, Swimming | Manzanilla Beach | East coast, long and open. Lifeguards from 10 AM, so swim where they are | East | Free | Manzanilla Beach, Trinidad
 Cycling | Chaguaramas by bike | The most popular place to ride: old roads and forest paths. BikeHub rents bikes, message them for times and price | Port of Spain and west | | https://www.instagram.com/bikehubtt/
 Cycling | The Manzanilla to Mayaro road | Flat, by the sea. Go early and ride with somebody | East | Free | Manzanilla Beach, Trinidad
+Cycling | Guided mountain biking in Tobago | From 2 hour rides for families and beginners to steep trails for experts | Tobago | From US$55 | https://www.tobagomountainbike.com/
 Fitness classes | Salsa class with Salsamology | 1 hour, no partner needed. St James, Arouca and Arima | | TT$90 | https://salsamology.com/classes/salsa
+Fitness classes | Yoga at The Sangha, St Clair | New students get unlimited classes for 30 days. Check the timetable first | Port of Spain and west | TT$150 | https://sanghayogatrinidad.com/classes/fees/
+Fitness classes | Outdoor workouts with Precision Fitness | San Fernando, Chaguanas, Macoya, Aranguez and the Savannah. Ask them for days and price | | | https://prefittt.com/
 Sports & games | Cricket or football in the Savannah | People play on the grass in the early evening. Bring a ball and a few friends | Port of Spain and west | Free | Queen's Park Savannah, Port of Spain
+Sports & games | Pickleball in Diego Martin | Four outdoor courts at St Anthony's College. Message them for open play times | Port of Spain and west | | https://www.instagram.com/pickleballparadisett/
 Exploring T&T | National Trust tours | Nelson Island, Port of Spain, San Fernando, Moruga and more, 3 to 8 hours | | | https://nationaltrust.tt/book-your-tour
 Exploring T&T | Gasparee Caves with a guide | 3 hours. The CDA runs it for groups of 10 or more | Port of Spain and west | TT$120 | https://www.chaguaramas.com/booking
 Exploring T&T | Turtle watching in Matura | At night on the beach with Nature Seekers | East | TT$105 | https://natureseekers.org/tours/ | Mar-Aug
