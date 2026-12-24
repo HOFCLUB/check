@@ -4,4 +4,4 @@ window.ESC_ART = ['s1-001', 's1-002', 's1-003', 's1-004', 's1-005', 's1-006', 's
 // Holo cards with a transparent cut-out (art/<id>-cut.png); others wait for theirs
 window.ESC_CUT = ['s1-026', 's1-037', 's1-038'];
 // location cards whose picture ships with the app (art/pl/<id>.webp, upright 3:4). Staff can also add one from the event editor, which wins over these.
-window.ESC_PLACE = ['three-pools'];
+window.ESC_PLACE = ['three-pools', 'peechon-cove'];
