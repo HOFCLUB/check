@@ -1,5 +1,5 @@
 /* Builds the public pages from one place. Run it after changing docs.js or this file:  node tools/make-pages.js
-   Makes: weekend/ privacy/ rules/ support/ delete-account/   (the words for privacy and rules come from docs.js, the same words the app shows) */
+   Makes: privacy/ rules/ support/ delete-account/   (the words for privacy and rules come from docs.js, the same words the app shows) */
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 global.window = {}; eval(fs.readFileSync(path.join(root, 'docs.js'), 'utf8')); const D = window.ESC_DOCS;
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), KEY = /sb_publishable_[\w-]+/.exec(app)[0], SB = 'https://spzynrujiehnarhvolzf.supabase.co';
@@ -18,15 +18,7 @@ const out = (slug, html) => { fs.mkdirSync(path.join(root, slug), { recursive: t
 const info = (slug, title, desc, body) => out(slug, `${head(title + ' · Escapaid', desc, slug)}<body><main class="in doc"><div class="bar"><a href="../">${logo}</a></div>${body}${foot}</main></body></html>`);
 const lift = h => h.replace(/<h3>/g, '<h2>').replace(/<\/h3>/g, '</h2>').replace(/<h2>([^<]*)<\/h2>/, '<h1>$1</h1>');   // the page's first heading is the title
 
-out('weekend', `${head('This weekend in T&amp;T · Escapaid', 'Hikes, runs, rides and more happening this weekend across Trinidad and Tobago.', 'weekend', `<meta name="escapaid-key" content="${KEY}">`, true)}<body>
-<header class="hero">${waves}<div class="in"><div class="bar"><a href="../">${logo}</a><a class="open" href="../?go=cal&from=w">Open the app</a></div><h1>The active weekend</h1><p id="intro">What's on around T&amp;T, <span id="when" style="white-space:nowrap">this weekend</span>. Hikes, runs, rides and more. Pick one and bring somebody.</p></div></header>
-<main class="in"><div class="fl" id="fl" role="group" aria-label="Show" hidden></div><div id="list" aria-live="polite"><p>Loading the list…</p></div>
-<section class="box"><h2>Don't just see it. Plan it.</h2><ul class="why"><li><b>Save what you like</b><span>Add a private note: who's coming, what to bring, where to meet.</span></li><li><b>Know who's going</b><span>Let your Crew see your plans, and see theirs. Only people you both follow.</span></li><li><b>Find what suits you</b><span>By area, first-timers, kids welcome, free, or anything after midday.</span></li><li><b>Keep it all together</b><span>Into your phone's calendar in one tap, with directions to the door.</span></li></ul><a class="btn go wide" href="../?go=cal&from=w">Join Escapaid, it's free</a></section>
-<div class="act"><button class="btn" id="share" hidden>Send this to a friend</button></div>
-<section class="box"><h2>Hosting something?</h2><p>If you run a hike, a 5K, a ride or a class, we'll list it here for free. Send it in the app and you'll see how many people save it and tap through to you.</p><a class="btn" href="../?go=tip&mine=1&from=w">List your event free</a> <a class="more" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Or message us on Instagram</a></section>
-<p class="fine"><span id="ck"></span>Unless it says Escapaid, these events are run by other people. Times and prices can change, so check the organiser's page before you go.</p>${foot}</main>
-<noscript><p class="in">Turn on JavaScript to see this weekend's list, or follow @official.escapaid on Instagram.</p></noscript>
-<script src="../weekend.js?v=3"></script><script src="page.js?v=4"></script></body></html>`);
+// weekend/ is its own page since 24 Dec 2026: edit weekend/index.html, weekend.css and page.js by hand
 info('privacy', 'Privacy notice', 'What the Escapaid app collects, why, who can see it and how to delete it.', lift(D.privacy));
 info('rules', 'Community rules', 'How we treat each other on Escapaid.', lift(D.rules) + '<h2>If someone breaks them</h2><p>Open their profile, scroll to the bottom and tap <b>Report or block</b>. The Escapaid team reads every report. We can remove photos, names and bios, and close accounts.</p>');
 info('support', 'Support', 'Get help with the Escapaid app.', `<h1>Support</h1><p>Message <a href="https://ig.me/m/official.escapaid">@official.escapaid</a> on Instagram, or email <a href="mailto:escapaid.tt@gmail.com">escapaid.tt@gmail.com</a>.</p>
