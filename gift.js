@@ -1,5 +1,6 @@
 /* The Christmas gift (Dec 2026): what's new in the app, wrapped. For anybody who hasn't opened the app since the changes. Three moments: the box, what's inside, a send-off.
-   The music is a steelpan playing "We Wish You a Merry Christmas" (traditional), made here note by note, so there's no file to download. It starts when they tap, because phones don't let an app make sound before that.
+   The music is Njanu's own track (made in Suno, 24 Dec 2026), cut to 4 seconds: snd/christmas-2026.mp3. It starts when they tap, because phones don't let an app make sound before that.
+   If the file can't load, a steelpan plays "We Wish You a Merry Christmas" (traditional) instead, made here note by note.
    Next year: change the id in app.js (GIFT) and the list below. */
 window.EscGift = (() => {
 let X, ac = null, quiet = false;
@@ -15,8 +16,11 @@ function score(c, t0) { const m = c.createGain(), k = c.createDynamicsCompressor
   const n = c.createBuffer(1, c.sampleRate * .15, c.sampleRate), x = n.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
   let t = t0; TUNE.forEach(([p, b], i) => { const f = N[p] * 2, d = b * B; if (i === TUNE.length - 1) { for (let q = 0; q < 5; q++) pan(c, m, q % 2 ? f * 1.25 : f, t + q * .07, .3 * (1 - q * .1), .75); pan(c, m, f / 2, t, .22, 1); pan(c, m, f * 2, t + .35, .12, .8); } else { pan(c, m, f, t, .36, Math.max(.5, d * 2.1)); if (b === 1) pan(c, m, f * .75, t, .1, .5); } t += d; });
   const bar = 3 * B, first = t0 + B; LOW.forEach((f, i) => { pan(c, m, f, first + i * bar, .3, .85); [1, 2].forEach(q => pan(c, m, f * 3, first + i * bar + q * B, .09, .3)); for (let q = 0; q < 6; q++) shake(c, m, n, first + i * bar + q * B / 2, q % 2 ? .05 : .11); }); return m; }
-let gain = null; function play() { if (quiet) return; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = ac || new A(); if (ac.resume) ac.resume(); gain = score(ac, ac.currentTime + .12); } catch (x) {} }
-const hush = (s = .6) => { try { if (gain && ac) { gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setTargetAtTime(.0001, ac.currentTime, s / 3); } } catch (x) {} };
+let gain = null, clip = null, raw = null;
+const load = () => { if (!clip) clip = fetch('snd/christmas-2026.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => raw = b, () => clip = null); };
+function play() { if (quiet) return; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = ac || new A(); if (ac.resume) ac.resume(); const g = gain = ac.createGain(); g.connect(ac.destination); const still = () => gain === g && !quiet, pans = () => { if (still()) gain = score(ac, ac.currentTime + .06); };
+  Promise.race([clip, new Promise(r => setTimeout(r, 700))]).then(() => { if (!raw) throw 0; return new Promise((ok, no) => { const p = ac.decodeAudioData(raw.slice(0), ok, no); if (p && p.catch) p.catch(no); }); }).then(d => { if (!still()) return; const s = ac.createBufferSource(); s.buffer = d; s.connect(g); s.start(); }).catch(pans); } catch (x) {} }
+const hush = (s = .6) => { try { if (gain && ac) { gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setTargetAtTime(.0001, ac.currentTime, s / 3); gain = null; } } catch (x) {} };
 
 /* ---------- what's inside ---------- */
 const svg = (d, s = 26) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -43,7 +47,7 @@ const CSS = `.full-gift{background:radial-gradient(circle at 50% 34%,#4D5A12,#1a
 
 /* words: 'xmas' up to Boxing Day, 'holiday' after */
 const WORDS = { xmas: ['Merry Christmas', 'Merry Christmas', 'Eat plenty, rest up and hold your people close. Thank you for getting out there with us this year.'], holiday: ['Happy holidays', 'Happy holidays', 'Rest up, hold your people close, and start the new year outside. Thank you for getting out there with us.'] };
-function open(when = 'xmas') { const W = WORDS[when] || WORDS.xmas, L = inside(), o = X.openFull(`<style>${CSS}</style><div class="g-lt">${lights(22)}</div><button class="g-s" aria-label="Turn the music off" aria-pressed="true">${svg(SPK, 24)}</button><div class="g-in"></div>`, 'gift'), q = s => o.querySelector(s), I = q('.g-in'); I.style.cssText = 'flex:1;display:flex;flex-direction:column;position:relative;z-index:1'; let step = 0, over = false; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', W[0]);
+function open(when = 'xmas') { const W = WORDS[when] || WORDS.xmas, L = inside(), o = X.openFull(`<style>${CSS}</style><div class="g-lt">${lights(22)}</div><button class="g-s" aria-label="Turn the music off" aria-pressed="true">${svg(SPK, 24)}</button><div class="g-in"></div>`, 'gift'), q = s => o.querySelector(s), I = q('.g-in'); I.style.cssText = 'flex:1;display:flex;flex-direction:column;position:relative;z-index:1'; let step = 0, over = false; load(); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', W[0]);
   const shut = q('.full-x').onclick, end = go => { if (over) return; over = true; hush(); shut(); X.done(go); }; q('.full-x').onclick = () => end(false);
   q('.g-s').onclick = () => { quiet = !quiet; q('.g-s').innerHTML = svg(quiet ? OFF : SPK, 24); q('.g-s').setAttribute('aria-pressed', String(!quiet)); q('.g-s').setAttribute('aria-label', quiet ? 'Turn the music on' : 'Turn the music off'); if (quiet) hush(.2); };
   I.innerHTML = `<div class="g1"><div class="g-tx"><div class="g-k">For ${e(X.name())}</div><h2 class="g-h">${W[0]}</h2><p class="g-p">We got you something. Turn your sound up and open it.</p></div><button class="g-bx" aria-label="Open your gift">${box}</button><button class="btn go" data-open>Open your gift</button></div>`;
