@@ -64,11 +64,12 @@ if(window.top!==window.self){try{if(window.top.location.origin!==location.origin
         <div class="subtabs" role="tablist" id="roamSeg"><button data-sub="trail" aria-selected="true">Trail Card</button><button data-sub="cards" aria-selected="false">Wild Cards</button><button data-sub="packs" aria-selected="false">Packs<i class="dot" id="packDot2" hidden></i></button><button data-sub="map" aria-selected="false">Map</button></div>
         <div class="sub" id="v-pass"></div><div class="sub" id="v-album" hidden></div><div class="sub" id="v-packs" hidden></div>
         <div class="sub" id="v-map" hidden>
+          <div id="myMap" hidden></div><div id="oldMap">
           <div class="maphd"><h2>Where you've roamed</h2><p class="muted">Every Escapaid trail you finish lights up here. Soon you'll pin your own places too: the beaches, rivers, peaks, villages and festivals you've explored. Your own travel map of a life lived outside.</p></div>
           <div class="mapbox" id="map"><div class="mapctl"><button id="mDone" class="mdone">Done</button><button id="mHome">Trinidad &amp; Tobago</button><button id="mWorld">Whole world</button></div>
             <div class="legend"><span><i style="background:var(--mango)"></i>Roamed</span><span><i class="ring"></i>Next hike</span><span><i style="background:#8f8b74"></i>Coming later</span></div></div>
           <div class="card" id="placeCard"></div>
-          <div class="panel soon"><div><h3>Pin your own places</h3><p class="muted" style="margin:4px 0 0">Mark anywhere you've been, add the date, a note and a photo. Private unless you share it. Coming soon.</p></div><button class="btn" disabled>+ Add a place</button></div>
+          <div class="panel soon"><div><h3>Pin your own places</h3><p class="muted" style="margin:4px 0 0">Mark anywhere you've been, add the date, a note and a photo. Private unless you share it. Coming soon.</p></div><button class="btn" disabled>+ Add a place</button></div></div>
         </div>
       </div>
       <div class="view" id="v-cal" hidden></div>
@@ -102,5 +103,5 @@ if(window.top!==window.self){try{if(window.top.location.origin!==location.origin
 <script defer src="scenes.js?v=3"></script>
 <script defer src="art/art.js?v=69"></script>
 <script defer src="socad.js?v=6"></script>
-<script defer src="app.js?v=104"></script>
+<script defer src="app.js?v=105"></script>
 </body></html>
