@@ -14,7 +14,7 @@ window.ESC_DOCS = (() => {
 <tr><td>Events you send us, and any flyer you add</td><td>To check the event and put it on the calendar. Only you and the team can open the flyer, and we delete it once it's checked</td></tr>
 <tr><td>Mission photos</td><td>So the Escapaid team can check a mission you say you finished. Only you and the team can open them. We delete each one once it's checked, unless you ticked that Escapaid can share it (18 and over)</td></tr>
 <tr><td>Days you open the calendar</td><td>To count how many people use it and come back. We store the day, not what you looked at. The open weekend page only keeps totals and stores nothing about visitors</td></tr>
-<tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
+<tr><td>Posts, photos, High Fives, follows, and when you last opened Activity</td><td>To run the community features you use, and to show you who followed, high-fived or wished you</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
 <tr><td>Events you save, your note on them, whether you went, and whether your Crew can see you're going</td><td>To keep your plans and remind you. Your note isn't shown to anyone in the app. Going is private unless you turn it on for that event, and then only people you follow who follow you back can see it (18 and over)</td></tr>
@@ -26,6 +26,7 @@ window.ESC_DOCS = (() => {
 <h3>Who can see what</h3>
 <ul><li>You choose whether your profile, posts, map and achievements are public, followers-only or private. You can change this any time in Settings.</li>
 <li>Your birthday shows on the Escapaid calendar as the day and month only, unless you turn it off. If your profile is private (18 and over), only followers you approve see it. Wishes are preset taps between Roamers 18 and over.</li>
+<li>Followers 18 and over can see your moments: hikes you finish, badges, and Legendary or Holo cards from the last three weeks. If your profile is private, only the followers you approved can. A plan only shows if you turned your Crew on for it and you follow each other. You can hide your moments in Me, under Notifications.</li>
 <li>Escapaid staff can see your account and activity only to run events, verify check-ins, handle reports and keep the app safe.</li>
 <li>Our app is hosted with a cloud provider (Supabase) that stores the data for us under contract.</li></ul>
 <h3>Photos and posts</h3>
@@ -38,7 +39,7 @@ window.ESC_DOCS = (() => {
 <p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
 <h3>Age rule</h3>
 <ul><li><b>Under 13:</b> no account. Children can still join Escapaid activities with a parent or guardian under that adult's booking.</li>
-<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Their birthday shows on the Escapaid calendar with first name, last initial and photo only, unless turned off. They can't be followed and can't send or receive birthday wishes. Activities still need a signed guardian consent form.</li>
+<li><b>13 to 17:</b> an account with a parent or guardian's consent. The profile is private, posts never appear in the public feed, map pins are always private and trading is off. Their birthday shows on the Escapaid calendar with first name, last initial and photo only, unless turned off. They can't be followed, their moments aren't shown to anyone, and they can't send or receive birthday wishes or high fives. Activities still need a signed guardian consent form.</li>
 <li><b>18 and over:</b> full account.</li><li>Date of birth is asked once at sign-up and used to apply these rules and to show your birthday on the calendar. Your birth year and age are never shown, and you can turn the birthday off.</li></ul>`;
   const rules = `
 <h2>Community rules</h2>

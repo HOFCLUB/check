@@ -2992,9 +2992,9 @@ function tourSteps() {
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
     { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and the map of every trail.' },
     { v: 'cal', t: 'Calendar', d: 'Every hike and event. Tap one for the details, or book your place.' },
-    { v: 'social', t: 'Socials', d: 'The community chat, our pages, and the leaderboard.' },
+    { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
-    { v: 'me', t: 'Me', d: 'Your Pass for check-in, your wallet, bookings, notifications and profile.' }];
+    { v: 'me', t: 'Me', d: 'Your Pass for check-in, Activity (who followed or high-fived you), your wallet, bookings and profile.' }];
   if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Check-in, the Registry, events, News for the update strip, and the team.' : 'Check people in at events and see the team forms.' });
   s.push({ v: 'me', t: 'Need this again?', d: 'Open Me, then App guide, whenever you want this tour. News and deadlines show in the strip at the top.' });
   return s;
