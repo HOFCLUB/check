@@ -329,7 +329,7 @@ function renderPass(uniq) {
   $('v-pass').innerHTML = `
   ${unopened ? `<div class="panel row sp"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
   <div class="panel"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
-    <p class="hint">Reach 30 different Wild Cards to complete Season 1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
+    <p class="hint">Reach 30 different Wild Cards to complete Season&nbsp;1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
   <div class="panel"><div class="row sp"><h3>Trail Card</h3><span class="muted" style="font-size:14px">${stamps.length} / 6</span></div><p class="hint" style="margin:0 0 14px">A stamp for every Born to Roam hike, scanned on the day. Tap the card to flip it.</p><div id="tcBox">${TrailCard.html(profile.display_name, stamps, fresh, finaleAnim)}</div></div>`;
   TrailCard.mount($('tcBox'));
   if (fresh || finaleAnim) setTimeout(() => { const c = document.querySelector('.tc'); if (c) c.classList.add('flipped'); }, 700);
@@ -338,7 +338,9 @@ function renderPass(uniq) {
 
 function renderRoamHd(uniq) {
   $('roamHd').innerHTML = installBanner() + `<div class="roamhd"><div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
-    <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>`;
+    <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>
+    <button class="me-lb bk-cta" id="roamBook"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><b>Book a hike</b><em><span class="nb">Pick a hike, see your price,</span> <span class="nb">pay and you're in</span></em></span><i>›</i></button>`;
+  $('roamBook').onclick = () => openBooking();
 }
 /* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
 const INT_CAT = { 'Hikes': ['hike'], 'Runs & 5Ks': ['run'], 'Swimming': ['swim'], 'Beach days': ['swim'], 'Cycling': ['ride'], 'Fitness classes': ['fitness', 'wellness'], 'Sports & games': ['sport'], 'Exploring T&T': ['hike', 'other'] };
@@ -411,8 +413,8 @@ function renderCal(animate) {
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch }) + (ctl.tips ? '<button class="cal-sug cal-sugb" id="calSend">Running an event, or saw a flyer? <b>Send it in, it\'s free</b></button><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '') + `<button class="me-lb bk-cta" id="calBook" style="margin-top:14px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><small>Born to Roam</small><b>Book a hike</b><em>Pick a hike, see your price, pay and you're in</em></span><i>›</i></button><p class="hint" style="text-align:center">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
-  wireWeekend(box); $('calBook').onclick = () => openBooking(); if ($('calSend')) { $('calSend').onclick = () => sendIn(); if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch }) + (ctl.tips ? '<button class="cal-sug cal-sugb" id="calSend"><span>Running an event, or saw a flyer? <b>Send it in, it\'s free</b></span></button><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
+  wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(); if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   const yr = box.querySelector('.cal-yr'), yc = yr.querySelector('[aria-current]'); if (yc) yr.scrollLeft = yc.offsetLeft - yr.offsetLeft - (yr.clientWidth - yc.offsetWidth) / 2;
   yr.querySelectorAll('[data-ym]').forEach(b => b.onclick = () => { calFl = 'all'; calY = +b.dataset.ym.slice(0, 4); calM = +b.dataset.ym.slice(5) - 1; renderCal(true); });
@@ -828,8 +830,9 @@ async function openBooking(preEvent) {
     const isClosed = closed(e), isBooked = booked.has(e.id), isFull = full(e), wait = isFull && e.waitlist !== false;
     let n = 1;
     const head = `<section class="bk-sec"><h3><span>${n++}</span>Your event</h3>
-      <div class="bk-evs">${all.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''} ${closed(x) ? 'shut' : ''}"><small class="bk-k">${KINDS[x.kind] || 'Event'}</small><b>${esc(evTitle(x))}</b><small>${day(x.date)} · ${esc(x.starts || 'Time TBA')}</small>${booked.has(x.id) ? '<em>Booked</em>' : closed(x) ? '<em class="cl">Closed</em>' : full(x) ? `<em class="cl">${x.waitlist !== false ? 'Waitlist' : 'Full'}</em>` : `<em>${x.paid === false ? 'Free' : money(member ? (x.price_member ?? x.price_public) : x.price_public)}</em>`}${left(x) !== null && !closed(x) && !full(x) && left(x) <= 10 ? `<small class="bk-left">${left(x)} place${left(x) === 1 ? '' : 's'} left</small>` : ''}</button>`).join('')}</div>
-      ${e.place || e.info ? `<p class="hint">${e.place ? '<b>' + esc(e.place) + '.</b> ' : ''}${esc(e.info || '')}</p>` : ''}`;
+      <div class="bk-evs">${all.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''} ${closed(x) ? 'shut' : ''}"><small class="bk-k">${KINDS[x.kind] || 'Event'}</small><b>${esc(evTitle(x))}</b><small>${day(x.date)}</small><small>${esc(x.starts || 'Time TBA')}</small>${booked.has(x.id) ? '<em>Booked</em>' : closed(x) ? '<em class="cl">Closed</em>' : full(x) ? `<em class="cl">${x.waitlist !== false ? 'Waitlist' : 'Full'}</em>` : `<em>${x.paid === false ? 'Free' : money(member ? (x.price_member ?? x.price_public) : x.price_public)}</em>`}${left(x) !== null && !closed(x) && !full(x) && left(x) <= 10 ? `<small class="bk-left">${left(x)} place${left(x) === 1 ? '' : 's'} left</small>` : ''}</button>`).join('')}</div>
+      ${e.place || e.info ? `<p class="hint">${e.place ? '<b>' + esc(e.place) + '.</b> ' : ''}${esc(e.info || '')}</p>` : ''}
+      <p class="hint">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
     if (isClosed || isBooked) {
       el.innerHTML = head + `<div class="bk-closed"><b>${isBooked ? 'You\'re booked on this one' : 'Bookings for ' + esc(evTitle(e)) + ' have closed'}</b><p>${isBooked ? 'See it in Me → My bookings.' : esc(e.closed_note || 'Thanks for the interest. Keep an eye on the Calendar and the community chat: the next one is never far away.')}</p>${isBooked ? '<button class="btn" id="bkMine">My bookings</button>' : `<a class="btn" href="${LINKS.wa}" target="_blank" rel="noopener">Community chat</a>`}</div></section>`;
       el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; draw(); });

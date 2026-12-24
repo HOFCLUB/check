@@ -13,7 +13,7 @@ const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ?
 /* What isn't announced shows as TBA everywhere. The database keeps it blank, so nothing has to be cleaned up when the real detail comes out, and TBA times go last in the day. */
 const known = v => { const s = String(v || '').trim(); return /^(tb[acd]|unknown|unsure|n\/?a|none|not (yet )?(sure|known|announced|confirmed)( yet)?|to be (announced|confirmed)|[?.\s-]*)$/i.test(s) ? '' : s; };
 const time = i => known(i.starts) || 'Time TBA', spot = i => known(i.place) ? place(i) : known(i.area) ? i.area + ', place TBA' : 'Place TBA';
-const line = i => !known(i.starts) && !known(i.place) && !known(i.area) ? 'Time and place TBA' : time(i) + ' · ' + spot(i);
+const line = i => !known(i.starts) && !known(i.place) && !known(i.area) ? 'Time and place TBA' : time(i) + '\u00a0· ' + spot(i);
 const free = i => /\bfree\b/i.test(i.price || '');
 /* items: { k:'esc'|'out', id, title, date, end, starts, place, area, cat, price, by, link, off, checked } */
 function split(items, today, r) { const [a, b] = r || range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
