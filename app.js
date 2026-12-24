@@ -1058,6 +1058,7 @@ function handleGo(q) {
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
   else if (go === 'routine' && isStaff) { setView('staff'); setTimeout(openRoutine, 80); }
   else if (go === 'bookings') openMyBookings();
+  else if (go === 'activity') { setView('me'); loadSocial().then(() => window.EscSocial && EscSocial.open()); }
   else if (go === 'book') openBooking(p.get('ev') || undefined);
   else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') { setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go); if (['packs', 'cards', 'roam'].includes(go) && liveAt && Date.now() - liveAt > 15000) refresh().then(() => { liveAt = Date.now(); return loadRewards(); }, () => {}); }
   else if (go === 'wallet') openWallet();
@@ -1680,10 +1681,10 @@ async function openProfile(handle, onChange) {
       ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="${soUrl(soHandle(p.instagram, 'ig'), 'ig')}" target="_blank" rel="noopener">Instagram · @${esc(p.instagram)}</a>` : ''}${p.tiktok ? `<a class="btn sm" href="${soUrl(soHandle(p.tiktok, 'tt'), 'tt')}" target="_blank" rel="noopener">TikTok · @${esc(p.tiktok)}</a>` : ''}</div>` : ''}
       ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
       ${p.me ? unlockTrack(p.hikes || 0) : ''}
-      <div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
+      <div id="rpLately"></div><div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
     <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p>${p.me ? '' : '<button class="link rp-more" id="rpMore">Report or block</button>'}</div>`;
-    const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
+    if (window.EscSocial && p.following && !p.me) EscSocial.lately(o.querySelector('#rpLately'), p.handle); const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
       const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) Object.assign(p, r2.data); draw(); onChange && onChange(); }));
@@ -1729,7 +1730,7 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
   const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined), fl = await sb.rpc('my_flags').then(r => r.data || undefined, () => undefined);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}) }); btn.disabled = false; toast('Your data file is ready'); }
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}) }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1878,6 +1879,7 @@ function renderSocial() {
   $('v-social').innerHTML = `
   <section id="socAd" class="ad6"></section>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
+  <div data-sxbar></div><div id="crewLately"></div>
   <section class="crew" id="crew"></section>
   <p class="soc-phil"><span>Recreation, fitness and exploring. <b>The Escapaid way of life.</b></span></p>
   <h3 class="soc-h">Find us out there</h3>
@@ -1886,7 +1888,7 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
-  $('socLb').onclick = openEscBoard; renderCrew(); playSocAd();
+  $('socLb').onclick = openEscBoard; renderCrew(); if (window.EscSocial) { EscSocial.draws(); EscSocial.feed($('crewLately')); } playSocAd();
 }
 const ICO_FIVE = '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>';
 function playSocAd() {
@@ -1903,6 +1905,19 @@ async function loadRewards() {
     await EscRewards.load(); } catch (e) { return; }
   drawRewards(); if (!tourDue() && !giftDue()) celebrateBadges();   // the gift comes first, then the location cards
 }
+/* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
+const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
+  const { data: f } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', id).maybeSingle(); if (f && f.accepted === false) { toast('Request sent'); return 'requested'; } return 'following'; };
+async function loadSocial() {
+  if (ctl.activity !== 'on' || !user || !profile) return;
+  try { if (!window.EscSocial) { await loadLib('social.js?v=1', () => window.EscSocial);
+      EscSocial.init({ sb, esc, okImg, openFull, toast, friendly, wait: escLoad, uid: () => user.id, today: ttToday, shift: (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return isoD(x); }, blocked: id => blockedIds.has(id), badge: k => (BADGES[k] || { name: 'new' }).name, wish: k => WISHES[k] || '',
+        dot: on => attnSet('social', on), follow: reqFollow, profile: openProfile, album: () => setView('album'), day: (d, id) => openOn(d, id), crew: () => { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }, 250); }, bdays: crewToday }); }
+    await EscSocial.load(); if ($('crewLately')) EscSocial.feed($('crewLately')); } catch (e) {}
+}
+/* today's birthdays in your Crew, with the wish button */
+async function crewToday(el) { if (!el || !bdayOK()) return; const { data, error } = await sb.rpc('crew_birthdays'); if (error || !el.isConnected) return; const rows = (data || []).filter(x => x.days === 0).map(x => ({ ...x, bday: ttToday(), following: true })); if (!rows.length) return;
+  const draw = () => { el.innerHTML = `<h3>${rows.length > 1 ? 'Birthdays' : 'Birthday'} today</h3><ul class="bd-day">${rows.map(bdRow).join('')}</ul>`; wireBdRows(el, rows, () => { $('sheet').hidden = true; draw(); }); }; draw(); }
 function rewardNews(n = 0) { if (!window.EscRewards || !('proofs' in ctl)) return; if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])') || !$('packov').hidden) return n < 20 && setTimeout(() => rewardNews(n + 1), 4000); EscRewards.news(); }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = escLoad('Loading the Wild Cards'); return; }
@@ -2027,7 +2042,7 @@ function meGo(k, noHist) {
 }
 addEventListener('popstate', () => { if (meSub) meGo('', true); });
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); renderPushPanel($('mePush')); attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); renderPushPanel($('mePush')); if (window.EscSocial) { EscSocial.draws(); if (EscSocial.on()) EscSocial.prefs($('meSoc')); } attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -2054,6 +2069,7 @@ function renderMe() {
   <div class="me-hub" ${meSub ? 'hidden' : ''}>
   <div class="passcard me-pass"><div class="mp-l">${avatarHTML()}<div><div class="pname">${esc(profile.display_name)}</div><div class="phandle">@${esc(profile.handle)}</div><button class="mp-vp" id="meViewP">View my profile <i aria-hidden="true">›</i></button></div></div>
     <button class="mp-qr" id="mePassQr" aria-label="Show my Pass QR code">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<small>Tap to enlarge</small></button></div>
+  <div data-sxbar></div>
   ${installed() ? '' : installBanner()}
   <div id="meSetup"></div>
   <div class="me-qk">
@@ -2071,7 +2087,7 @@ function renderMe() {
   </ul>
   <h3 class="me-gh">Settings</h3>
   <ul class="me-menu">
-    ${row('data-pg="notif"', 'bell', 'Notifications', 'Bookings, packs, reminders and wishes')}
+    ${row('data-pg="notif"', 'bell', 'Notifications', 'Bookings, packs, followers and wishes')}
     ${row('data-pg="look"', 'look', 'Appearance', `${thName} · your profile look`)}
     ${row('data-pg="account"', 'acct', 'Account', 'Email, password, blocked list, delete')}
   </ul>
@@ -2105,7 +2121,7 @@ function renderMe() {
     <button class="btn go" id="meSave">Save profile</button></div>`)}
   ${pg('bday', 'Birthday tile', '<div class="panel" id="meBday"></div>')}
   ${pg('badges', 'Badges', '<div class="panel me-badges" id="meBadges"></div>')}
-  ${pg('notif', 'Notifications', '<div id="mePush"></div>')}
+  ${pg('notif', 'Notifications', '<div id="mePush"></div><div id="meSoc"></div>')}
   ${pg('look', 'Appearance', `<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button data-th="${t}" aria-pressed="${th === t}">${{ system: 'Device setting', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div></div><div class="panel me-look" id="meLook"></div>`)}
   ${pg('account', 'Account', `<div class="panel"><h3>Account</h3>
     <dl class="kv"><dt>Email</dt><dd>${esc(user.email || '')}</dd><dt>Date of birth</dt><dd>${profile.dob ? new Date(profile.dob + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</dd></dl>
@@ -2806,7 +2822,7 @@ async function boot() {
   offline(false); const p = profile; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   const ob = needsOB(p); if (ob) openOB(true);
   if (!fast) { show('s-main'); renderAll(); setView(view); } else if (r.changed) calmRender(); const gq = goParam(); ls.set('go_after', null); if (needsOB(p)) goLater = gq; else handleGo(gq);
-  liveAt = Date.now(); loadAnn(); setTimeout(() => takePicks().catch(() => {}), 1500); checkBookingDots(); checkStaffDots(); loadRoutine(); loadBadges().then(loadRewards, loadRewards);
+  liveAt = Date.now(); loadAnn(); setTimeout(() => takePicks().catch(() => {}), 1500); checkBookingDots(); checkStaffDots(); loadRoutine(); loadBadges().then(loadRewards, loadRewards); loadSocial();
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
   const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
@@ -2837,7 +2853,7 @@ const dataSig = () => JSON.stringify([mine, packs.map(p => [p.id, p.opened_at]),
 async function softRefresh() {
   if (!(user && profile) || $('s-main').hidden || !$('packov').hidden || document.querySelector('.full, .sheet:not([hidden])')) return;
   if (Date.now() - lastSoft < 60000) return; lastSoft = Date.now();
-  const before = dataSig(); try { await loadMine(); } catch (e) { return; } liveAt = Date.now(); if (dataSig() !== before) { saveSnap(); renderAll(); } loadRewards(); loadRoutine();
+  const before = dataSig(); try { await loadMine(); } catch (e) { return; } liveAt = Date.now(); if (dataSig() !== before) { saveSnap(); renderAll(); } loadRewards(); loadRoutine(); if (window.EscSocial) EscSocial.count(); else loadSocial();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 45000) softRefresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
@@ -2882,6 +2898,7 @@ const ATTN = {
   hof: { tab: 'hof' },                                   // a HOF team step is waiting on them
   staff: { tab: 'staff', el: '#stDot_todo' },        // Registry has things to check
   routine: { tab: 'staff' },                          // a routine task of theirs is due today or missed
+  social: { tab: 'me' },                              // somebody followed, high-fived or wished them (Activity)
   setup: { tab: 'me', el: '#meSetupCard', cls: 'has-dot' } // profile setup not finished (snoozed with Later)
 };
 const attn = {};
