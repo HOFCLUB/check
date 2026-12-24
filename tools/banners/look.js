@@ -1,0 +1,2 @@
+// quick look while painting:  node look.js "<js returning a canvas>" out.png
+(async () => { const { chromium } = require('playwright'); const b = await chromium.launch(); const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + __dirname + '/try.html'); const d = await p.evaluate(s => { const c = (0, eval)('(' + s + ')')(); return (c.canvas || c).toDataURL('image/png'); }, process.argv[2]); require('fs').writeFileSync(process.argv[3], Buffer.from(d.split(',')[1], 'base64')); await b.close(); })();

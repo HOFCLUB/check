@@ -1235,9 +1235,9 @@ h1,h2,h3,.cal-note,.dc-note,.dc-more,.dc-fine,.hof-fit{text-wrap:balance}
 .soc-phil span{display:block;white-space:nowrap;font-size:min(15px,3.35cqi)} /* always one line: sized to the width it has, never clipped */
 /* Event day card: scene band on top, clean body below */
 .dc-card.dc-ev{padding:0;align-items:stretch;text-align:left}
-.dc-band{position:relative;height:168px;flex:none;overflow:hidden}
+.dc-band{position:relative;height:186px;flex:none;overflow:hidden}
 .dc-band .dc-top{position:relative;z-index:1;padding:16px 18px}
-.dc-wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:30px;fill:#1b2003;z-index:1}
+.dc-band::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:25%;background:linear-gradient(180deg,#1b200300,#1b200366 45%,#1b2003);z-index:1}
 .dc-body{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;padding:4px 20px 20px}
 .dc-kick{font:600 12px Osw,Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#FF9900}
 .dc-title{margin:6px 0 0;font:400 40px/.98 Anton,Impact,sans-serif;text-transform:uppercase;color:#F4FFAE;text-wrap:balance}
@@ -1292,7 +1292,7 @@ h1,h2,h3,.cal-note,.dc-note,.dc-more,.dc-fine,.hof-fit{text-wrap:balance}
 @keyframes scbird{to{transform:translate(-40px,6px)}}
 .dc-band .dc-chip{background:#262C02;color:#F4FFAE}.dc-band .dc-chip.esc{background:#FF9900;color:#262C02}
 .dc-band .dc-chip{white-space:nowrap}.dc-rows span,.dc-place{text-wrap:balance}@media(max-width:349px){.dc-band .dc-chip{font-size:10.5px;letter-spacing:.05em;padding-left:9px;padding-right:9px}}
-.dc-band .dc-date{color:#262C02;font-weight:700}.dc-band:has(.t-night) .dc-date{color:#F4FFAE}
+
 
 /* Followers / Following: tappable counts and the list screen */
 .rp-cn{background:none;border:0;padding:4px 0;margin:-4px 0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1332,7 +1332,7 @@ h1,h2,h3,.cal-note,.dc-note,.dc-more,.dc-fine,.hof-fit{text-wrap:balance}
 /* the outside-event card in the day view */
 .dc-card.dc-ox{padding:0;align-items:stretch;text-align:left}
 .dc-ox .dc-body{padding-top:6px}
-.dc-ox.cx .dc-band::after{content:"";position:absolute;inset:0;background:#1b2003b8}.dc-ox.cx .dc-date{color:#F4FFAE}
+.dc-ox.cx .dc-band::after{content:"";position:absolute;inset:0;background:#1b2003b8}
 .dc-act .dc-int[aria-pressed="true"]{background:#F4FFAE1f;border-color:#F4FFAE;color:#F4FFAE}
 .dc-fine{margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}
 
@@ -1466,38 +1466,40 @@ a.btn{text-decoration:none}a.btn.wide{display:flex;align-items:center;justify-co
 .si-seg{display:flex;gap:8px;margin-bottom:14px}.si-seg button{flex:1;min-height:50px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;font:700 15px Inter;cursor:pointer;padding:6px}.si-seg button[aria-pressed=true]{background:var(--mango);border-color:var(--mango);color:#262C02}.si-fl{display:grid;place-items:center;text-align:center;min-height:120px;border:2px dashed var(--line);border-radius:18px;padding:16px;background:var(--surf)}.si-fl p{margin:0;color:var(--mute)}.si-fl p b{color:var(--ink)}.si-fl img{max-width:100%;max-height:44vh;border-radius:12px}.si-up{position:relative;display:grid;place-items:center;margin:10px 0 4px;cursor:pointer}.si-up input{position:absolute;opacity:0;width:1px;height:1px}.si-up:focus-within{outline:3px solid var(--mango);outline-offset:2px}.si-more{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:0 14px}.si-more summary{min-height:48px;display:flex;align-items:center;font:700 15px Inter;cursor:pointer}.si-more[open]{padding-bottom:14px}
 .si-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.si-r b{font-weight:700}.si-r small{display:block;color:var(--mute);font-size:14px;margin-top:2px}.cal-sugb{width:100%;border:0;background:none;font:inherit;cursor:pointer;container-type:inline-size;padding:6px 0}.cal-sugb span{display:block;white-space:nowrap;font-size:min(15px,4.05cqi)}.st-ba{display:flex;align-items:flex-end;gap:8px;height:104px;margin:14px 0 4px}.st-ba span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:600 12px Inter;color:var(--mute);height:100%}.st-ba i{width:100%;border-radius:6px 6px 0 0;background:var(--mango);min-height:3px}.st-ba b{color:var(--ink);font-size:14px;margin-bottom:3px}.st-fl{border-radius:14px;overflow:hidden;background:#0003;margin:10px 0;min-height:120px;display:grid;place-items:center}.st-fl img{width:100%;max-height:62vh;object-fit:contain;display:block}
 .full input[type=url],.full input[type=search],.panel input[type=url]{width:100%;box-sizing:border-box;min-height:50px;padding:0 15px;border:1.5px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);font:500 16px Inter}.full input[type=url]:focus{outline:3px solid var(--mango);outline-offset:1px}.st-l{list-style:none;margin:8px 0 0;padding:0}.st-l li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15.5px}.st-l li b{flex:none}.panel p a[target=_blank]{color:inherit;text-underline-offset:3px}
-/* ---------- Banner scenes (scenes.js): one for each kind of activity. The sky follows the start time ---------- */
-.ds{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ds svg{width:100%;height:100%;display:block}
-.ds *{transform-box:view-box}.ds.fl svg{transform:scaleX(-1)}
-.t-dawn svg>rect:nth-of-type(1){fill:#FFDDB8}.t-dawn svg>rect:nth-of-type(2){fill:#F9B98C}.t-dawn.ds-run svg>rect:nth-of-type(3){fill:#FCCBA2}
-.t-dusk svg>rect:nth-of-type(1){fill:#FFAA55}.t-dusk svg>rect:nth-of-type(2){fill:#EB7A3C}.t-dusk.ds-run svg>rect:nth-of-type(3){fill:#F59248}
-.t-night svg>rect:nth-of-type(1){fill:#5f8a86}.t-night svg>rect:nth-of-type(2){fill:#3b6a68}.t-night.ds-run svg>rect:nth-of-type(3){fill:#4d7a77}.t-night .d-sun circle{fill:#F4FFAE}
-.d-star{animation:dglint 2.2s ease-in-out infinite alternate}
-.d-sun{animation:dsun 7s ease-in-out infinite alternate}.d-bird{animation:dbird 16s linear infinite alternate}.d-sway{animation:dsway 4.6s ease-in-out infinite alternate}
-.d-pan{animation:dpan 9s linear infinite}.d-pan.fast{animation-duration:5s}.d-road{animation:droad .55s linear infinite}.d-road.fast{animation-duration:.4s}
-.d-w1{animation:dwave 5.4s linear infinite}.d-w2{animation:dwave 4.2s linear infinite reverse}.d-w3{animation:dwave 3.4s linear infinite}
-.d-hop{animation:dhop .3s ease-in-out infinite alternate}.d-hop.soft{animation:dhop2 .5s ease-in-out infinite alternate}.d-hop.h2{animation-delay:-.11s}.d-hop.h3{animation-delay:-.2s}
-.d-lA,.d-aB{animation:dlegA .6s ease-in-out infinite alternate}.d-lB,.d-aA{animation:dlegB .6s ease-in-out infinite alternate}.s2{animation-delay:-.22s!important}.s3{animation-delay:-.4s!important}
-.d-step{animation:dhop2 .8s ease-in-out infinite alternate}.d-step.h2{animation-delay:-.3s}.d-step.h3{animation-delay:-.55s}
-.d-wA{animation:dwalkA .8s ease-in-out infinite alternate}.d-wB{animation:dwalkB .8s ease-in-out infinite alternate}.d-pole{animation:dpole .8s ease-in-out infinite alternate}
-.d-fall path{animation:dfall .8s linear infinite}.d-ring{transform-box:fill-box;transform-origin:center;animation:dring 2.2s ease-out infinite}
-.d-trail{animation:dtrail 1.4s linear infinite}.d-spin{animation:dspin .9s linear infinite}.d-spin.slow{animation-duration:2.2s}
-.d-pedA{animation:dpedA .45s ease-in-out infinite alternate}.d-pedB{animation:dpedB .45s ease-in-out infinite alternate}
-.d-arm{animation:dspin 1.7s linear infinite}.d-arm.s2{animation-delay:-.8s!important}.d-bob{animation:dbob 2.4s ease-in-out infinite alternate}.d-bob.b2{animation-delay:-.9s}.d-bob.b3{animation-delay:-1.6s}
-.d-glint{animation:dglint 2.6s ease-in-out infinite alternate}.d-lap{animation:dlap 3.8s ease-in-out infinite alternate}.d-rays{animation:dspin 60s linear infinite}
-.d-jump{animation:djump .55s ease-in-out infinite alternate}.d-ul{animation:dul .55s ease-in-out infinite alternate}.d-ur{animation:dur .55s ease-in-out infinite alternate}.d-jl{animation:djl .55s ease-in-out infinite alternate}.d-jr{animation:djr .55s ease-in-out infinite alternate}
-.d-bx{animation:dbx 1.5s linear infinite alternate}.d-by{animation:dby .75s cubic-bezier(.2,.6,.4,1) infinite alternate}.d-spk{animation:dspk 3s ease-in-out infinite}.d-spk.h2{animation-delay:-1.5s}.d-hit{animation:dhit 3s ease-in-out infinite}.d-hit.h2{animation-delay:-1.5s}
-.d-breath{transform:scale(1);animation:dbreath 6s ease-out infinite}.d-breath.r1{animation-delay:-2s}.d-breath.r2{animation-delay:-4s}.d-calm{animation:dcalm 3s ease-in-out infinite alternate}
-.d-pin{animation:dpin 1.3s ease-in-out infinite alternate}.d-sail{animation:dsail 11s ease-in-out infinite alternate}.d-fly{animation:dfly 9s ease-in-out infinite alternate}.d-fly.f2{animation-delay:-2.4s}.d-fly.f3{animation-delay:-5s}.d-flap{animation:dflap .5s ease-in-out infinite alternate}.f2 .d-flap{animation-delay:-.2s}.f3 .d-flap{animation-delay:-.35s}
-@keyframes dsun{to{transform:translateY(-5px)}}@keyframes dbird{to{transform:translate(70px,-8px)}}@keyframes dsway{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}@keyframes dpan{to{transform:translateX(-400px)}}@keyframes droad{to{transform:translateX(-50px)}}@keyframes dwave{to{transform:translateX(80px)}}
-@keyframes dhop{to{transform:translateY(-3.4px)}}@keyframes dhop2{to{transform:translateY(-1.6px)}}@keyframes dlegA{from{transform:rotate(-46deg)}to{transform:rotate(34deg)}}@keyframes dlegB{from{transform:rotate(34deg)}to{transform:rotate(-46deg)}}
-@keyframes dwalkA{from{transform:rotate(-24deg)}to{transform:rotate(20deg)}}@keyframes dwalkB{from{transform:rotate(20deg)}to{transform:rotate(-24deg)}}@keyframes dpole{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@keyframes dfall{to{stroke-dashoffset:-19}}@keyframes dring{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}@keyframes dtrail{to{stroke-dashoffset:-10}}
-@keyframes dspin{to{transform:rotate(360deg)}}@keyframes dpedA{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}@keyframes dpedB{from{transform:rotate(16deg)}to{transform:rotate(-14deg)}}@keyframes dbob{from{transform:translateY(2px) rotate(-1.4deg)}to{transform:translateY(-3px) rotate(1.4deg)}}@keyframes dglint{from{opacity:.35;transform:translateX(-4px)}to{opacity:.95;transform:translateX(4px)}}@keyframes dlap{from{transform:translateY(8px)}to{transform:translateY(-2px)}}
-@keyframes djump{to{transform:translateY(-7px)}}@keyframes dul{to{transform:rotate(118deg)}}@keyframes dur{to{transform:rotate(-118deg)}}@keyframes djl{from{transform:rotate(-14deg)}to{transform:rotate(12deg)}}@keyframes djr{from{transform:rotate(14deg)}to{transform:rotate(-12deg)}}
-@keyframes dbx{to{transform:translateX(124px)}}@keyframes dby{from{transform:translateY(6px)}to{transform:translateY(-44px)}}@keyframes dspk{0%,12%,88%,100%{transform:translateY(-9px)}25%,75%{transform:none}}@keyframes dhit{0%,100%{transform:rotate(14deg)}12%,85%{transform:rotate(-18deg)}50%{transform:rotate(60deg)}}
-@keyframes dbreath{0%{transform:scale(.85);opacity:0}25%{opacity:.8}100%{transform:scale(2.3);opacity:0}}@keyframes dcalm{to{transform:translateY(-2px) scale(1.025)}}@keyframes dpin{to{transform:translateY(-6px)}}@keyframes dsail{to{transform:translateX(54px)}}@keyframes dfly{to{transform:translate(96px,-16px)}}@keyframes dflap{from{transform:rotate(-8deg) scaleY(1)}to{transform:rotate(18deg) scaleY(-.55)}}
-@media (prefers-reduced-motion:reduce){.ds *{animation:none!important}}
-.ds-off .ds *{animation-play-state:paused!important}
+/* ---------- Event banners (scenes.js, painted by tools/banners). Movement is transform and opacity only ---------- */
+.ds{position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:size}.ds.fl .ds-s{transform:translate(calc(var(--fx)*-1),-62%) scaleX(-1)}
+.ds-s{position:absolute;left:var(--fx,50%);top:62%;width:max(100cqw,260cqh);aspect-ratio:600/232;transform:translate(calc(var(--fx,50%)*-1),-62%);opacity:0;transition:opacity .45s}.ds.on .ds-s{opacity:1}
+.ds i,.ds b{display:block;position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+.d-l{left:0;top:0;width:200%;height:100%}.ds .d-l{background-size:50% 100%;background-repeat:repeat-x;animation:d-l var(--d) linear infinite}
+.d-s{overflow:hidden}.d-s b{left:0;top:0;height:100%;animation:d-s 1s steps(var(--n)) infinite}.d-w .d-s{inset:0}
+.d-f{overflow:hidden}.d-f i{left:0;top:-100%;width:100%;height:200%;background-size:100% 25%!important;background-repeat:repeat-y!important;animation:d-f 2.6s linear infinite}
+.d-in{inset:0}
+@keyframes d-l{to{transform:translateX(-50%)}}@keyframes d-s{to{transform:translateX(-100%)}}@keyframes d-f{to{transform:translateY(50%)}}
+.d-glint{animation:d-glint 2.3s ease-in-out infinite alternate}@keyframes d-glint{from{opacity:.42;transform:translateX(-.7%)}to{opacity:1;transform:translateX(.7%)}}
+.d-shafts{animation:d-shafts 6s ease-in-out infinite alternate}@keyframes d-shafts{from{opacity:.4;transform:translateX(-1.6%)}to{opacity:1;transform:translateX(1.6%)}}
+.d-school{animation:d-school 24s linear infinite}@keyframes d-school{from{transform:translate(230%,20%)}to{transform:translate(-440%,-30%)}}
+.d-bub{animation:d-bub 2.4s linear infinite}@keyframes d-bub{0%{transform:translate(0,55%) scale(.7);opacity:0}30%{opacity:.9}100%{transform:translate(-50%,-35%) scale(1.1);opacity:0}}
+.d-lap{animation:d-lap 4.2s ease-in-out infinite alternate}.d-lap2{animation:d-lap 3.3s ease-in-out -1.4s infinite alternate-reverse}@keyframes d-lap{from{transform:translate(-1.2%,1.6%)}to{transform:translate(1.2%,-1.4%)}}
+.d-bob{animation:d-bob 3.4s ease-in-out infinite alternate}@keyframes d-bob{from{transform:translateY(3%) rotate(-2deg)}to{transform:translateY(-4%) rotate(2deg)}}
+.d-kite{transform-origin:6% 95%;animation:d-kite 4s ease-in-out infinite alternate}@keyframes d-kite{0%{transform:rotate(5deg)}45%{transform:rotate(-1deg) scale(1.03)}100%{transform:rotate(-7deg)}}
+.d-tail{transform-origin:88% 6%;animation:d-tail 4s ease-in-out infinite alternate}@keyframes d-tail{0%{transform:translate(8%,17%) rotate(14deg)}25%{transform:translate(4%,8%) rotate(-8deg)}50%{transform:translate(0,-3%) rotate(12deg)}75%{transform:translate(-5%,-13%) rotate(-10deg)}100%{transform:translate(-12%,-24%) rotate(8deg)}}
+.d-swayL{transform-origin:12% 100%;animation:d-sway 5.2s ease-in-out infinite alternate}.d-swayR{transform-origin:100% 0;animation:d-sway 4.4s ease-in-out -2s infinite alternate}.d-sway,.d-sway2{transform-origin:50% 0;animation:d-sway4 3.4s ease-in-out infinite alternate}.d-sway2{animation-delay:-1.7s}@keyframes d-sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.8deg)}}@keyframes d-sway4{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.d-rays{animation:d-rays 90s linear infinite}@keyframes d-rays{to{transform:rotate(360deg)}}
+.d-rise{animation:d-rise 9s ease-in-out infinite alternate}.d-rise2{animation:d-rise 2.8s ease-in-out infinite alternate}@keyframes d-rise{0%{transform:translate(-1%,4%);opacity:.35}50%{opacity:1}100%{transform:translate(1.4%,-6%);opacity:.55}}
+.d-flood{animation:d-flood 4s ease-in-out infinite alternate}@keyframes d-flood{from{opacity:.72}to{opacity:1}}
+.d-ball{animation:dball 2.6s linear infinite}
+.d-cheer{animation:d-cheer .62s ease-in-out infinite alternate}.d-cheer2{animation:d-cheer .74s ease-in-out -.3s infinite alternate}@keyframes d-cheer{from{transform:translateY(2.2%)}to{transform:translateY(-2.4%)}}
+.d-halo{animation:d-halo 9s ease-out infinite}@keyframes d-halo{0%{transform:scale(.2);opacity:0}22%{opacity:.85}100%{transform:scale(1.15);opacity:0}}
+.d-float{animation:d-float 6s ease-in-out infinite alternate}@keyframes d-float{from{transform:translate(-.6%,.8%)}to{transform:translate(.6%,-.6%)}}
+.d-breathe{transform-origin:50% 96%;animation:d-breathe 3.8s ease-in-out infinite alternate}.d-breathe2{transform-origin:50% 96%;animation:d-breathe 3.2s ease-in-out -1.2s infinite alternate}@keyframes d-breathe{from{transform:scale(1,.99)}to{transform:scale(1.012,1.022)}}
+.d-near1,.d-near2,.d-near3,.d-near4{animation:d-near 13s ease-in-out infinite alternate;--z:1.02}.d-near2{--z:1.075}.d-near3{--z:1.13}.d-near4{--z:1.24}@keyframes d-near{to{transform:scale(var(--z))}}
+.d-turn{animation:d-turn 7s linear infinite}@keyframes d-turn{0%{transform:scaleX(1);opacity:.9}20%{transform:scaleX(.1);opacity:.5}25%{transform:scaleX(-.1);opacity:.5}45%{transform:scaleX(-1);opacity:.9}70%{transform:scaleX(-.1);opacity:0}75%{transform:scaleX(.1);opacity:0}100%{transform:scaleX(1);opacity:.9}}
+.t-day .d-turn{visibility:hidden}
+.d-cross{animation:d-cross 46s linear -14s infinite}@keyframes d-cross{from{transform:translateX(40%)}to{transform:translateX(640%)}}
+.d-w.flock{animation:d-flock 26s linear -8s infinite}@keyframes d-flock{from{transform:translate(0,30%)}to{transform:translate(1500%,-60%)}}
+@media (prefers-reduced-motion:reduce){.ds *{animation:none!important}.d-halo,.d-bub{opacity:0}}
+.ds-off .ds *{animation-play-state:paused!important}.ds-no .ds-s{display:none}   
+@keyframes dball{0%{transform:translate(25%,155%) rotate(0deg)}4%{transform:translate(27%,165%) rotate(28deg)}8%{transform:translate(30%,175%) rotate(56deg)}12%{transform:translate(30%,175%) rotate(84deg)}16%{transform:translate(23%,137%) rotate(112deg)}20%{transform:translate(-6%,50%) rotate(140deg)}24%{transform:translate(40%,-51%) rotate(168deg)}28%{transform:translate(145%,-160%) rotate(196deg)}32%{transform:translate(259%,-240%) rotate(224deg)}36%{transform:translate(363%,-253%) rotate(252deg)}40%{transform:translate(468%,-219%) rotate(280deg)}44%{transform:translate(560%,-174%) rotate(308deg)}48%{transform:translate(613%,-140%) rotate(336deg)}52%{transform:translate(630%,-98%) rotate(364deg)}56%{transform:translate(644%,-43%) rotate(392deg)}60%{transform:translate(657%,-27%) rotate(420deg)}64%{transform:translate(635%,-40%) rotate(448deg)}68%{transform:translate(509%,-106%) rotate(476deg)}72%{transform:translate(345%,-140%) rotate(504deg)}76%{transform:translate(159%,-27%) rotate(532deg)}80%{transform:translate(15%,100%) rotate(560deg)}84%{transform:translate(-10%,134%) rotate(588deg)}88%{transform:translate(13%,137%) rotate(616deg)}92%{transform:translate(21%,145%) rotate(644deg)}96%{transform:translate(23%,150%) rotate(672deg)}100%{transform:translate(25%,155%) rotate(700deg)}}
 /* ---------- Help me pick (pick.js) ---------- */
 .pk-h{margin:20px 0 10px;font:700 17px/1.25 Inter,sans-serif;letter-spacing:0;text-transform:none}.pk-r{margin-top:24px}
 .pk-i{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pk-i button{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 12px;border:1.5px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);font:600 min(15px,3.8vw)/1.2 Inter,sans-serif;text-align:left;cursor:pointer}@media(max-width:699px){.pk-i button{gap:8px;padding:0 9px}}@media(min-width:350px) and (max-width:699px){.pk-i span{white-space:nowrap}}@media(max-width:349px){.pk-i button{font-size:14px}}
@@ -1508,7 +1510,7 @@ a.btn{text-decoration:none}a.btn.wide{display:flex;align-items:center;justify-co
 .pk-m{margin-top:10px}.pk-m summary{min-height:44px;display:inline-flex;align-items:center;gap:9px;font:600 15px/1.3 Inter,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}.pk-m summary::-webkit-details-marker{display:none}.pk-m>b{display:block;margin:12px 0 7px;font-size:14px}.pk-m select{width:100%;margin:0}
 .pk-0{margin:24px 0 12px;font:600 17px/1.4 Inter,sans-serif}
 .pk-b{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);animation:pkin .35s ease-out}@keyframes pkin{from{opacity:0;transform:translateY(8px)}}
-.pk-a{position:relative;height:150px}.pk-a .dc-chip{position:absolute;left:14px;top:14px;background:#262C02;color:#F4FFAE}.pk-a .dc-chip.esc{background:#FF9900;color:#262C02}
+.pk-a{position:relative;height:168px}.pk-a .dc-chip{position:absolute;left:14px;top:14px;background:#262C02;color:#F4FFAE}.pk-a .dc-chip.esc{background:#FF9900;color:#262C02}
 .pk-t{padding:15px 16px 16px}.pk-t>small{font:700 14px Inter,sans-serif;color:var(--mute)}.pk-t h3{margin:3px 0 5px;font:700 21px/1.2 Inter,sans-serif;letter-spacing:0;text-transform:none;text-wrap:balance;overflow-wrap:anywhere}.pk-t p{margin:0;text-wrap:balance;font-size:15px;line-height:1.45;color:var(--mute)}.pk-t .pk-p{color:var(--ink);font-weight:600}
 .pk-t ul{list-style:none;margin:11px 0 0;padding:0;font:600 15px/1.35 Inter,sans-serif}.pk-t li{position:relative;padding:3px 0 3px 25px}.pk-t li::before{content:"";position:absolute;left:4px;top:8px;width:11px;height:6px;border:solid var(--ac,#FF9900);border-width:0 0 2.4px 2.4px;transform:rotate(-45deg)}
 .pk-q{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:6px}.pk-q button,.pk-q a{min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1 Inter,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
