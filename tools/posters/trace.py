@@ -42,11 +42,11 @@ def one(a):
     RK = rank[L]; out = bytearray([len(vals)]); pts = 0
     pad = lambda m: np.pad(m, 3)
     for v in vals:
-        m = L == v; m2 = m | (N.binary_dilation(m, iterations=max(2, round(R * .35))) & (RK > rank[v])); fine = K[v - 1] in (2, 3, 5) or area[v] < R * R * 6; g = N.gaussian_filter(pad(m2).astype(np.float32), (.9 if fine else 1.7) * R / 8)
+        m = L == v; m2 = m | (N.binary_dilation(m, iterations=max(2, round(R * .35))) & (RK > rank[v])); fine = K[v - 1] in (2, 3, 5) or area[v] < R * R * 6; g = N.gaussian_filter(pad(m2).astype(np.float32), (.55 if fine else .95) * R / 8)
         cs = []
         for c in measure.find_contours(g, .5):
             if len(c) < 8: continue
-            c = c[:-1] - 3; s = (1.2 if fine else 3.2) * R / 8 * TL ** .5; c = np.stack([N.gaussian_filter1d(c[:, 1], s, mode='wrap'), N.gaussian_filter1d(c[:, 0], s, mode='wrap')], 1)
+            c = c[:-1] - 3; s = (.7 if fine else 1.7) * R / 8 * TL ** .5; c = np.stack([N.gaussian_filter1d(c[:, 1], s, mode='wrap'), N.gaussian_filter1d(c[:, 0], s, mode='wrap')], 1)
             ar = abs(np.dot(c[:, 0], np.roll(c[:, 1], 1)) - np.dot(c[:, 1], np.roll(c[:, 0], 1))) / 2
             if ar < small * .5: continue
             c = corners(simp(c, (.34 if fine else .5) * R / 8 * TL), 2.6 * R / 8); c = np.round((c + [x0 + .5, y0 + .5]) / R * Q).astype(int); cs.append(c)

@@ -1957,7 +1957,7 @@ const reqFollow = async (id, was) => { const { error } = was ? await sb.from('fo
   const { data: f } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', id).maybeSingle(); if (f && f.accepted === false) { toast('Request sent'); return 'requested'; } return 'following'; };
 async function loadSocial() {
   if (ctl.activity !== 'on' || !user || !profile) return;
-  try { if (!window.EscSocial) { await loadLib('social.js?v=1', () => window.EscSocial);
+  try { if (!window.EscSocial) { await loadLib('social.js?v=2', () => window.EscSocial);
       EscSocial.init({ sb, esc, okImg, openFull, toast, friendly, wait: escLoad, uid: () => user.id, today: ttToday, shift: (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return isoD(x); }, blocked: id => blockedIds.has(id), badge: k => (BADGES[k] || { name: 'new' }).name, wish: k => WISHES[k] || '',
         dot: on => attnSet('social', on), follow: reqFollow, profile: openProfile, album: () => setView('album'), day: (d, id) => openOn(d, id), crew: () => { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }, 250); }, bdays: crewToday }); }
     await EscSocial.load(); if ($('crewLately')) EscSocial.feed($('crewLately')); } catch (e) {}
@@ -2410,7 +2410,7 @@ async function renderRegistry(el, keep) {
     const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
     const B = $('regBody');
     if (sec === 'events') return renderEvents(B);
-    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=7', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
+    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=8', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
       return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, did: routineTick, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
     if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
     if (sec === 'map') { B.innerHTML = escLoad(); try { await mapLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscDiary.staff(B); }
@@ -2710,7 +2710,7 @@ function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
-async function mapLib() { await Promise.all([loadLib('map.js?v=1', () => window.EscMap), loadLib('diary.js?v=1', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+async function mapLib() { await Promise.all([loadLib('map.js?v=2', () => window.EscMap), loadLib('diary.js?v=1', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=2'; l.onload = l.onerror = ok; document.head.appendChild(l); });
   EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
 async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
   try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
@@ -3045,8 +3045,8 @@ async function renderNews(el) {
 function tourSteps() {
   const s = [
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
-    { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and your map.' },
-    { v: 'cal', t: 'Calendar', d: 'Every hike and event. Tap one for the details, or book your place.' },
+    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. Your own map and diary are here too.' },
+    { v: 'cal', t: 'Calendar', d: 'What\'s on around T&T. Save the ones you like, and book Escapaid trips here.' },
     { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
     { v: 'me', t: 'Me', d: 'Your Pass for check-in, Activity (who followed or high-fived you), your wallet, bookings and profile.' }];
