@@ -1,5 +1,5 @@
 # Cuts Trinidad and Tobago out of the open map of the world and saves it on this branch (map-data). It never touches the live app.
-# Roads, coast, names: Protomaps (OpenStreetMap, ODbL). Hills: Mapterhorn (Copernicus). Beaches, waterfalls, trails, areas: OpenStreetMap through Overpass.
+# Roads, coast, names: Protomaps (OpenStreetMap, ODbL). Hills: Mapterhorn (Copernicus). Beaches, waterfalls, trails, areas: the OpenStreetMap file for the country, from geo2day.com.
 name: Refresh the map
 on:
   push:
@@ -40,9 +40,13 @@ jobs:
           ./pmtiles extract https://download.mapterhorn.com/planet.pmtiles w/map/hills.pmtiles --bbox="$BOX" --maxzoom=12
           ./pmtiles show w/map/hills.pmtiles
           curl -fsSL https://mapterhorn.com/attribution.json -o w/map/hills-credit.json || true
-      - name: Places and areas
-        run: cd w && python3 places.py "$BOX"
+      - name: Places, trails and areas
+        run: |
+          curl -fsSL --retry 4 --retry-delay 20 https://geo2day.com/central_america/trinidad_and_tobago.pbf -o tt.osm.pbf
+          pip install -q osmium==4.4.0
+          python3 w/places.py tt.osm.pbf w/map
       - name: Save on this branch
+        if: always()
         run: |
           ls -la w/map
           cd w

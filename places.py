@@ -1,114 +1,90 @@
-"""Asks OpenStreetMap for the places people explore in Trinidad and Tobago, the named trails and the areas.
-Writes map/places.json, map/trails.json and map/areas.json."""
-import sys, json, time, urllib.request, urllib.parse
+"""Reads the whole OpenStreetMap file for Trinidad and Tobago and writes what people explore there:
+map/places.json (beaches, waterfalls, peaks, sites...), map/trails.json (named and marked paths) and map/areas.json (the regions).
+Usage: python3 places.py tt.osm.pbf map"""
+import sys, json
+import osmium
 
-HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
-A = 'area["ISO3166-1"="TT"][admin_level=2]->.tt;'
-
-
-def ask(body, out):
-    q = f'[out:json][timeout:240];{A}({body});{out}'
-    for t in range(6):
-        host = HOSTS[t % 3]
-        try:
-            r = urllib.request.Request(host, urllib.parse.urlencode({'data': q}).encode(), {'User-Agent': 'Escapaid map job (escapaid.app)'})
-            return json.load(urllib.request.urlopen(r, timeout=300))['elements']
-        except Exception as x:
-            print('again', host, x)
-            time.sleep(20 + 20 * t)
-    raise SystemExit('OpenStreetMap did not answer')
-
-
-# our kind, OpenStreetMap key, value (None = any value)
+# our kind, OpenStreetMap key, value (None = any value). The first match wins.
 KIND = [('beach', 'natural', 'beach'), ('waterfall', 'waterway', 'waterfall'), ('waterfall', 'natural', 'waterfall'), ('peak', 'natural', 'peak'),
-        ('cave', 'natural', 'cave_entrance'), ('spring', 'natural', 'spring'), ('spring', 'natural', 'hot_spring'), ('volcano', 'natural', 'volcano'),
-        ('bay', 'natural', 'bay'), ('cape', 'natural', 'cape'), ('view', 'tourism', 'viewpoint'), ('sight', 'tourism', 'attraction'),
-        ('museum', 'tourism', 'museum'), ('zoo', 'tourism', 'zoo'), ('picnic', 'tourism', 'picnic_site'), ('camp', 'tourism', 'camp_site'),
-        ('reserve', 'leisure', 'nature_reserve'), ('reserve', 'boundary', 'national_park'), ('reserve', 'boundary', 'protected_area'),
-        ('park', 'leisure', 'park'), ('garden', 'leisure', 'garden'), ('sport', 'leisure', 'stadium'), ('sport', 'leisure', 'sports_centre'),
-        ('pool', 'leisure', 'swimming_area'), ('pool', 'leisure', 'swimming_pool'), ('ground', 'leisure', 'pitch'), ('ground', 'leisure', 'recreation_ground'),
-        ('ground', 'landuse', 'recreation_ground'), ('marina', 'leisure', 'marina'), ('water', 'natural', 'water'), ('heritage', 'historic', None),
-        ('lighthouse', 'man_made', 'lighthouse'), ('dive', 'sport', 'scuba_diving')]
-KEEP = ['name', 'alt_name', 'ele', 'access', 'fee', 'opening_hours', 'website', 'wikidata', 'wikipedia', 'surface', 'sport', 'historic', 'description',
+        ('cave', 'natural', 'cave_entrance'), ('spring', 'natural', 'spring'), ('spring', 'natural', 'hot_spring'), ('volcano', 'natural', 'volcano'), ('volcano', 'natural', 'mud'),
+        ('bay', 'natural', 'bay'), ('cape', 'natural', 'cape'), ('view', 'tourism', 'viewpoint'), ('museum', 'tourism', 'museum'), ('zoo', 'tourism', 'zoo'),
+        ('picnic', 'tourism', 'picnic_site'), ('camp', 'tourism', 'camp_site'), ('reserve', 'leisure', 'nature_reserve'), ('reserve', 'boundary', 'national_park'),
+        ('reserve', 'boundary', 'protected_area'), ('heritage', 'historic', None), ('lighthouse', 'man_made', 'lighthouse'), ('sight', 'tourism', 'attraction'),
+        ('park', 'leisure', 'park'), ('garden', 'leisure', 'garden'), ('sport', 'leisure', 'stadium'), ('sport', 'leisure', 'sports_centre'), ('pool', 'leisure', 'swimming_area'),
+        ('ground', 'leisure', 'recreation_ground'), ('ground', 'landuse', 'recreation_ground'), ('ground', 'leisure', 'pitch'), ('marina', 'leisure', 'marina'),
+        ('island', 'place', 'island'), ('island', 'place', 'islet'), ('dive', 'sport', 'scuba_diving'), ('water', 'natural', 'water')]
+NAMELESS_OK = {'beach', 'waterfall', 'cave', 'view'}      # worth showing even with no name yet
+KEEP = ['name', 'alt_name', 'loc_name', 'ele', 'access', 'fee', 'opening_hours', 'website', 'wikidata', 'wikipedia', 'surface', 'sport', 'historic', 'description',
         'operator', 'wheelchair', 'supervised', 'lifeguard', 'intermittent', 'seasonal']
+TRAIL = ['name', 'highway', 'route', 'sac_scale', 'trail_visibility', 'surface', 'access', 'distance', 'operator', 'informal', 'bicycle', 'foot']
 
 
-def save(name, data):
-    json.dump(data, open(f'map/{name}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+def kind(t):
+    return next((n for n, k, v in KIND if k in t and (v is None or t[k] == v)), None)
 
 
-def places():
-    body = ''.join(f'nwr["{k}"]["name"](area.tt);' if v is None else f'nwr["{k}"="{v}"]["name"](area.tt);' for _, k, v in KIND)
-    body += 'node["natural"="cave_entrance"](area.tt);nwr["waterway"="waterfall"](area.tt);'
-    seen, out = set(), []
-    for e in ask(body, 'out tags center;'):
-        t, c = e.get('tags', {}), e.get('center', e)
-        kind = next((n for n, k, v in KIND if k in t and (v is None or t[k] == v)), None)
-        if not kind or 'lat' not in c:
-            continue
-        key = (kind, t.get('name', ''), round(c['lat'], 3), round(c['lon'], 3))
+def middle(points):
+    x, y = [p[0] for p in points], [p[1] for p in points]
+    return [round((min(x) + max(x)) / 2, 6), round((min(y) + max(y)) / 2, 6)]
+
+
+def ring(r):
+    return [[round(n.lon, 5), round(n.lat, 5)] for n in r if n.location.valid()]
+
+
+def read(src):
+    places, seen, trails, areas, routes, ways = [], set(), [], [], [], {}
+
+    def place(ident, tags, at):
+        k = kind(tags)
+        if not k or not (tags.get('name') or k in NAMELESS_OK):
+            return
+        key = (k, tags.get('name', ''), round(at[0], 3), round(at[1], 3))
         if key in seen:
-            continue
+            return
         seen.add(key)
-        out.append({'id': e['type'][0] + str(e['id']), 'k': kind, 'at': [round(c['lon'], 6), round(c['lat'], 6)], **{x: t[x] for x in KEEP if x in t}})
-    save('places', sorted(out, key=lambda p: (p['k'], p.get('name', ''))))
-    print(len(out), 'places')
+        places.append({'id': ident, 'k': k, 'at': at, **{x: tags[x] for x in KEEP if x in tags}})
 
-
-def line(points):
-    return [[round(p['lon'], 5), round(p['lat'], 5)] for p in points if p]
-
-
-def trails():
-    body = ('way["highway"~"^(path|track|footway|bridleway)$"]["name"](area.tt);way["sac_scale"](area.tt);'
-            'relation["route"~"^(hiking|foot|mtb|bicycle)$"](area.tt);')
-    out = []
-    for e in ask(body, 'out tags geom;'):
-        t = e.get('tags', {})
-        keep = ['name', 'highway', 'route', 'sac_scale', 'trail_visibility', 'surface', 'access', 'distance', 'operator', 'informal']
-        lines = [e['geometry']] if e['type'] == 'way' else [m['geometry'] for m in e.get('members', []) if m.get('geometry')]
-        out.append({'type': 'Feature', 'id': e['id'], 'properties': {x: t[x] for x in keep if x in t},
-                    'geometry': {'type': 'MultiLineString', 'coordinates': [line(x) for x in lines]}})
-    save('trails', {'type': 'FeatureCollection', 'features': out})
-    print(len(out), 'trails')
-
-
-def rings(members):
-    """joins the pieces of an outline into closed rings"""
-    parts = [[tuple(p) for p in line(m['geometry'])] for m in members if m.get('role') in ('outer', '') and m.get('geometry')]
-    done = []
-    while parts:
-        r, moved = parts.pop(0), True
-        while moved and r[0] != r[-1]:
-            moved = False
-            for i, s in enumerate(parts):
-                if s[0] == r[-1]:
-                    r = r + s[1:]
-                elif s[-1] == r[-1]:
-                    r = r + s[::-1][1:]
-                else:
-                    continue
-                parts.pop(i)
-                moved = True
-                break
-        if len(r) > 3:
-            done.append([r])
-    return done
-
-
-def areas():
-    out = []
-    for e in ask('relation["boundary"="administrative"]["admin_level"~"^(4|5|6|7|8)$"](area.tt);', 'out tags geom;'):
-        t = e.get('tags', {})
-        out.append({'type': 'Feature', 'id': e['id'], 'properties': {x: t.get(x) for x in ['name', 'admin_level', 'ref', 'place']},
-                    'geometry': {'type': 'MultiPolygon', 'coordinates': rings(e.get('members', []))}})
-    save('areas', {'type': 'FeatureCollection', 'features': out})
-    print(len(out), 'areas', sorted((f['properties']['admin_level'], f['properties']['name']) for f in out))
+    for o in osmium.FileProcessor(src):                     # which ways belong to a marked route
+        if o.is_relation() and o.tags.get('route') in ('hiking', 'foot', 'mtb', 'bicycle'):
+            routes.append((o.id, dict(o.tags), [m.ref for m in o.members if m.type == 'w']))
+    wanted = {w for _, _, L in routes for w in L}
+    for o in osmium.FileProcessor(src).with_locations().with_areas():
+        t = dict(o.tags)
+        if o.is_node():
+            place(f'n{o.id}', t, [round(o.lon, 6), round(o.lat, 6)])
+        elif o.is_way():
+            pts = [[round(n.lon, 5), round(n.lat, 5)] for n in o.nodes if n.location.valid()]
+            if len(pts) < 2:
+                continue
+            if o.id in wanted:
+                ways[o.id] = pts
+            if t.get('highway') in ('path', 'track', 'footway', 'bridleway', 'steps') and (t.get('name') or 'sac_scale' in t or t['highway'] == 'path'):
+                trails.append({'type': 'Feature', 'id': o.id, 'properties': {x: t[x] for x in TRAIL if x in t}, 'geometry': {'type': 'LineString', 'coordinates': pts}})
+            if not o.is_closed():
+                place(f'w{o.id}', t, middle(pts))
+        elif o.is_area():
+            outer = [ring(r) for r in o.outer_rings()]
+            outer = [r for r in outer if len(r) > 3]
+            if not outer:
+                continue
+            place(('w' if o.from_way() else 'r') + str(o.orig_id()), t, middle([p for r in outer for p in r]))
+            if t.get('boundary') == 'administrative' and t.get('admin_level') in ('4', '5', '6', '7', '8'):
+                areas.append({'type': 'Feature', 'id': o.orig_id(), 'properties': {x: t.get(x) for x in ('name', 'admin_level', 'ref', 'ISO3166-2')},
+                              'geometry': {'type': 'MultiPolygon', 'coordinates': [[r] for r in outer]}})
+    for i, t, L in routes:
+        got = [ways[w] for w in L if w in ways]
+        if got:
+            trails.append({'type': 'Feature', 'id': i, 'properties': {x: t[x] for x in TRAIL if x in t}, 'geometry': {'type': 'MultiLineString', 'coordinates': got}})
+    return sorted(places, key=lambda p: (p['k'], p.get('name', '~'))), trails, areas
 
 
 if __name__ == '__main__':
-    places()
-    time.sleep(10)
-    trails()
-    time.sleep(10)
-    areas()
+    src, to = sys.argv[1], sys.argv[2]
+    p, t, a = read(src)
+    put = lambda n, d: json.dump(d, open(f'{to}/{n}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    put('places', p); put('trails', {'type': 'FeatureCollection', 'features': t}); put('areas', {'type': 'FeatureCollection', 'features': a})
+    n = {}
+    for x in p:
+        n[x['k']] = n.get(x['k'], 0) + 1
+    print(len(p), 'places', n); print(len(t), 'trails'); print(len(a), 'areas', sorted((x['properties']['admin_level'], x['properties']['name'] or '') for x in a))
