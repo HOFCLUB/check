@@ -1,6 +1,6 @@
 // Escapaid app service worker. Pages: network first, but a slow network gets the saved copy after 2.5 seconds. App files (app.js?v=…): saved copy at once,
 // checked in the background. Artwork, fonts and libraries: saved once and kept between releases (change KEEP's number if an icon, font or map file is ever replaced under the same name). Supabase and other sites are never touched.
-const C = 'escapaid-app-v35', KEEP = 'escapaid-keep-1', WAIT = 2500;
+const C = 'escapaid-app-v36', KEEP = 'escapaid-keep-1', WAIT = 2500;
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo|weekend|privacy|rules|support|delete-account|tools|tests)\//;  // HOF pages, public pages and old links: left to the network
 const CORE = ['welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'fonts/inter-latin-wght-normal.woff2', 'fonts/big-shoulders-display-latin-700-normal.woff2', 'fonts/big-shoulders-display-latin-900-normal.woff2', 'fonts/montserrat-latin-wght-normal.woff2', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/icon-180.png'];
 const HEAVY = /^\/(map\/|snd\/|xmas\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Escapaid', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Escapaid', {
-    body: d.body || '', icon: d.icon || (/^gift/.test(d.tag || '') ? 'icons/gift-192.png' : (d => d >= '12-01' || d <= '01-06')(new Date(Date.now() - 144e5).toISOString().slice(5, 10)) ? 'xmas/icon-192-2.png' : 'icons/icon-192.png'), image: /^gift/.test(d.tag || '') ? 'icons/gift-wide.jpg' : undefined,   // a gift gets its own picture
+    body: d.body || '', icon: d.icon || (/^gift/.test(d.tag || '') ? 'icons/gift-192.png' : (d => d >= '12-01' || d <= '01-06')(new Date(Date.now() - 144e5).toISOString().slice(5, 10)) ? 'xmas/icon-192-3.png' : 'icons/icon-192.png'), image: /^gift/.test(d.tag || '') ? 'icons/gift-wide.jpg' : undefined,   // a gift gets its own picture
      badge: d.badge || 'icons/badge-96.png',
     tag: d.tag || undefined, data: { url: d.url || './' }, renotify: !!d.tag }));
 });

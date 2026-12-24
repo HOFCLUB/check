@@ -1925,7 +1925,7 @@ addEventListener('pointerdown', () => setTimeout(() => loadSound().then(S => S.l
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,a,summary,label.chk,[role=button]'); if (!b || b.disabled || !window.EscSound || b.closest('.full-gift,.packov,.xm-s,[data-quiet]')) return;
   if (b.closest('.tabbar')) return snd('tab', [...b.parentNode.children].filter(x => x.offsetParent).indexOf(b) % 5); if (b.dataset.ws || b.dataset['5'] || b.dataset.x === 'snd') return; snd(b.classList.contains('go') ? 'go' : 'tap'); }, true);
 /* Christmas, 1 Dec to 6 Jan every year (season.js): loaded once the first screen is up, and not at all after the season */
-const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=1', () => window.EscSeason).then(() => window.EscSeason);
+const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=2', () => window.EscSeason).then(() => window.EscSeason);
 if (xmasDue() && xmasOn()) document.documentElement.classList.add('xmas0'), setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
@@ -2724,7 +2724,7 @@ function safeInsets() { const d = document.createElement('div'); d.style.cssText
 function openOB(member) {
   if (obFrame) return; obMember = !!member;
   const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
-  f.src = 'welcome.html?v=2' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  f.src = 'welcome.html?v=3' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
   if (!obStageEl) { obStageEl = document.createElement('div'); obStageEl.className = 'obstage'; obStageEl.setAttribute('aria-hidden', 'true'); obStageEl.innerHTML = OB_STAGE; obRot = document.createElement('div'); obRot.className = 'obrot'; obRot.innerHTML = OB_ROT; }
   document.body.append(obStageEl, obRot); obFit(); addEventListener('resize', obFit); try { screen.orientation.addEventListener('change', obFit); } catch (e) {}
   bootHold = true; clearTimeout(obTimer);
