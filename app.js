@@ -1880,7 +1880,7 @@ const reward = k => window.EscRewards && 'proofs' in ctl ? EscRewards[k]() : '';
 const drawRewards = () => { if ($('rwTrail')) $('rwTrail').innerHTML = reward('panel'); if ($('rwAlbum')) $('rwAlbum').innerHTML = reward('album'); };
 async function loadRewards() {
   if (!('proofs' in ctl) || !user) return;
-  try { await loadLib('rewards.js?v=1', () => window.EscRewards);
+  try { await loadLib('rewards.js?v=2', () => window.EscRewards);
     EscRewards.init({ sb, esc, toast, friendly, okImg, shrink, openFull, sheet: openSheet, uid: () => user.id, hiked: () => stamps.length > 0, draw: drawRewards, next: () => celebrateBadges(), packs: async () => { await refresh().catch(() => {}); setView('packs'); }, album: () => { setView('album'); setTimeout(() => { const p = $('plAlb'); if (p) p.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, 200); } });
     await EscRewards.load(); } catch (e) { return; }
   drawRewards(); if (!tourDue()) celebrateBadges();
