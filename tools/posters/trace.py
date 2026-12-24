@@ -1,11 +1,11 @@
 # Turns the colour maps from labels.js into outlines: python3 trace.py folder name out.bin
 # Every shape is traced smoothly, slipped a little under its neighbour so no gaps show, and packed small.
-import sys, json, struct, numpy as np, os
+import sys, json, struct, gzip, numpy as np, os
 from scipy import ndimage as N
 from skimage import measure
 from concurrent.futures import ProcessPoolExecutor
 Q = 20                     # steps a unit
-ORDER = {0: 0, 4: 0, 1: 1, 3: 2, 2: 3, 5: 3}   # flat, shade, light, lines
+ORDER = {0: 0, 4: 0, 6: 0, 1: 1, 7: 1, 3: 2, 2: 3, 5: 3}   # flat, shade, light, lines
 def simp(p, eps):          # Douglas-Peucker on a closed line
     n = len(p)
     if n < 6: return p
@@ -62,4 +62,4 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(2) as p: R = list(p.map(one, [(d, nm, f, J) for f in range(J['n'])]))
     H = {'n': J['n'], 'pp': J['pp'], 's': J['secs'], 'w': J['W'] / J['R'], 'h': J['H'] / J['R'], 'ox': J['ox'], 'oy': J['oy'], 'q': Q, 'pal': J['pal'], 'at': []}; b = bytearray(); H.update({k: J[k] for k in ('hd', 'hn') if J.get(k)})
     for r, _ in R: H['at'].append(len(b)); b += r
-    h = json.dumps(H, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(o, 'wb').write(struct.pack('<I', len(h)) + h + b); print(nm, len(b) // 1024, 'KB', sum(q for _, q in R) // len(R), 'points a drawing')
+    h = json.dumps(H, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); z = gzip.compress(struct.pack('<I', len(h)) + bytes(h) + bytes(b), 9, mtime=0); open(o, 'wb').write(z); print(nm, len(z) // 1024, 'KB zipped,', sum(q for _, q in R) // len(R), 'points a drawing')

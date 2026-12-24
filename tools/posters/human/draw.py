@@ -1,4 +1,5 @@
 """Turns a dressed, posed person into flat colours, frame by frame. python3 draw.py poses.json labdir"""
+from scipy import ndimage as NDI
 import sys, json, os, numpy as np
 from human import *
 KEY = np.array([.62, .6]); KEY = KEY / np.linalg.norm(KEY)
@@ -78,7 +79,9 @@ def run(J, out, only=None):
         ey = np.isin(kd, [i for i, q in enumerate(mats) if q[0] == 'eye']); k = np.zeros(len(m), np.int8); lf = ln.ravel()[m]
         if ey.any():
             E = full(ey, False); lid = np.zeros((H, W), bool); r = max(1, round((.27 if K.get('fem') else .19) * R)); [lid.__ior__(shift(E, dx, d, False)) for d in range(1, r + 1) for dx in (-1, 0, 1)]; lid &= ~E; lm = lid.ravel()[m] & (rg == 5); cols[lm] = cid(dk); flat |= lm; near = np.zeros((H, W), bool); [near.__ior__(shift(E, dx, dy, False)) for dx in range(-R // 2, R // 2 + 1, 2) for dy in range(-R // 2, R // 2 + 1, 2)]; lf &= ~near.ravel()[m]
-        lit = n[:, 0] * KEY[0] + n[:, 1] * KEY[1]; k[lit < lift + sh_t] = 1; k = tidy(k, m, W, H, R, cols); k[farm] = 4; e = n[:, 0] * rd[0] + n[:, 1] * rd[1]; yy, xx = m // W, m % W; rr = rimw * R * (.45 + .75 * e) * np.where(farm, .8, 1); X = np.round(xx + n[:, 0] * rr).astype(int); Yy = np.round(yy - n[:, 1] * rr).astype(int); oob = (X < 0) | (Yy < 0) | (X >= W) | (Yy >= H); bg = oob.copy(); q = ~oob; bg[q] = tid[Yy[q] * W + X[q]] < 0; k[(e > .16) & bg & ~norim] = 3; k[flat] = 0; k[draw & ~farm] = 5; k[lf] = 2
+        lit = n[:, 0] * KEY[0] + n[:, 1] * KEY[1]; k[lit < lift + sh_t] = 1; k = tidy(k, m, W, H, R, cols); farm &= J.get('wet') is None; k[farm] = 4; e = n[:, 0] * rd[0] + n[:, 1] * rd[1]; yy, xx = m // W, m % W; rr = rimw * R * (.45 + .75 * e) * np.where(farm, .8, 1); X = np.round(xx + n[:, 0] * rr).astype(int); Yy = np.round(yy - n[:, 1] * rr).astype(int); oob = (X < 0) | (Yy < 0) | (X >= W) | (Yy >= H); bg = oob.copy(); q = ~oob; bg[q] = tid[Yy[q] * W + X[q]] < 0; k[(e > .16) & bg & ~norim] = 3; k[flat] = 0; k[draw & ~farm] = 5; k[lf] = 2
+        if J.get('wet') is not None:   # what is under the surface takes the colour of the water; a bright line where the water meets the skin
+            lv = (J['wet'] + np.clip(((m // W) / R - J['wetc'] + 13) * .42, 0, 7) + .7 * np.sin((m % W) / R * .42 + 6.283 * fi / J['n']) + .6 * np.sin((m // W) / R * .3 - 12.566 * fi / J['n'])) * R; w = Zf.ravel()[m] < lv; al = full(np.ones(len(m), np.float32), 0); wf = full(w.astype(np.float32), 0); sg = 1.1 * R; q = NDI.gaussian_filter(wf, sg) / np.maximum(NDI.gaussian_filter(al, sg), 1e-3); WM = q > .5; w = WM.ravel()[m]; k[w & np.isin(k, (0, 3))] = 6; k[w & (k == 1)] = 7; k[w & np.isin(k, (2, 5))] = 7; ed = (np.abs(q - .5) < .5) & (al > 0) & ~WM; r = max(1, round(.3 * R)); near = NDI.distance_transform_edt(~(WM & (al > 0))) <= r; b = (near & ed).ravel()[m]; cols[b] = cid('#FFFFFF'); k[b] = 0
         L = np.zeros(W * H, np.uint8); 
         for ci in np.unique(cols):
             for kk in np.unique(k[cols == ci]): L[m[(cols == ci) & (k == kk)]] = ix(CL[ci], kk)
