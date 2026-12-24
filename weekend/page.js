@@ -2,7 +2,7 @@
 (() => {
 const W = window.EscWeekend, $ = i => document.getElementById(i), esc = W.esc;
 const API = 'https://spzynrujiehnarhvolzf.supabase.co/rest/v1/rpc/public_weekend', KEY = document.querySelector('meta[name=escapaid-key]').content;
-const CATS = { run: 'Runs', race: 'Runs', hike: 'Hikes', ride: 'Rides', swim: 'Swims', fitness: 'Fitness', challenge: 'Fitness', sport: 'Sports', wellness: 'Wellness', other: 'Other', event: 'Other' };
+const CATS = { run: 'Runs', race: 'Runs', hike: 'Hikes', ride: 'Rides', swim: 'Swims', fitness: 'Fitness', challenge: 'Fitness', sport: 'Sports', wellness: 'Wellness', other: 'Exploring', event: 'Exploring' };
 let items = [], today = W.ttDay(), fl = '', pick = (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get('e') || '') || [null])[0], d = {};   // the database sends this weekend in full and the next few (how many is set in Staff, Events, Calendar, Controls). The rest, and saving, are in the app
 const cached = () => { try { const c = JSON.parse(localStorage.getItem('wk1')); return c && c.items ? c : null; } catch (e) { return null; } };
 async function load() {
@@ -21,7 +21,7 @@ function draw() {
   const h = document.querySelector('h1'); if (d.headline) h.textContent = d.headline; if (d.intro) $('intro').textContent = d.intro;
   if (d.closed) { $('fl').hidden = $('share').hidden = true; $('list').innerHTML = '<p style="margin:28px 0 0">The weekend list is having a short break. It\'s still in the app.</p>'; return; }
   const sent = pick && items.find(i => String(i.id) === pick), rest = items.filter(i => !i.sent), s = W.split(rest, today), all = [...s.now, ...s.next];
-  const kinds = [...new Set(all.map(i => CATS[i.cat] || 'Other'))], F = { ...(kinds.length > 1 ? Object.fromEntries(kinds.map(k => [k, [k, i => (CATS[i.cat] || 'Other') === k]])) : {}), ...Object.fromEntries(Object.entries(W.FILTERS).filter(([, f]) => { const n = all.filter(f[1]).length; return n && n < all.length; })) };
+  const kinds = [...new Set(all.map(i => CATS[i.cat] || 'Exploring'))], F = { ...(kinds.length > 1 ? Object.fromEntries(kinds.map(k => [k, [k, i => (CATS[i.cat] || 'Exploring') === k]])) : {}), ...Object.fromEntries(Object.entries(W.FILTERS).filter(([, f]) => { const n = all.filter(f[1]).length; return n && n < all.length; })) };
   if (!F[fl]) fl = ''; const ok = i => !fl || F[fl][1](i), now = s.now.filter(ok), next = s.next.filter(ok);
   if ($('when')) $('when').textContent = W.span(s.from, s.to);
   $('fl').hidden = !Object.keys(F).length; $('fl').innerHTML = [['', ['All']], ...Object.entries(F)].map(([k, f]) => `<button aria-pressed="${k === fl}" data-c="${esc(k)}">${esc(f[0])}</button>`).join(''); $('fl').querySelectorAll('button').forEach(b => b.onclick = () => { fl = b.dataset.c; draw(); });

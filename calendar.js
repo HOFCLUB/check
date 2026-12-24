@@ -5,7 +5,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const wave = (pos) => `<svg class="cal-wv ${pos}" viewBox="0 0 380 380" aria-hidden="true"><g fill="none" stroke="#F4FFAE" stroke-width="6" opacity=".3">${WAVE.map(p => `<polyline points="${p}"/>`).join('')}</g></svg>`;
-const CATS = { run: ['Run', 'Runs'], hike: ['Hike', 'Hikes'], ride: ['Ride', 'Rides'], swim: ['Swim', 'Swims'], fitness: ['Fitness', 'Fitness'], sport: ['Sport', 'Sports'], wellness: ['Wellness', 'Wellness'], other: ['Event', 'Other'] };
+const CATS = { run: ['Run', 'Runs'], hike: ['Hike', 'Hikes'], ride: ['Ride', 'Rides'], swim: ['Swim', 'Swims'], fitness: ['Fitness', 'Fitness'], sport: ['Sport', 'Sports'], wellness: ['Wellness', 'Wellness'], other: ['Explore', 'Exploring'] };
 const mins = t => { const m = /(\d{1,2})(?::(\d\d))?\s*([ap])\.?m/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : 9999; }; // "6:30 AM" to minutes, so a morning event is never listed after an evening one
 const EV_CAT = { hike: 'hike', run: 'run', race: 'run', challenge: 'fitness' }; // Escapaid event kinds that match a filter
 // the key under the month: one small tile for each thing a day can show, drawn with the same styles as the days themselves
@@ -48,7 +48,7 @@ function html(y, m, events, info, ex) {
   const items = [...mine.map(e => ({ d: e.date, t: e.starts || '', e })), ...outs.map(l => ({ d: l.date, t: l.starts || '', l }))].sort((a, b) => a.d.localeCompare(b.d) || mins(a.t) - mins(b.t) || (a.e ? 0 : 1) - (b.e ? 0 : 1));
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${it.d === tIso ? 'Today' : DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
-    const l = it.l, c = (ex.counts || {})[l.id], sub = [EscWeekend.time(l), l.organiser || l.area].filter(Boolean).map(x => `<span class="nb">${esc(x)}</span>`).join(' · ');
+    const l = it.l, c = (ex.counts || {})[l.id], sub = [EscWeekend.time(l), l.area || l.organiser].filter(Boolean).map(x => `<span class="nb">${esc(x)}</span>`).join(' · ');
     return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : sub}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; });
   const cats = [...new Set(monthLs.map(l => l.category))].filter(c => CATS[c]);
   const chips = monthLs.length ? `<div class="cal-fl" role="group" aria-label="Show">${[['all', 'All'], ...(monthEv.length ? [['esc', 'Escapaid']] : []), ...cats.map(c => [c, CATS[c][1]])].map(([v, t]) => `<button data-fl="${v}" aria-pressed="${fl === v}">${t}</button>`).join('')}</div>` : '';

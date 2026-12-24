@@ -14,7 +14,7 @@ const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ?
 const known = v => { const s = String(v || '').trim(); return /^(tb[acd]|unknown|unsure|n\/?a|none|not (yet )?(sure|known|announced|confirmed)( yet)?|to be (announced|confirmed)|[?.\s-]*)$/i.test(s) ? '' : s; };
 const time = i => known(i.starts) || 'Time TBA', spot = i => known(i.place) ? place(i) : known(i.area) ? i.area + ', place TBA' : 'Place TBA';
 const line = i => !known(i.starts) && !known(i.place) && !known(i.area) ? 'Time and place TBA' : time(i) + '\u00a0· ' + spot(i);
-const free = i => /\bfree\b/i.test(i.price || '');
+const free = i => /\bfree\b/i.test(i.price || '') && !/\$\s*[1-9]/.test(i.price);   // "TT$100, free under 12" isn't free
 /* items: { k:'esc'|'out', id, title, date, end, starts, place, area, cat, price, by, link, off, checked } */
 function split(items, today, r) { const [a, b] = r || range(today), live = items.filter(i => (i.end || i.date) >= today).sort(order);
   return { from: a, to: b, now: live.filter(i => i.date <= b && (i.end || i.date) >= a), next: live.filter(i => i.date > b && !i.off) }; }
@@ -28,6 +28,10 @@ const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers 
 const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];
 const late = i => { const m = mins(i.starts); return m >= 720 && m < 9999; };
 const FILTERS = { free: ['Free', free], late: ['After midday', late], ...Object.fromEntries(Object.entries(TAGS).map(([k, v]) => [k, [v[1], i => (i.tags || []).includes(k)]])) };
+/* which of the eight interests from sign-up an event belongs to; one event can be more than one ("Mud Volcano and Beach Hike") */
+const INT = { run: ['Runs & 5Ks'], hike: ['Hikes', 'Exploring T&T'], ride: ['Cycling'], swim: ['Swimming'], fitness: ['Fitness classes'], sport: ['Sports & games'], wellness: [] };
+const ints = i => { const c = i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : i.cat, t = title(i) || '', b = /\bbeach/i.test(t), r = INT[c] || (b && !/\btour\b|\bcaves?\b|heritage|treasure/i.test(t) ? [] : ['Exploring T&T']);
+  return [...new Set([...r, ...(b && c !== 'run' && c !== 'swim' ? ['Beach days'] : []), ...(c === 'wellness' && /yoga|pilates|dance|stretch|aerobic|class/i.test(t) ? ['Fitness classes'] : []), ...(c === 'ride' && /\b(trail )?run\b/i.test(t + ' ' + (i.note || '')) ? ['Runs & 5Ks'] : [])])]; };
 const suits = i => (i.tags || []).filter(t => TAGS[t]).map(t => TAGS[t][0]);
 const closes = (i, today) => i.closes && i.closes >= today ? (i.closes === today ? 'Sign-up closes today' : 'Sign-up closes ' + day(i.closes)) : '';
 /* one tap into the phone's own calendar, and directions to the door */
@@ -40,5 +44,5 @@ const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;
 const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
 const url = 'https://escapaid.app/weekend/';
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, suits, closes, gcal, ics, maps };
+return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
 })();

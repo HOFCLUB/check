@@ -343,22 +343,21 @@ function renderRoamHd(uniq) {
   $('roamBook').onclick = () => openBooking();
 }
 /* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
-const INT_CAT = { 'Hikes': ['hike'], 'Runs & 5Ks': ['run'], 'Swimming': ['swim'], 'Beach days': ['swim'], 'Cycling': ['ride'], 'Fitness classes': ['fitness', 'wellness'], 'Sports & games': ['sport'], 'Exploring T&T': ['hike', 'other'] };
 function wkItems() { const cat = { race: 'run', challenge: 'fitness' };
   return [...calEvents.map(e => ({ k: 'esc', id: e.id, title: e.name, date: e.date, starts: e.starts, place: e.place, cat: cat[e.kind] || e.kind })),
-    ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, tags: l.tags || [], region: l.region, closes: l.closes_on, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
+    ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, tags: l.tags || [], region: l.region, closes: l.closes_on, note: l.note, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
 let wkTab = '', wkFl = '', wkAll = false;   // tab: end (weekend), week, mine
 function weekendHTML() {
   const W = window.EscWeekend; if (!W || !ctl.weekend_panel) return ''; const td = ttToday(), all = wkItems(), s = W.split(all, td), w7 = W.split(all, td, [td, W.add(td, 6)]), mineL = [...s.now, ...s.next, ...all.filter(i => i.off && i.date > s.to)].filter(i => i.k === 'out' && saves[i.id]);
   if (!s.now.length && !s.next.length && !w7.now.length) return '';
   let tab = wkTab || ls.get('wk_tab', '') || (s.now.length || !w7.now.length ? 'end' : 'week'); if (tab === 'mine' && !mineL.length) tab = 'end'; const cur = tab === 'week' ? w7 : s;
-  const like = new Set((profile.interests || []).flatMap(i => INT_CAT[i] || [])), fit = i => i.k === 'esc' || like.has(i.cat), pool = cur.now;
+  const mineI = profile.interests || [], liked = i => W.ints(i).some(x => mineI.includes(x)), fit = i => i.k === 'esc' || liked(i), pool = cur.now;
   const area = pool.some(i => i.region === ls.get('wk_area', '')) ? ls.get('wk_area', '') : '', fls = Object.keys(W.FILTERS).filter(k => { const n = pool.filter(W.FILTERS[k][1]).length; return n && n < pool.length; }); if (!fls.includes(wkFl)) wkFl = '';
   const kindOf = i => i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : EscCal.CATS[i.cat] ? i.cat : 'other', kinds = Object.keys(EscCal.CATS).filter(k => pool.some(i => kindOf(i) === k)), kind = kinds.length > 1 && kinds.includes(ls.get('wk_kind', '')) ? ls.get('wk_kind', '') : '';
   const ok = i => (!kind || kindOf(i) === kind) && (!area || i.region === area || (i.k === 'esc' && !i.region)) && (!wkFl || W.FILTERS[wkFl][1](i)), narrowed = area || wkFl || kind;
   const now = cur.now.filter(ok).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0)), shown = wkAll ? now : now.slice(0, 5), nextUp = !now.length && !narrowed ? cur.next[0] : null;   // early to late, five at most until they ask for more
   const tag = !now.every(fit);   // when everything suits them, the label says nothing
-  const chip = i => { if (i.off) return ''; if (i.k === 'esc') return '<em class="wk-c esc">Escapaid</em>'; if (saves[i.id] && tab !== 'mine') return '<em class="wk-c on">Saved</em>'; if (i.closes && i.closes >= td && i.closes <= W.add(td, 5)) return `<em class="wk-c">Closes ${i.closes === td ? 'today' : W.day(i.closes, { weekday: 'short' })}</em>`; return tag && like.has(i.cat) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''; };
+  const chip = i => { if (i.off) return ''; if (i.k === 'esc') return '<em class="wk-c esc">Escapaid</em>'; if (saves[i.id] && tab !== 'mine') return '<em class="wk-c on">Saved</em>'; if (i.closes && i.closes >= td && i.closes <= W.add(td, 5)) return `<em class="wk-c">Closes ${i.closes === td ? 'today' : W.day(i.closes, { weekday: 'short' })}</em>`; return tag && liked(i) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''; };
   const row = (i, more = '') => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc(W.line(i))}</small>${crewGo[i.id] && !i.off ? `<small class="wk-crew">${esc(crewLine(i.id))}</small>` : ''}${more}</span>${chip(i)}</button>`;
   const ask = ctl.did_you_go ? Object.entries(saves).filter(([, x]) => x.went === null && x.date && x.date < td && x.date >= W.add(td, -9)).sort((a, b) => b[1].date.localeCompare(a[1].date))[0] : null, out = ctl.did_you_go ? weeksOut() : 0;
   const name = tab === 'week' ? 'This week' : ctl.t_panel || 'This weekend', tabs = `<div class="wk-tabs" role="group" aria-label="Show">${[['end', 'Weekend'], ['week', 'This week'], ...(mineL.length ? [['mine', `Your plans<b>${mineL.length}</b>`]] : [])].map(([k, t]) => `<button data-wk="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
@@ -385,23 +384,10 @@ function wireWeekend(box) {
   if ($('wkShare')) $('wkShare').onclick = async () => { const W = window.EscWeekend, td = ttToday(), wk = (wkTab || ls.get('wk_tab', '')) === 'week', text = wk ? W.share(W.split(wkItems(), td, [td, W.add(td, 6)]), 'This week') : W.share(W.split(wkItems(), td));
     try { if (navigator.share) return await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e.name === 'AbortError') return; }
     window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
-/* Help me pick: two taps, three ideas, one reason each. For people who don't know what they want yet; the full calendar is still there for everybody else. */
-function openPick() { const W = window.EscWeekend, td = ttToday(), kindOf = i => i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : EscCal.CATS[i.cat] ? i.cat : 'other', like = new Set((profile.interests || []).flatMap(i => INT_CAT[i] || []));
-  const n0 = new Date(), nowM = n0.getHours() * 60 + n0.getMinutes(), all = wkItems().filter(i => !i.off && !saves[i.id] && (i.date > td || (i.date === td && W.mins(i.starts) > nowM)));
-  const span = { end: W.range(td), week: [td, W.add(td, 6)], month: [td, W.add(td, 30)] }, within = k => all.filter(i => i.date >= span[k][0] && i.date <= span[k][1]);
-  const S = { when: within('end').length ? 'end' : within('week').length ? 'week' : 'month', kind: '', at: 0 }, o = openFull('<div class="full-hd"><small>The Escapaid calendar</small><h2 style="padding-right:48px">Help me pick</h2></div><div id="pkB"></div>');
-  const saved = i => ((calCounts[i.date.slice(0, 4) + '-' + (+i.date.slice(5, 7) - 1)] || {})[i.id] || {}).interested || 0;
-  const score = i => (crewGo[i.id] ? 4 : 0) + (like.has(i.cat) ? 3 : 0) + (i.region && i.region === ls.get('wk_area', '') ? 2 : 0) + Math.min(2, saved(i) / 3) + (W.free(i) ? 1 : 0);
-  const why = i => crewGo[i.id] ? crewLine(i.id) : like.has(i.cat) ? `You said you like ${(EscCal.CATS[i.cat] || EscCal.CATS.other)[1].toLowerCase()}` : W.closes(i, td) && i.closes <= W.add(td, 7) ? W.closes(i, td) : saved(i) > 2 ? `${saved(i)} people saved it` : W.free(i) ? 'It\'s free' : i.date <= W.add(td, 2) ? 'Coming up soonest' : '';
-  const draw = () => { const pool = within(S.when), kinds = Object.keys(EscCal.CATS).filter(k => pool.some(i => kindOf(i) === k)); if (S.kind && !kinds.includes(S.kind)) S.kind = '';
-    const L = pool.filter(i => !S.kind || kindOf(i) === S.kind).sort((a, b) => score(b) - score(a) || a.date.localeCompare(b.date) || W.mins(a.starts) - W.mins(b.starts)); if (S.at >= L.length) S.at = 0; const three = L.slice(S.at, S.at + 3);
-    const chips = (k, list) => `<div class="pk-c" role="group">${list.map(([v, t]) => `<button data-${k}="${v}" aria-pressed="${S[k] === v}">${t}</button>`).join('')}</div>`;
-    o.querySelector('#pkB').innerHTML = `<p class="f">When?</p>${chips('when', [['end', 'This weekend'], ['week', 'This week'], ['month', 'Next 30 days']])}${kinds.length > 1 ? `<p class="f">What are you in the mood for?</p>${chips('kind', [['', 'Surprise me'], ...kinds.map(k => [k, EscCal.CATS[k][0]])])}` : ''}
-      <div class="pk-l">${three.map(i => `<button class="wk-r" data-pk="${i.date}" data-id="${i.id}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${esc([S.when === 'month' ? W.day(i.date, { month: 'long' }) : '', W.line(i)].filter(Boolean).join(' · '))}</small>${why(i) ? `<small class="wk-crew">${esc(why(i))}</small>` : ''}</span></button>`).join('') || '<p class="muted">Nothing there right now. Try another time.</p>'}</div>
-      ${L.length > 3 ? '<button class="btn wide" id="pkM">Show me three others</button>' : ''}`;
-    o.querySelectorAll('[data-when]').forEach(b => b.onclick = () => { S.when = b.dataset.when; S.at = 0; draw(); }); o.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { S.kind = b.dataset.kind; S.at = 0; draw(); });
-    o.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { o.querySelector('.full-x').click(); openOn(b.dataset.pk, b.dataset.id); }); const m = o.querySelector('#pkM'); if (m) m.onclick = () => { S.at += 3; draw(); }; };
-  draw(); }
+/* Help me pick (pick.js, loaded the first time it's needed) */
+async function pickLib() { await loadLib('pick.js?v=1', () => window.EscPick); if (!pickLib.up) { pickLib.up = true; EscPick.init({ W: EscWeekend, esc, toast, friendly, openFull, openOn, ls, still: RM, today: ttToday, interests: INTERESTS, icon: intIcon, profile: () => profile, items: wkItems, saved: id => !!saves[id], crew: id => crewGo[id], crewLine, cat: i => (EscCal.CATS[i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : i.cat] || EscCal.CATS.other)[0],
+  savedBy: i => ((calCounts[i.date.slice(0, 4) + '-' + (+i.date.slice(5, 7) - 1)] || {})[i.id] || {}).interested || 0, scene: i => EscScenes.html(EscScenes.kind(i), { starts: i.starts }), save: id => savePlan(id), send: id => { const l = calList.find(x => x.id === id); if (l) sendEvent(l); }, ideas: () => ctl.t_ideas, canSend: () => !!ctl.tips, sendIn: () => sendIn() }); } return EscPick; }
+async function openPick() { try { return (await pickLib()).open(); } catch (e) { toast('No connection. Try again in a moment.'); } }
 /* open a day's card from anywhere, on the right month */
 function openOn(day, id) { const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1; if (view !== 'cal') setView('cal'); if (calY !== y || calM !== m) { calY = y; calM = m; calFl = 'all'; renderCal(false); } openDayCard(day, null, id); }
 /* Send an event (sendin.js) and the once-a-day "opened the calendar" mark that tells us if it's worth coming back to */
@@ -1322,7 +1308,8 @@ function sceneHTML(k) {
   if (k === 'road') return '<i class="sc-sun"></i><svg class="sc-rd" viewBox="0 0 400 200" preserveAspectRatio="none"><path class="g" d="M0 110h400v90H0z"/><path class="r" d="M170 110h60l120 90H50z"/><path class="ln" d="M200 116v84"/></svg>';
   return '<i class="sc-rays"></i><i class="sc-orb"></i>';
 }
-const evScene = () => 'outdoor'; // one outdoor, active-living scene that suits every Escapaid activity
+/* the banner on an event card: a picture of the thing you'd be doing, under a sky that matches the start time (scenes.js) */
+const band = (x, chip, date, flip) => `<div class="dc-band">${EscScenes.html(EscScenes.kind(x), { starts: x.starts, flip })}<div class="dc-top">${chip}<span class="dc-date">${date}</span></div><svg class="dc-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 36 200 20s120-22 200 2v18H0z"/></svg></div>`;
 let dcOpen = null;
 /* under a saved event: a private note, and whether their Crew can see they're going */
 function drawPlan(el, id) { if (!el) return; const p = saves[id]; if (!p) { el.innerHTML = ''; return; }
@@ -1367,25 +1354,22 @@ function openDayCard(day, from, focusId) {
       ${r.mood ? `<p class="dc-mood">“${esc(r.mood)}”</p>` : ''}
       <div class="dc-tags">${r.follows_me ? '<span>Follows you</span>' : ''}${r.following && !r.is_me ? '<span>Following</span>' : ''}${twin ? '<span>Same day as you</span>' : ''}</div>
       <div class="dc-act">${act}</div></article>`; };
-  const evCard = e => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
+  const evCard = (e, flip) => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
     const parts = String(f.detail || '').split('·').map(x => x.trim()).filter(Boolean), kick = parts.length > 1 ? parts[0] : f.tag, place = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0] || '';
-    const mission = e.mission || (f.place && f.place.mission), sc = evScene(e, f);
+    const mission = e.mission || (f.place && f.place.mission);
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
-    return `<article class="dc-card dc-ev" data-card="${e.id}"><div class="dc-band"><div class="dc-scene sc-${sc}" aria-hidden="true">${sceneHTML(sc)}</div>
-        <div class="dc-top"><span class="dc-chip">${done ? 'Roamed ✓' : esc(f.tag)}</span><span class="dc-date">${today ? 'Today' : nice}</span></div>
-        <svg class="dc-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 36 200 20s120-22 200 2v18H0z"/></svg></div>
+    return `<article class="dc-card dc-ev" data-card="${e.id}">${band(e, `<span class="dc-chip esc">${done ? 'Roamed ✓' : esc(f.tag)}</span>`, today ? 'Today' : nice, flip)}
       <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3><p class="dc-place">${pin}${esc(place || 'Place TBA')}</p>
       <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
       <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? '<p class="dc-note">You were there. It\'s on your Trail Card.</p>' : ''}</div>${up && !done ? flagBtn(e.id) : ''}</div></article>`; };
-  const lsCard = l => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
+  const lsCard = (l, flip) => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', tag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg>', note = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg>';
     const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M3 19.5a5.5 5.5 0 0 1 11 0M15 14.2a4.6 4.6 0 0 1 6 4.6"/></svg>', bellI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg>';
     const KN = EscWeekend.known, tbaT = !KN(l.starts), tbaP = !KN(l.venue), place = EscWeekend.spot({ place: l.venue, area: l.area }), tell = up && !cx && (tbaT || tbaP) && ctl.reminders === true;   // announced later: savers hear about it
     const when = [KN(l.starts) || 'TBA', l.end_date && l.end_date !== l.date ? 'until ' + new Date(l.end_date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
-    return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}"><div class="dc-oxb"><svg class="dc-route" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 96C60 96 70 40 140 44s90 52 160 30 60-46 110-50"/></svg>
-        <div class="dc-top"><span class="dc-chip">${cx ? 'Cancelled' : 'Around T&amp;T · ' + esc(lsCat(l))}</span><span class="dc-date">${today ? 'Today' : nice}</span></div></div>
+    return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}">${band(l, `<span class="dc-chip">${cx ? 'Cancelled' : 'Around T&amp;T · ' + esc(lsCat(l))}</span>`, today ? 'Today' : nice, flip)}
       <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3><p class="dc-place">${pin}${esc(place)}</p>
       <ul class="dc-rows"><li>${clock}<span><small>Starts</small>${esc(when)}</span></li><li>${tag}<span><small>Entry</small>${esc(KN(l.price) || (l.link ? 'TBA. Check the organiser’s page' : 'TBA'))}</span></li>${(l.tags || []).length ? `<li>${heart}<span><small>Good for</small>${esc(EscWeekend.suits(l).join(', '))}</span></li>` : ''}${l.closes_on && l.closes_on >= ttToday() ? `<li>${bellI}<span><small>Sign-up closes</small>${EscWeekend.day(l.closes_on, { weekday: 'long', day: 'numeric', month: 'long' })}</span></li>` : ''}${l.note ? `<li>${note}<span><small>Good to know</small>${esc(l.note)}</span></li>` : ''}</ul>
       ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<div class="dc-quick"><button data-dc="cal" data-id="${l.id}">Add to calendar</button>${!tbaP ? `<button data-dc="map" data-id="${l.id}">Directions</button>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></div><p class="dc-more">${crewGo[l.id] ? `<b>${esc(crewLine(l.id))}</b>` : c.interested > 2 ? `${c.interested} people saved this` : tell ? `Save it and we'll tell you when the ${tbaT ? tbaP ? 'time and place are' : 'time is' : 'place is'} announced.` : ''}</p>` : ''}`}
@@ -1393,7 +1377,7 @@ function openDayCard(day, from, focusId) {
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
   const at = x => EscWeekend.mins(x.starts);   // time TBA goes last
   const evts = [...evs, ...lst].sort((a, b) => at(a) - at(b)), deck = [...mine, ...others, ...evts];
-  const cards = deck.map(x => 'bday' in x ? bdCard(x) : x.category ? lsCard(x) : evCard(x));
+  const seenK = {}, cards = deck.map(x => { if ('bday' in x) return bdCard(x); const k = EscScenes.kind(x), flip = (seenK[k] = (seenK[k] || 0) + 1) % 2 === 0; return x.category ? lsCard(x, flip) : evCard(x, flip); });   // two of the same kind on one day face opposite ways
   const stop = x => 'bday' in x ? ['Birthday', x.is_me ? 'You' : String(x.display_name).split(/\s+/)[0]] : [EscWeekend.time(x), x.category ? x.title : (calInfo ? calInfo(x).title : x.name)];
   const nEv = evs.length + lst.length;
   const tag = [rows.length ? `${rows.length} birthday${rows.length > 1 ? 's' : ''}` : '', nEv ? `${nEv} event${nEv > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
@@ -1419,6 +1403,7 @@ function openDayCard(day, from, focusId) {
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), next = today && !rows.length ? deck.findIndex(x => at(x) >= nowM) : 0;
   const start = focusId ? all.findIndex(c => c.dataset.card === focusId) : next;
   if (start > 0) requestAnimationFrame(() => go(start));
+  if (all.length > 1 && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ds-off', !e.isIntersecting)), { root: tr }); all.forEach(c => io.observe(c)); }   // the art only moves on the card you can see
   if (stops.length) { let was = -1; const see = () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); if (i !== was) { was = i; mark(i); } }; tr.addEventListener('scroll', see, { passive: true }); }
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
@@ -2310,8 +2295,8 @@ async function renderRegistry(el, keep) {
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
     const B = $('regBody');
     if (sec === 'events') return renderEvents(B);
-    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=4', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
-      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
+    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=5', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
+      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
