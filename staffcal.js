@@ -90,7 +90,7 @@ function wireFeed(el) { const F = feed; if (!F) return; el.querySelectorAll('[da
     for (const k of [...F.changed.map(k => [k, Object.fromEntries(k.diff.map(f => [f, k.r[f]]))]), ...F.off.map(k => [k, { status: 'cancelled' }])]) { const p = { ...k[0].l, ...k[1] }; Object.keys(p).forEach(f => p[f] == null && delete p[f]); const { error } = await sb.rpc('staff_save_listing', { p }); if (error) bad.push(`${k[0].r.title}: ${msg(error)}`); else u++; }
     let m = 0; for (const [on, ids] of Object.entries(F.marks)) { const { error } = await sb.rpc('staff_check_listings', { p_ids: ids, p_on: on }); if (error) bad.push(msg(error)); else m += ids.length; }
     if (F.watch) await sb.rpc('staff_set_control', { p_k: 't_watch', p_v: F.watch }); if (untick.size) { await skipFeed([...untick]); untick = new Set(); }
-    toast(bad.length ? `Added ${n}, updated ${u}. ${bad.length} didn't go through: ${bad[0]}` : `Done. ${[n && `${n} added`, u && `${u} updated`, m && `${m} checked`].filter(Boolean).join(', ') || 'All saved'}.`); refresh(); }; }
+    toast(bad.length ? `Added ${n}, updated ${u}. ${bad.length} didn't go through: ${bad[0]}` : `Done. ${[n && `${n} added`, u && `${u} updated`, m && `${m} checked`].filter(Boolean).join(', ') || 'All saved'}.`); if (!bad.length && x.did) x.did('list'); refresh(); }; }
 
 /* ---- What's on ---- */
 /* what still shows as TBA to members */

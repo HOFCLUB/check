@@ -284,6 +284,7 @@ async function loadMine() {
   packs = pk.data || []; stamps = (ci.data || []).filter(c => c.events).sort((a, b) => a.events.seq - b.events.seq);
   credits = (cr.data || []).reduce((s, r) => s + r.delta, 0);
 }
+let liveAt = 0;   // when this person's own data was last fetched
 async function refresh() { await loadMine(); saveSnap(); renderAll(); }
 
 /* ---------- views ---------- */
@@ -328,6 +329,7 @@ function renderPass(uniq) {
   const unopened = packs.filter(p => !p.opened_at).length;
   $('v-pass').innerHTML = `
   ${unopened ? `<div class="panel row sp"><div><h3>${unopened} pack${unopened > 1 ? 's' : ''} waiting</h3><span class="muted">Open them to fill your album.</span></div><button class="btn go" data-go="packs">Open</button></div>` : ''}
+  <div id="rwTrail">${reward('panel')}</div>
   <div class="panel"><div class="row sp"><h3>Season collection</h3><b>${uniq} / ${TARGET}</b></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TARGET}" aria-valuenow="${uniq}"><i style="width:${Math.min(100, uniq / TARGET * 100)}%"></i></div>
     <p class="hint">Reach 30 different Wild Cards to complete Season&nbsp;1. Showing up gets you close. Winning games at the hikes gets you there.</p></div>
   <div class="panel"><div class="row sp"><h3>Trail Card</h3><span class="muted" style="font-size:14px">${stamps.length} / 6</span></div><p class="hint" style="margin:0 0 14px">A stamp for every Born to Roam hike, scanned on the day. Tap the card to flip it.</p><div id="tcBox">${TrailCard.html(profile.display_name, stamps, fresh, finaleAnim)}</div></div>`;
@@ -408,7 +410,7 @@ function renderCal(animate) {
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const e = calEvents.find(x => x.id === b.dataset.ev); if (!e) return; const f = info(e), dt = new Date(e.date + 'T12:00:00'), done = stamps.some(s => s.event_id === e.id);
     openSheet(`<span class="pill ${done ? 'done' : ''}">${done ? 'Roamed ✓' : f.tag}</span><h2 style="margin-top:12px">${esc(f.title)}</h2>
       <p class="muted" style="margin:0 0 10px">${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
+      <dl class="kv">${f.detail ? `<dt>Where</dt><dd>${esc(f.detail)}</dd>` : ''}${e.mission || (f.place && f.place.mission) ? `<dt>Mission</dt><dd>${esc(e.mission || f.place.mission)}</dd>` : ''}<dt>Earn</dt><dd>${earnLine(e, f)}</dd></dl>${!done && e.date >= new Date().toISOString().slice(0, 10) ? '<button class="btn go" id="evBook" style="width:100%;margin-top:12px">Book</button>' : ''}`);
     if ($('evBook')) $('evBook').onclick = () => { $('sheet').hidden = true; openBooking(e.id); }; });
   calInfo = info;
   box.querySelectorAll('.cal-c[data-ev], .cal-row[data-ev]').forEach(b => { const e = calEvents.find(x => x.id === b.dataset.ev); if (e) b.onclick = () => b.classList.contains('cal-c') ? openDayCard(e.date, b) : openDayCard(e.date, null, e.id); });
@@ -949,7 +951,7 @@ function openEventEditor(e, done) {
       <label class="f" for="ePlace">Where</label><input id="ePlace" value="${esc(e.place || '')}" placeholder="e.g. Blanchisseuse">
       <label class="f" for="eInfo">What's included / short note</label><textarea id="eInfo" rows="3">${esc(e.info || '')}</textarea>
       <label class="f" for="eMis">Mission (optional)</label><textarea id="eMis" rows="2" maxlength="160" placeholder="e.g. Get your shot of the cove, post it and tag @official.escapaid on Instagram.">${esc(e.mission || '')}</textarea>
-      <p class="hint">Shows on the event and on the Born to Roam map. Reward it with a win pack in Staff › Check-in.</p>
+      <p class="hint">Shows on the event and on the Born to Roam map.${'proofs' in ctl ? '' : ' Reward it with a win pack in Staff › Check-in.'}</p><div id="eRwBox"></div>
       <label class="chk"><input type="checkbox" id="eBtr" ${e.season_id ? 'checked' : ''}><span>Born to Roam Season 1 hike (Trail Card stamp and Wild Card packs at check-in)</span></label>
       <label class="chk"><input type="checkbox" id="ePub" ${e.published !== false ? 'checked' : ''}><span>Show in the Calendar and Book</span></label></div>
     <div class="bk-sec"><h3><span>2</span>Price</h3>
@@ -973,9 +975,11 @@ function openEventEditor(e, done) {
     <div class="bk-sec"><h3><span>6</span>Messages</h3>
       <label class="f" for="eThx">Thank-you message after booking (blank = standard)</label><textarea id="eThx" rows="3">${esc(e.thanks || '')}</textarea>
       <label class="f" for="eShut">Message once bookings close (blank = standard)</label><textarea id="eShut" rows="3">${esc(e.closed_note || '')}</textarea></div>
+    ${'proofs' in ctl ? '<div class="bk-sec" id="eCard"></div>' : ''}
     <button class="btn go" id="eSave" style="width:100%">Save event</button><div class="err" id="eErr"></div>`);
   const sync = () => { $('ePrices').style.display = $('ePaid').checked ? '' : 'none'; $('eRideBox').style.display = $('eRide').checked ? '' : 'none'; };
   $('ePaid').onchange = sync; $('eRide').onchange = sync; sync();
+  let saveCard = null; if ('proofs' in ctl) missionLib().then(() => { if (o.isConnected) saveCard = EscStaffMission.editor($('eRwBox'), $('eCard'), e); }, () => {});   // what the mission earns, and the location card (staffmission.js)
   $('eSave').onclick = async () => {
     const qs = [...o.querySelectorAll('[data-q]')].filter(x => x.checked).map(x => x.dataset.q); if ($('eRide').checked) qs.push('pickup');
     const cl = $('eClose').value;
@@ -994,6 +998,7 @@ function openEventEditor(e, done) {
       if ($('eRide').checked) { const rr = await sb.rpc('staff_save_event_ride', { p_id: savedId || e.id, p_price: $('eR3').value.trim() === '' ? null : +$('eR3').value }); if (rr.error) toast(/staff_save_event_ride/.test(rr.error.message) ? 'Ride-only price not saved: run patch-16.sql in Supabase.' : rr.error.message); }
       const mr = await sb.rpc('staff_save_event_mission', { p_id: savedId || e.id, p_mission: $('eMis').value.trim() }); if (mr.error) toast(/staff_save_event_mission/.test(mr.error.message) ? 'Mission not saved: run patch-15.sql in Supabase.' : mr.error.message); }
     if (error) { $('eErr').textContent = /staff_save_event/.test(error.message) ? 'Run patch-7.sql in Supabase to turn this on.' : error.message.replace(/^.*?:\s/, ''); $('eSave').disabled = false; return; }
+    const cardErr = saveCard ? await saveCard(savedId || e.id) : ''; if (cardErr) { $('eErr').textContent = 'The event is saved. ' + cardErr; $('eSave').disabled = false; e.id = savedId || e.id; done && done(); return; }
     toast('Event saved'); o.querySelector('.full-x').click();
     sb.from('events').select('*').order('date').then(r => { calEvents = (r.data || []).filter(x => x.published !== false); });
     done && done();
@@ -1041,9 +1046,11 @@ function handleGo(q) {
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'tip') { setView('cal'); setTimeout(() => ctl.tips ? sendIn(p.get('mine') === '1') : toast('This switches on soon. For now, message us on Instagram.'), 300); }
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
+  else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
+  else if (go === 'routine' && isStaff) { setView('staff'); setTimeout(openRoutine, 80); }
   else if (go === 'bookings') openMyBookings();
   else if (go === 'book') openBooking(p.get('ev') || undefined);
-  else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go);
+  else if (go === 'packs' || go === 'cards' || go === 'roam' || go === 'hof' || go === 'cal' || go === 'me') { setView(go === 'cards' ? 'album' : go === 'packs' ? 'packs' : go); if (['packs', 'cards', 'roam'].includes(go) && liveAt && Date.now() - liveAt > 15000) refresh().then(() => { liveAt = Date.now(); return loadRewards(); }, () => {}); }
   else if (go === 'wallet') openWallet();
   else if (go === 'safety' && ['founder', 'admin'].includes(staffRole)) { reg.secs = reg.secs || {}; reg.secs.people = 'safety'; staffSub = 'people'; setView('staff'); }
   if (go === 'cal' && /^\d{4}-\d\d-\d\d$/.test(p.get('on') || '')) setTimeout(async () => { const id = p.get('ls'); if (p.get('save') === '1' && id && !saves[id] && calList.some(l => l.id === id)) { const e = await savePlan(id); if (!e) toast('Saved to your plans'); } openOn(p.get('on'), id); }, 60);
@@ -1337,6 +1344,9 @@ function flagSheet(id, title) { const W = [['when', 'Date or time'], ['where', '
   o.querySelector('#fgS').onclick = async e => { const n = o.querySelector('#fgN').value.trim(), er = o.querySelector('#fgE'); er.textContent = ''; if (!what) return er.textContent = 'Pick what\'s wrong.'; if (what === 'other' && n.length < 4) return er.textContent = 'Tell us what\'s wrong.'; e.target.disabled = true;
     const { error } = await sb.rpc('flag_event', { p_id: id, p_what: what, p_note: n || null }); if (error && !/already told us/.test(error.message)) { e.target.disabled = false; return er.textContent = friendly(error); }
     (flagged = flagged || new Set()).add(id); document.querySelectorAll(`[data-flag="${id}"]`).forEach(x => x.textContent = 'You told us about this one. Thank you.'); o.querySelector('.full-x').click(); toast(error ? 'You already told us about this one' : 'Sent. We\'ll check it.'); }; }
+/* what an Escapaid event earns. The mission line only shows when photos are open to everybody and this event takes them */
+const missionPays = e => ctl.proofs === 'on' && !!e.mission && 'proof_reward' in e && e.proof_reward !== 'none' && e.date >= (ctl.proof_from || '');
+const earnLine = (e, f) => (f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in') + (missionPays(e) ? '. Send a photo of the mission after and there\'s another pack in it' : '');
 function openDayCard(day, from, focusId) {
   if (!flagged) loadFlags().then(() => flagged && flagged.forEach(id => document.querySelectorAll(`[data-flag="${id}"]`).forEach(x => x.textContent = 'You told us about this one. Thank you.')), () => {});
   const rows = (calBd[calY + '-' + calM] || []).filter(r => r.bday === day), evs = calEvents.filter(e => e.date === day), lst = calList.filter(l => l.date === day).sort((a, b) => EscWeekend.mins(a.starts) - EscWeekend.mins(b.starts));
@@ -1356,13 +1366,13 @@ function openDayCard(day, from, focusId) {
       <div class="dc-act">${act}</div></article>`; };
   const evCard = (e, flip) => { const f = calInfo ? calInfo(e) : { title: e.name, tag: 'Escapaid', detail: '' }, done = stamps.some(s => s.event_id === e.id), up = e.date >= ttToday();
     const parts = String(f.detail || '').split('·').map(x => x.trim()).filter(Boolean), kick = parts.length > 1 ? parts[0] : f.tag, place = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0] || '';
-    const mission = e.mission || (f.place && f.place.mission);
+    const mission = e.mission || (f.place && f.place.mission), photo = done && window.EscRewards && 'proofs' in ctl && EscRewards.due(e.id);
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
     return `<article class="dc-card dc-ev" data-card="${e.id}">${band(e, `<span class="dc-chip esc">${done ? 'Roamed ✓' : esc(f.tag)}</span>`, flip)}
       <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3><p class="dc-place">${pin}${esc(place || 'Place TBA')}</p>
-      <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${f.tag === 'Born to Roam' ? 'A Trail Card stamp and a Wild Card pack, scanned at check-in' : 'A stamp, scanned at check-in'}</span></li></ul>
-      <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? '<p class="dc-note">You were there. It\'s on your Trail Card.</p>' : ''}</div>${up && !done ? flagBtn(e.id) : ''}</div></article>`; };
+      <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${earnLine(e, f)}</span></li></ul>
+      <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? `${photo ? `<button class="btn go" data-dc="proof" data-id="${e.id}">Mission complete</button>` : ''}<p class="dc-note">You were there. It's on your Trail Card.</p>` : ''}</div>${up && !done ? flagBtn(e.id) : ''}</div></article>`; };
   const lsCard = (l, flip) => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', tag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg>', note = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg>';
@@ -1407,6 +1417,7 @@ function openDayCard(day, from, focusId) {
   if (stops.length) { let was = -1; const see = () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); if (i !== was) { was = i; mark(i); } }; tr.addEventListener('scroll', see, { passive: true }); }
   o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
+    if (k === 'proof') { close(); return setTimeout(() => EscRewards.send(b.dataset.id), 300); }
     if (k === 'reg') { const l = calList.find(x => x.id === b.dataset.id); if (!l || !l.link) return; sb.rpc('listing_click', { p_id: l.id }).then(() => {}, () => {}); window.open(l.link, '_blank', 'noopener'); return; }
     if (k === 'int') { const id = b.dataset.id, was = !!saves[id]; b.disabled = true; const e2 = was ? await dropPlan(id) : await savePlan(id); b.disabled = false; if (e2) return toast(friendly(e2));
       b.setAttribute('aria-pressed', !was); b.textContent = was ? 'Save it' : 'Saved ✓'; drawPlan(o.querySelector(`[data-plan="${id}"]`), id); if (!was) toast('Saved to your plans'); return; }
@@ -1593,14 +1604,14 @@ function badgeSVG(k, cls = '') {
     <path d="M14 84h92l-6 14H20z" fill="#FF9900"/><text x="60" y="94.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="${BADGES[k].name.length > 11 ? 8.6 : 10.5}" letter-spacing="${BADGES[k].name.length > 11 ? 1 : 1.6}" fill="#262C02">${esc(BADGES[k].name.toUpperCase())}</text></svg>`;
 }
 let myBadges = [];
+const tourDue = () => !ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1;   // first-timers see the app guide first; badges and cards follow when it closes
 async function loadBadges() {
   const { data, error } = await sb.from('user_badges').select('badge,earned_at,seen_at').order('earned_at'); if (error) return;
   (data || []).forEach(b => { const m = /^bday_(\d{4})$/.exec(b.badge); if (m) bdayBadge(m[1]); }); myBadges = (data || []).filter(b => BADGES[b.badge]); renderBadgesPanel();
-  const tourDue = !ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1; // first-timers see the app guide first; the badge follows when it closes
-  if (!document.querySelector('#tour') && !tourDue) celebrateBadges();
+  if (!document.querySelector('#tour') && !tourDue()) celebrateBadges();
 }
 function celebrateBadges() {
-  const b = myBadges.find(x => !x.seen_at); if (!b || document.querySelector('.bdg-cel')) return;
+  if (document.querySelector('.bdg-cel')) return; const b = myBadges.find(x => !x.seen_at); if (!b) return rewardNews();
   const d = BADGES[b.badge], o = document.createElement('div'); o.className = 'bdg-cel'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Badge unlocked');
   o.innerHTML = `<div class="bdg-in"><small>Badge unlocked</small><div class="bdg-stage"><i class="bdg-halo"></i><i class="bdg-rays"></i>${badgeSVG(b.badge, 'big')}</div>
     <h2>${esc(d.name)}</h2><p>${esc(d.line)}</p><p class="bdg-where">Your badges live in <b>Me → Badges</b>. More unlock as you roam.</p>
@@ -1700,7 +1711,7 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
   const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined), fl = await sb.rpc('my_flags').then(r => r.data || undefined, () => undefined);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl }); btn.disabled = false; toast('Your data file is ready'); }
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}) }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1708,12 +1719,12 @@ function deleteSheet() {
     <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
   $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
   $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
-    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); } catch (e) {}
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } } catch (e) {}
     const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
     if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
     toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
 }
-const LOGWORDS = { staff_insert: 'Added to staff', staff_update: 'Staff role changed', staff_delete: 'Removed from staff', events_changed: 'Event price or places changed', app_settings_changed: 'Reward rules changed', hof_card_linked: 'HOF card linked', hof_card_on_two_accounts: 'One HOF card on two accounts', backup_downloaded: 'Backup downloaded', account_deleted: 'Account deleted', moderated: 'Report handled', patch31_run: 'Security update installed' };
+const LOGWORDS = { staff_insert: 'Added to staff', staff_update: 'Staff role changed', staff_delete: 'Removed from staff', events_changed: 'Event price or places changed', app_settings_changed: 'Reward rules changed', hof_card_linked: 'HOF card linked', hof_card_on_two_accounts: 'One HOF card on two accounts', backup_downloaded: 'Backup downloaded', account_deleted: 'Account deleted', moderated: 'Report handled', place_card: 'Location card changed', mission_photo: 'Mission photo checked', event_reward: 'Mission reward changed', routine_changed: 'Routine changed', control_changed: 'Setting changed', patch31_run: 'Security update installed' };
 async function renderSafety(el) {
   el.innerHTML = escLoad(); const { data: d, error } = await sb.rpc('staff_safety');
   if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${esc(soon(error, 'staff_safety', 'Run patch-31-security.sql in Supabase to turn this on.'))}</p></div>`; return; }
@@ -1731,7 +1742,7 @@ async function renderSafety(el) {
   el.querySelectorAll('[data-md]').forEach(b => twoTap(b, 'Tap again', async () => { const { error: e2 } = await sb.rpc('staff_moderate', { p_report: +b.dataset.md, p_action: b.dataset.ac }); if (e2) throw e2; toast('Done'); renderSafety(el); }));
   if ($('bkGo')) $('bkGo').onclick = async () => { const b = $('bkGo'), e = $('bkErr'); e.textContent = ''; if (!$('bkPw').value) return e.textContent = 'Type your password first.'; b.disabled = true; b.textContent = 'Preparing…';
     try { const c = await sb.auth.signInWithPassword({ email: user.email, password: $('bkPw').value }); if (c.error) throw new Error('That password isn\'t right.'); const { data: f, error: e2 } = await sb.rpc('founder_backup'); if (e2) throw e2;
-      saveFile('escapaid-backup-' + ttToday() + '.json', f); ls.set('bk_last', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })); toast('Backup saved to your downloads'); $('bkPw').value = ''; } catch (x) { e.textContent = friendly(x); }
+      saveFile('escapaid-backup-' + ttToday() + '.json', f); ls.set('bk_last', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })); toast('Backup saved to your downloads'); routineTick('backup'); $('bkPw').value = ''; } catch (x) { e.textContent = friendly(x); }
     b.disabled = false; b.textContent = 'Download backup'; };
 }
 /* Followers / Following lists (patch 26): tap a count on any profile you can see, like Instagram and TikTok */
@@ -1864,9 +1875,20 @@ function playSocAd() {
   if (!window.SocAd) return;
   try { SocAd.mount($('socAd'), { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); }
 }
+/* Location cards and mission photos (rewards.js): loads after sign-in, once the database has them */
+const reward = k => window.EscRewards && 'proofs' in ctl ? EscRewards[k]() : '';
+const drawRewards = () => { if ($('rwTrail')) $('rwTrail').innerHTML = reward('panel'); if ($('rwAlbum')) $('rwAlbum').innerHTML = reward('album'); };
+async function loadRewards() {
+  if (!('proofs' in ctl) || !user) return;
+  try { await loadLib('rewards.js?v=1', () => window.EscRewards);
+    EscRewards.init({ sb, esc, toast, friendly, okImg, shrink, openFull, sheet: openSheet, uid: () => user.id, hiked: () => stamps.length > 0, draw: drawRewards, next: () => celebrateBadges(), packs: async () => { await refresh().catch(() => {}); setView('packs'); }, album: () => { setView('album'); setTimeout(() => { const p = $('plAlb'); if (p) p.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, 200); } });
+    await EscRewards.load(); } catch (e) { return; }
+  drawRewards(); if (!tourDue()) celebrateBadges();
+}
+function rewardNews(n = 0) { if (!window.EscRewards || !('proofs' in ctl)) return; if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])') || !$('packov').hidden) return n < 20 && setTimeout(() => rewardNews(n + 1), 4000); EscRewards.news(); }
 function renderAlbum(uniq) {
   if (!designs.length) { $('v-album').innerHTML = escLoad('Loading the Wild Cards'); return; }
-  $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><button class="trade-cta" id="tradeBtn"><span>⇄</span><b>Trade spares</b><small>Swap duplicates with other Roamers</small><i>›</i></button><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p>` +
+  $('v-album').innerHTML = `<div class="row sp"><h2>Wild Card Album</h2><b>${uniq} / 60</b></div><button class="trade-cta" id="tradeBtn"><span>⇄</span><b>Trade spares</b><small>Swap duplicates with other Roamers</small><i>›</i></button><p class="muted" style="margin-top:0">Season 1 · 5 realms · tap any Wild Card for its field guide.</p><div id="rwAlbum">${reward('album')}</div>` +
     REALMS.map(r => { const ds = designs.filter(d => d.realm === r), got = ds.filter(d => mine[d.id]).length;
       return `<div class="realm"><h3>${r}</h3><span>${got} / ${ds.length}</span></div><div class="tiles">${ds.map(d => tileHTML(d)).join('')}</div>`; }).join('');
 }
@@ -1883,7 +1905,7 @@ function detail(id) {
 }
 
 /* ---------- packs: foil pack design + rarity-driven opening ---------- */
-const PK_KIND = { event: 'Wild Card pack', bonus: 'Bonus pack', win: 'Winner pack' };
+const PK_KIND = { event: 'Wild Card pack', bonus: 'Bonus pack', win: 'Winner pack', mission: 'Mission pack' };
 // rarity light: what leaks from the seams and bursts out (best card decides)
 const RLIGHT = { Common: ['#F4FFAE', '#ffffff'], Uncommon: ['#8ef0b4', '#F4FFAE'], Rare: ['#dfeaf0', '#9fd8ff', '#ffffff'], Legendary: ['#ffd56a', '#ffb02e', '#fff3c4'], Holo: ['#ffb3ec', '#9ff5e6', '#fff1a8', '#b5c8ff', '#f3b0ff'] };
 function zig(n, y, h, up) { let p = []; for (let i = 0; i <= n; i++) p.push(`${(i / n * 100).toFixed(2)}% ${(y + (i % 2 ? (up ? -h : h) : 0)).toFixed(2)}%`); return p; }
@@ -2216,6 +2238,17 @@ function shrink(file, max) { return new Promise((res, rej) => { const im = new I
 
 /* ---------- staff: scan or search, check in, award a win ---------- */
 let events = [], evId = null, target = null, stream = null, raf = 0;
+/* The staff routine (routine.js): what to do this week and how. The button sits on top of Staff for everybody on the team */
+let rout = null;
+async function loadRoutine() { if (!isStaff || !('routine_alerts' in ctl)) return; const { data, error } = await sb.rpc('staff_routine'); if (error || !data || !data.tasks) return; gotRoutine(data); }
+function gotRoutine(d) { rout = d; attnSet('routine', d.tasks.some(t => t.mine && ['now', 'missed'].includes(t.state))); drawRoutine(); }
+async function routineLib() { await loadLib('routine.js?v=1', () => window.EscRoutine); EscRoutine.init({ sb, esc, toast, friendly, openFull, escLoad, lead: staffRole === 'founder', got: gotRoutine, go: staffGo, enablePush, ttDay: t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' }), pushOn: async () => pushOK() && Notification.permission === 'granted' && !!(await mySub()) }); }
+async function drawRoutine() { if (!$('stRoutine') || !rout) return; try { await routineLib(); } catch (e) { return; } const el = $('stRoutine'); if (!el) return; el.innerHTML = EscRoutine.button(rout); $('stRt').onclick = openRoutine; }
+async function openRoutine() { if (!('routine_alerts' in ctl)) return toast('Run file 8 in Supabase first.'); try { await routineLib(); } catch (e) { return toast('No connection. Try again in a moment.'); } EscRoutine.open(); }
+const routineTick = id => { if (isStaff && 'routine_alerts' in ctl) sb.rpc('staff_routine_tick', { p_id: id }).then(loadRoutine, () => {}); };
+function staffGo(k) { if (k === 'page') return window.open('/weekend/', '_blank', 'noopener'); reg.secs = reg.secs || {};
+  if (k === 'safety') { reg.secs.people = 'safety'; staffSub = 'people'; } else { staffSub = 'events'; reg.secs.events = k === 'missions' ? 'missions' : 'calendar'; if (k === 'numbers' || k === 'calendar') window.__calTab = k === 'numbers' ? 'num' : 'on'; } setView('staff'); }
+async function missionLib() { await loadLib('staffmission.js?v=1', () => window.EscStaffMission); EscStaffMission.init({ sb, esc, toast, friendly, okImg, twoTap, openFull, escLoad, cropPhoto, role: staffRole, uid: () => user.id, changed: () => checkStaffDots(), setCtl: (k, v) => { ctl[k] = v; saveSnap(); } }); }
 async function renderStaff() {
   if (!isStaff) return setView('roam');
   if (!events.length) { const { data } = await sb.from('events').select('id,seq,name,date').order('seq'); events = data || []; }
@@ -2224,11 +2257,11 @@ async function renderStaff() {
   const tabs = [['checkin', 'Check-in'], ...(lead ? [['todo', 'To do'], ['people', 'People'], ['events', 'Events']] : [])];
   if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
-  <div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
+  <div id="stRoutine"></div><div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
   <div id="stBody"></div><button class="link" data-go="me">Back to Me</button>`;
   $('stSeg').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stopScan(); staffSub = b.dataset.st; renderStaff(); });
   $('v-staff').querySelector('[data-go]').onclick = () => { stopScan(); setView('me'); };
-  const body = $('stBody');
+  const body = $('stBody'); drawRoutine(); loadRoutine();
   if (['todo', 'people', 'events'].includes(staffSub)) { reg.group = staffSub; if (staffSub === 'todo') attnSet('staff', attn.staff); return renderRegistry(body); }
   body.innerHTML = `<div class="panel"><label class="f" for="stEv" style="margin-top:0">Event</label><select id="stEv">${events.map(e => `<option value="${e.id}">${esc(e.name)} · ${e.date}</option>`).join('')}</select>
     <div class="row" style="margin-top:14px"><button class="btn go" id="stScan">Scan QR</button><button class="btn" id="stFind">Search by name</button></div>
@@ -2284,19 +2317,21 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 const REG_GROUPS = {
   todo: [],
   people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['safety', 'Safety']],
-  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['news', 'News']]
+  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['news', 'News']]
 };
 async function renderRegistry(el, keep) {
   const g = reg.group || 'todo'; reg.secs = reg.secs || {};
   const redo = k => renderRegistry(el, k);
   if (g !== 'todo') {   // People and Events don't need the whole Register loaded
-    const secs = REG_GROUPS[g], sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
+    const secs = REG_GROUPS[g].filter(x => x[0] !== 'missions' || 'proofs' in ctl), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
     el.innerHTML = `<div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="regBody"></div>`;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
+    const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
     const B = $('regBody');
     if (sec === 'events') return renderEvents(B);
-    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=5', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
-      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
+    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=6', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
+      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, did: routineTick, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
+    if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
@@ -2315,12 +2350,14 @@ async function renderRegistry(el, keep) {
   // One inbox: every list that is waiting on someone, stacked, each with its own action buttons
   const parts = [['pending', 'New sign-ups', d.pending.length], ['tops', 'Staff tops to confirm', d.tops.length], ['dues', 'Dues to verify', d.dues.length], ['alerts', 'Alerts', d.alerts.length]];
   el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
-    <div id="tdBk"></div><div id="tdTp"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
+    <div id="tdBk"></div><div id="tdMs"></div><div id="tdTp"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
     ${parts.some(x => x[2]) ? '' : '<div class="panel"><p class="muted" style="margin:0">All clear. Nothing is waiting on you.</p></div>'}`;
   $('regRe').onclick = () => redo();
   sb.rpc('staff_bookings', { p_event: null }).then(({ data }) => { const n = (data || []).filter(b => b.status === 'submitted').length, x = $('tdBk'); if (!x || !n) return;
     x.innerHTML = `<button class="panel td-bk" id="tdBkGo"><span><b>${n} booking${n > 1 ? 's' : ''} to confirm paid</b><small>Open Events › Bookings</small></span><i>›</i></button>`;
     $('tdBkGo').onclick = () => { reg.group = 'events'; reg.secs.events = 'bookings'; reg.ev = ''; staffSub = 'events'; renderStaff(); }; });
+  if ('proofs' in ctl) sb.rpc('staff_proofs').then(({ data }) => { const n = data && data.waiting ? data.waiting.length : 0, x = $('tdMs'); if (!x || !n) return;
+    x.innerHTML = `<button class="panel td-bk" id="tdMsGo"><span><b>${n} mission photo${n > 1 ? 's' : ''} to check</b><small>Open Events › Missions</small></span><i>›</i></button>`; $('tdMsGo').onclick = () => staffGo('missions'); }, () => {});
   Promise.all([sb.rpc('staff_tips'), 'flags' in ctl ? sb.rpc('staff_flags') : { data: [] }]).then(([a, b]) => { const t = (a.data || []).length, f = (b.data || []).length, x = $('tdTp'), n = t + f; if (!x || !n) return;
     x.innerHTML = `<button class="panel td-bk" id="tdTpGo"><span><b>${[f && `${f} event${f > 1 ? 's' : ''} to check`, t && `${t} sent in`].filter(Boolean).join(', ')}</b><small>Open Events › Calendar › Sent in</small></span><i>›</i></button>`; $('tdTpGo').onclick = () => { window.__calTab = 'sent'; reg.group = 'events'; reg.secs.events = 'calendar'; staffSub = 'events'; renderStaff(); }; }, () => {});
   for (const [k, , n] of parts) if (n) { const B = $('td_' + k); await regSection(k, B, el, d, founder, redo); B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy)); }
@@ -2751,7 +2788,7 @@ async function boot() {
   offline(false); const p = profile; applyTheme(getTheme() !== 'system' ? getTheme() : p.theme);
   const ob = needsOB(p); if (ob) openOB(true);
   if (!fast) { show('s-main'); renderAll(); setView(view); } else if (r.changed) calmRender(); const gq = goParam(); ls.set('go_after', null); if (needsOB(p)) goLater = gq; else handleGo(gq);
-  loadAnn(); checkBookingDots(); checkStaffDots(); loadBadges();
+  liveAt = Date.now(); loadAnn(); checkBookingDots(); checkStaffDots(); loadRoutine(); loadBadges().then(loadRewards, loadRewards);
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
   const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
@@ -2782,7 +2819,7 @@ const dataSig = () => JSON.stringify([mine, packs.map(p => [p.id, p.opened_at]),
 async function softRefresh() {
   if (!(user && profile) || $('s-main').hidden || !$('packov').hidden || document.querySelector('.full, .sheet:not([hidden])')) return;
   if (Date.now() - lastSoft < 60000) return; lastSoft = Date.now();
-  const before = dataSig(); try { await loadMine(); } catch (e) { return; } if (dataSig() !== before) { saveSnap(); renderAll(); }
+  const before = dataSig(); try { await loadMine(); } catch (e) { return; } liveAt = Date.now(); if (dataSig() !== before) { saveSnap(); renderAll(); } loadRewards(); loadRoutine();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 45000) softRefresh(); });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) handleGo(e.data.go.slice(e.data.go.indexOf('?'))); }); }
@@ -2826,6 +2863,7 @@ const ATTN = {
   bk: { tab: 'me', el: '#meBk', cls: 'has-dot' },       // a booking changed since they last looked
   hof: { tab: 'hof' },                                   // a HOF team step is waiting on them
   staff: { tab: 'staff', el: '#stDot_todo' },        // Registry has things to check
+  routine: { tab: 'staff' },                          // a routine task of theirs is due today or missed
   setup: { tab: 'me', el: '#meSetupCard', cls: 'has-dot' } // profile setup not finished (snoozed with Later)
 };
 const attn = {};
@@ -2855,6 +2893,7 @@ async function checkStaffDots() {
   let n = 0;
   const { data } = await sb.rpc('staff_bookings', { p_event: null }); if (Array.isArray(data)) n += data.filter(b => b.status === 'submitted').length;
   try { reg.data = await regCall('regOverview'); reg.fresh = true; n += reg.data.pending.length + reg.data.dues.length + reg.data.tops.length + reg.data.alerts.length; } catch (e) {}
+  if ('proofs' in ctl) { const { data: ms } = await sb.rpc('staff_proofs'); if (ms && ms.waiting) n += ms.waiting.length; }
   attnSet('staff', n > 0);
 }
 

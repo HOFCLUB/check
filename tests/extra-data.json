@@ -1,0 +1,312 @@
+{
+ "my_place_cards": [
+  {
+   "id": "three-pools",
+   "art": "https://spzynrujiehnarhvolzf.supabase.co/storage/v1/object/public/avatars/a/x.jpg",
+   "got": true,
+   "area": "Blanchisseuse",
+   "date": "2026-12-13",
+   "name": "Three Pools",
+   "part": 1,
+   "seen": false
+  },
+  {
+   "id": "peechon-cove",
+   "art": "https://spzynrujiehnarhvolzf.supabase.co/storage/v1/object/public/avatars/a/x.jpg",
+   "got": true,
+   "area": "La Vache Bay",
+   "date": "2026-12-20",
+   "name": "Peechon Cove",
+   "part": 2,
+   "seen": false
+  },
+  {
+   "id": "today-trail-4c788",
+   "art": "https://spzynrujiehnarhvolzf.supabase.co/storage/v1/object/public/avatars/a/x.jpg",
+   "got": true,
+   "area": "Salybia",
+   "date": "2026-12-24",
+   "name": "Today Trail",
+   "part": 4,
+   "seen": false
+  }
+ ],
+ "my_proofs": {
+  "on": true,
+  "due": [
+   {
+    "date": "2026-12-24",
+    "event": "33333333-3333-3333-3333-333333333333",
+    "title": "Born to Roam Pt. 4 · Today Trail",
+    "until": "2026-12-31",
+    "mission": "Get a photo at the top."
+   }
+  ],
+  "sent": [],
+  "team": false,
+  "adult": true,
+  "cards": 1
+ },
+ "staff_proofs": {
+  "c": {
+   "proofs": "on",
+   "proof_days": 7,
+   "proof_from": "2026-12-24",
+   "mission_cards": 1
+  },
+  "done": 0,
+  "size": 1,
+  "packs": 0,
+  "share": [],
+  "waiting": [
+   {
+    "at": "2026-12-24T02:53:24.77562-04:00",
+    "id": "6f5259c2-abad-42cd-abb2-efea8c3763da",
+    "me": false,
+    "kid": false,
+    "date": "2026-12-24",
+    "name": "Maya",
+    "note": "made it",
+    "path": "00000000-0000-0000-0000-00000000000c/a.jpg",
+    "team": false,
+    "photo": null,
+    "share": true,
+    "title": "Born to Roam Pt. 4 · Today Trail",
+    "twice": false,
+    "handle": "maya",
+    "mission": "Get a photo at the top."
+   }
+  ]
+ },
+ "staff_routine": {
+  "me": "00000000-0000-0000-0000-00000000000a",
+  "lead": true,
+  "past": [
+   {
+    "all": 6,
+    "done": 0,
+    "week": "2026-12-14"
+   },
+   {
+    "all": 6,
+    "done": 0,
+    "week": "2026-12-07"
+   },
+   {
+    "all": 6,
+    "done": 0,
+    "week": "2026-11-30"
+   }
+  ],
+  "team": [
+   {
+    "id": "00000000-0000-0000-0000-00000000000b",
+    "name": "Admin",
+    "role": "admin"
+   },
+   {
+    "id": "00000000-0000-0000-0000-00000000000a",
+    "name": "Founder",
+    "role": "founder"
+   },
+   {
+    "id": "00000000-0000-0000-0000-00000000000f",
+    "name": "Scan",
+    "role": "scanner"
+   }
+  ],
+  "week": "2026-12-21",
+  "tasks": [
+   {
+    "by": "18:00",
+    "go": "numbers",
+    "id": "numbers",
+    "dow": 1,
+    "due": "2026-12-21",
+    "why": "To see what people want more of, before we plan the week.",
+    "auto": null,
+    "left": null,
+    "mine": true,
+    "heads": "09:00",
+    "owner": null,
+    "state": "missed",
+    "steps": [
+     "Open Numbers: who opened it, who came back, what they saved.",
+     "Pick one thing to do more of this week, and tell the team.",
+     "An event with lots of saves? Show the organiser their numbers."
+    ],
+    "title": "Read the numbers",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": false,
+    "owner_name": null
+   },
+   {
+    "by": "20:00",
+    "go": "calendar",
+    "id": "list",
+    "dow": 2,
+    "due": "2026-12-22",
+    "why": "x",
+    "auto": null,
+    "left": null,
+    "mine": true,
+    "heads": "16:00",
+    "owner": null,
+    "state": "missed",
+    "steps": [
+     "a"
+    ],
+    "title": "Go through this week's list",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": false,
+    "owner_name": null
+   },
+   {
+    "by": "18:00",
+    "go": "calendar",
+    "id": "chase",
+    "dow": 3,
+    "due": "2026-12-23",
+    "why": "An event with no time or place is an event nobody goes to.",
+    "auto": null,
+    "left": [
+     2,
+     4
+    ],
+    "mine": true,
+    "heads": "10:00",
+    "owner": null,
+    "state": "missed",
+    "steps": [
+     "On What's on, look for orange: TBA, or Needs a person. Start with the nearest date.",
+     "Call or message the organiser. Ask for the time, place, price and how people sign up.",
+     "Tap the event, fill in what they told you and save. Whoever saved it hears about it.",
+     "Couldn't reach them? Leave it as TBA and try again tomorrow. Never guess."
+    ],
+    "title": "Chase what's missing",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": false,
+    "owner_name": null
+   },
+   {
+    "by": "20:00",
+    "go": "calendar",
+    "id": "ahead",
+    "dow": 3,
+    "due": null,
+    "why": "A full calendar later starts with messages now.",
+    "auto": null,
+    "left": null,
+    "mine": true,
+    "heads": "10:00",
+    "owner": null,
+    "state": "off",
+    "steps": [
+     "On What's on, look at the next three months. Each one needs 8 or more events, at least 3 that aren't runs, and something on weekdays too.",
+     "Find the thinnest kind: hikes, rides, fitness and sports usually are.",
+     "Message two clubs and ask for their dates.",
+     "Anything confirmed: add it under Add, with a link."
+    ],
+    "title": "Look three months ahead",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": true,
+    "owner_name": null
+   },
+   {
+    "by": "12:00",
+    "go": "calendar",
+    "id": "weekend",
+    "dow": 4,
+    "due": "2026-12-24",
+    "why": "Somebody will drive an hour because of what we wrote. This is the most important one.",
+    "auto": true,
+    "left": null,
+    "mine": true,
+    "heads": "08:00",
+    "owner": null,
+    "state": "done",
+    "steps": [
+     "On What's on, open the link of every event happening Friday to Sunday.",
+     "Date, time, place and price still right? Mark it checked.",
+     "Something changed? Fix it. Cancelled? Cancel it, don't delete it, so people are told.",
+     "Can't confirm it by noon? Hide it."
+    ],
+    "title": "Check every event this weekend",
+    "active": true,
+    "done_at": "2026-12-24T02:53:24.629944-04:00",
+    "done_by": null,
+    "monthly": false,
+    "owner_name": null
+   },
+   {
+    "by": "19:00",
+    "go": "page",
+    "id": "share",
+    "dow": 4,
+    "due": "2026-12-24",
+    "why": "x",
+    "auto": null,
+    "left": null,
+    "mine": false,
+    "heads": "17:00",
+    "owner": "00000000-0000-0000-0000-00000000000f",
+    "state": "later",
+    "steps": [
+     "a",
+     "b"
+    ],
+    "title": "Share the weekend page",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": false,
+    "owner_name": "Scan"
+   },
+   {
+    "by": "20:00",
+    "go": "safety",
+    "id": "backup",
+    "dow": 7,
+    "due": "2026-12-27",
+    "why": "If anything ever goes wrong, this is what we restore from.",
+    "auto": null,
+    "left": null,
+    "mine": true,
+    "heads": "10:00",
+    "owner": "00000000-0000-0000-0000-00000000000a",
+    "state": "later",
+    "steps": [
+     "Open Safety and download the backup.",
+     "Put the file in the Founder's Vault.",
+     "It holds members' details, so never send it to anybody or drop it in a chat."
+    ],
+    "title": "Download the backup",
+    "active": true,
+    "done_at": null,
+    "done_by": null,
+    "monthly": false,
+    "owner_name": "Founder"
+   }
+  ],
+  "today": "2026-12-24",
+  "alerts": true
+ },
+ "staff_place_card": {
+  "id": "three-pools",
+  "art": "https://spzynrujiehnarhvolzf.supabase.co/storage/v1/object/public/avatars/a/x.jpg",
+  "area": "Blanchisseuse",
+  "have": 3,
+  "live": true,
+  "name": "Three Pools",
+  "part": 1,
+  "seen": 0
+ }
+}

@@ -12,6 +12,7 @@ window.ESC_DOCS = (() => {
 <tr><td>How often you like to get out (from the welcome)</td><td>To help us plan events and future suggestions. Never shown on your profile</td></tr>
 <tr><td>Your birthday (the day and month from your date of birth), your birthday tile choices, the birthday mood you write and birthday wishes</td><td>To show your birthday on the Escapaid calendar and let Roamers celebrate you. On unless you turn it off in Me, under Your birthday tile. Your birth year and age are never shown</td></tr>
 <tr><td>Events you send us, and any flyer you add</td><td>To check the event and put it on the calendar. Only you and the team can open the flyer, and we delete it once it's checked</td></tr>
+<tr><td>Mission photos</td><td>So the Escapaid team can check a mission you say you finished. Only you and the team can open them. We delete each one once it's checked, unless you ticked that Escapaid can share it (18 and over)</td></tr>
 <tr><td>Days you open the calendar</td><td>To count how many people use it and come back. We store the day, not what you looked at. The open weekend page only keeps totals and stores nothing about visitors</td></tr>
 <tr><td>Posts, photos, High Fives, follows</td><td>To run the community features you use</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
