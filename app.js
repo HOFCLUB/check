@@ -1054,6 +1054,7 @@ function handleGo(q) {
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'tip') { setView('cal'); setTimeout(() => ctl.tips ? sendIn(p.get('mine') === '1') : toast('This switches on soon. For now, message us on Instagram.'), 300); }
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
+  else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
   else if (go === 'routine' && isStaff) { setView('staff'); setTimeout(openRoutine, 80); }
   else if (go === 'bookings') openMyBookings();
@@ -1554,9 +1555,17 @@ const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead:
   { ic: wnSvg('<path d="M21 4 3 11l7 3 3 7z"/><path d="m10 14 5-5"/>'), t: 'Send it to a friend', d: 'One tap puts it in your chat. They don\'t need an account to see it.' },
   { ic: wnSvg('<path d="M13 3 5 13.5h6L10 21l9-11.5h-6z"/>'), t: 'Opens faster', d: 'The app starts on your last view, even when the signal is weak.' },
   { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'You\'re in control', d: 'Report or block at the bottom of any profile. Download your data or delete your account in Me, under Account.' }] };
+/* Christmas 2026: the same news, wrapped (gift.js). For anybody who hasn't opened the app since the changes. Merry Christmas until Boxing Day, Happy holidays until 6 January, then the plain list above. See it any time at ?go=gift */
+const GIFT = { id: 'xmas-2026', from: '2026-12-24', xmas: '2026-12-26', to: '2027-01-06' };
+const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && !ls.get('wn_' + GIFT.id + '_' + user.id, 0) && !ls.get('wn_' + WHATS_NEW.id + '_' + user.id, 0); };
+async function openGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!force) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
+  EscGift.init({ esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('event', 5), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
+    cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', done: go => { if (go) setView('cal'); setTimeout(() => celebrateBadges(), 700); } });
+  EscGift.open(ttToday() <= GIFT.xmas ? 'xmas' : 'holiday'); }
 async function checkWhatsNew(n = 0) {
   if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0)) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
+  if (giftDue()) try { return await openGift(); } catch (e) {}   // no signal: the plain list instead
   ls.set(key, 1);
   const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">${WHATS_NEW.title}</h2>
     <p class="bd-l">${WHATS_NEW.lead}</p>
@@ -1888,10 +1897,10 @@ const reward = k => window.EscRewards && 'proofs' in ctl ? EscRewards[k]() : '';
 const drawRewards = () => { if ($('rwTrail')) $('rwTrail').innerHTML = reward('panel'); if ($('rwAlbum')) $('rwAlbum').innerHTML = reward('album'); };
 async function loadRewards() {
   if (!('proofs' in ctl) || !user) return;
-  try { await loadLib('rewards.js?v=2', () => window.EscRewards);
+  try { await loadLib('rewards.js?v=3', () => window.EscRewards);
     EscRewards.init({ sb, esc, toast, friendly, okImg, shrink, openFull, sheet: openSheet, uid: () => user.id, hiked: () => stamps.length > 0, draw: drawRewards, next: () => celebrateBadges(), packs: async () => { await refresh().catch(() => {}); setView('packs'); }, album: () => { setView('album'); setTimeout(() => { const p = $('plAlb'); if (p) p.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, 200); } });
     await EscRewards.load(); } catch (e) { return; }
-  drawRewards(); if (!tourDue()) celebrateBadges();
+  drawRewards(); if (!tourDue() && !giftDue()) celebrateBadges();   // the gift comes first, then the location cards
 }
 function rewardNews(n = 0) { if (!window.EscRewards || !('proofs' in ctl)) return; if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])') || !$('packov').hidden) return n < 20 && setTimeout(() => rewardNews(n + 1), 4000); EscRewards.news(); }
 function renderAlbum(uniq) {
