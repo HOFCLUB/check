@@ -75,5 +75,5 @@ async function load() {
   if (!a.error && Array.isArray(a.data)) L = a.data; if (!b.error && b.data) P = b.data.on ? b.data : OFF; up = true;
 }
 document.addEventListener('click', k => { const m = k.target.closest('[data-mp]'); if (m && X) return send(m.dataset.mp); const p = k.target.closest('[data-pl]'); if (p && X) open(p.dataset.pl); });
-return { init: x => { X = x; }, load, news, got: () => shown().filter(c => c.got), card: c => c ? card(c) : card({ name: 'Your first hike', area: 'Trinidad and Tobago', part: 1 }), album: () => up ? album() : '', panel: () => up ? panel() : '', due: id => P.due.find(k => k.event === id), sent: id => P.sent.find(k => k.event === id), send, mine: () => ({ location_cards: L.filter(c => c.got), mission_photos: P.sent }) };
+return { init: x => { X = x; }, load, news, got: () => shown().filter(c => c.got), card: c => c ? card(c) : card({ name: 'Your first hike', area: 'Trinidad and Tobago', part: 1 }), cardOf: n => { const c = shown().find(k => k.got && String(k.name).toLowerCase() === String(n).toLowerCase()); return c ? card(c) : ''; }, album: () => up ? album() : '', panel: () => up ? panel() : '', due: id => P.due.find(k => k.event === id), sent: id => P.sent.find(k => k.event === id), send, mine: () => ({ location_cards: L.filter(c => c.got), mission_photos: P.sent }) };
 })();

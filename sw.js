@@ -1,9 +1,9 @@
 // Escapaid app service worker. Pages: network first, but a slow network gets the saved copy after 2.5 seconds. App files (app.js?v=…): saved copy at once,
 // checked in the background. Artwork, fonts and libraries: saved once and kept between releases (change KEEP's number if an icon, font or map file is ever replaced under the same name). Supabase and other sites are never touched.
-const C = 'escapaid-app-v34', KEEP = 'escapaid-keep-1', WAIT = 2500;
+const C = 'escapaid-app-v35', KEEP = 'escapaid-keep-1', WAIT = 2500;
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo|weekend|privacy|rules|support|delete-account|tools|tests)\//;  // HOF pages, public pages and old links: left to the network
 const CORE = ['welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'fonts/inter-latin-wght-normal.woff2', 'fonts/big-shoulders-display-latin-700-normal.woff2', 'fonts/big-shoulders-display-latin-900-normal.woff2', 'fonts/montserrat-latin-wght-normal.woff2', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/icon-180.png'];
-const HEAVY = /^\/(world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
+const HEAVY = /^\/(map\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
 const path = u => new URL(u, self.registration.scope).pathname;
 const clean = async r => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;   // a saved page must not carry a redirect
 const box = u => caches.open(HEAVY.test(path(u)) ? KEEP : C);

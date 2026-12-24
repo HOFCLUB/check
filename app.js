@@ -1730,7 +1730,7 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
   const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined), fl = await sb.rpc('my_flags').then(r => r.data || undefined, () => undefined);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}) }); btn.disabled = false; toast('Your data file is ready'); }
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}), diary: await sb.rpc('my_diary').then(r => (r.data || {}).rows, () => undefined) }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1738,7 +1738,7 @@ function deleteSheet() {
     <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
   $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
   $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
-    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } } catch (e) {}
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } if ('diary' in ctl) { const dp = await sb.storage.from('diary').list(user.id, { limit: 1000 }); if (dp.data && dp.data.length) await sb.storage.from('diary').remove(dp.data.map(f => user.id + '/' + f.name)); } } catch (e) {}
     const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
     if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
     toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
@@ -2351,13 +2351,13 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 const REG_GROUPS = {
   todo: [],
   people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['safety', 'Safety']],
-  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['news', 'News']]
+  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['map', 'Map'], ['news', 'News']]
 };
 async function renderRegistry(el, keep) {
   const g = reg.group || 'todo'; reg.secs = reg.secs || {};
   const redo = k => renderRegistry(el, k);
   if (g !== 'todo') {   // People and Events don't need the whole Register loaded
-    const secs = REG_GROUPS[g].filter(x => x[0] !== 'missions' || 'proofs' in ctl), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
+    const secs = REG_GROUPS[g].filter(x => x[0] === 'missions' ? 'proofs' in ctl : x[0] === 'map' ? 'diary' in ctl && ['founder', 'admin'].includes(staffRole) : true), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
     el.innerHTML = `<div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="regBody"></div>`;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
     const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
@@ -2366,6 +2366,7 @@ async function renderRegistry(el, keep) {
     if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=6', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
       return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, did: routineTick, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
     if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
+    if (sec === 'map') { B.innerHTML = escLoad(); try { await mapLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscDiary.staff(B); }
     if (sec === 'news') return renderNews(B);
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
@@ -2660,7 +2661,14 @@ let mapReady = false, msvg, gW, gP, zoom, cur = null, homeK = 200, sel = 0, draw
 const TRI = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-61.97, 10.0], [-61.97, 10.9], [-60.88, 10.9], [-60.88, 10.0], [-61.97, 10.0]]] } };
 function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box.clientHeight, [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad; if (f === TRI) homeK = k; msvg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k)); }
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
+/* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
+const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
+async function mapLib() { await Promise.all([loadLib('map.js?v=1', () => window.EscMap), loadLib('diary.js?v=1', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls }); }
+async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
+  try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
 async function initMap() {
+  if (mapOpen()) return openMyMap(); $('oldMap').hidden = false; $('myMap').hidden = true;
   if (mapReady) { if (msvg) { setMapLive(false); setTimeout(() => fitTo(TRI, .92, 0), 0); } placeCard(); return; } mapReady = true; placeCard();
   try { await loadLib('vendor/d3.min.js', () => window.d3); await loadLib('vendor/topojson.min.js', () => window.topojson); } catch (e) { mapReady = false; toast('The map needs a connection. Try again in a moment.'); return; }
   cur = d3.zoomIdentity; proj = d3.geoMercator().scale(160).translate([0, 0]); path = d3.geoPath(proj);
