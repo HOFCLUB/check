@@ -18,13 +18,15 @@ window.ESC_DOCS = (() => {
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
 <tr><td>Events you save, your note on them, whether you went, and whether your Crew can see you're going</td><td>To keep your plans and remind you. Your note isn't shown to anyone in the app. Going is private unless you turn it on for that event, and then only people you follow who follow you back can see it (18 and over)</td></tr>
-<tr><td>Map pins you create</td><td>To build your personal explorer map. Private unless you choose to share</td></tr>
+<tr><td>Your map and diary: places, dates, photos, notes, who was there and links you add</td><td>To keep your own record of where you've been and where you want to go. Only you can see it in the app, not even the team can open it. A copy stays on your phone so it works without a signal</td></tr>
+<tr><td>Where you are, only when you tap the location button on the map</td><td>To show you on your own map. It stays on your phone and isn't sent to us</td></tr>
+<tr><td>Islands you vote for and mistakes you report on the map</td><td>To decide what we map next and to fix it</td></tr>
 <tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
 <h3>What we don't do</h3>
-<ul><li>We don't sell your data.</li><li>We don't track your live location. Map pins are only places you add yourself.</li>
+<ul><li>We don't sell your data.</li><li>We don't track your live location. Your map only holds places you add yourself, hikes you were checked in at and events you said you went to.</li>
 <li>We never show your phone number, check-in QR code or exact private locations publicly, including on share cards.</li><li>We don't use your data for outside advertising.</li></ul>
 <h3>Who can see what</h3>
-<ul><li>You choose whether your profile, posts, map and achievements are public, followers-only or private. You can change this any time in Settings.</li>
+<ul><li>You choose whether your profile and posts are public or private. You can change this any time in Me. Your map and diary are always private.</li>
 <li>Your birthday shows on the Escapaid calendar as the day and month only, unless you turn it off. If your profile is private (18 and over), only followers you approve see it. Wishes are preset taps between Roamers 18 and over.</li>
 <li>Followers 18 and over can see your moments: hikes you finish, badges, and Legendary or Holo cards from the last three weeks. If your profile is private, only the followers you approved can. A plan only shows if you turned your Crew on for it and you follow each other. You can hide your moments in Me, under Notifications.</li>
 <li>Escapaid staff can see your account and activity only to run events, verify check-ins, handle reports and keep the app safe.</li>
@@ -34,7 +36,7 @@ window.ESC_DOCS = (() => {
 <li>We may remove content that breaks our community rules.</li><li>You can report or block any Roamer from the bottom of their profile. Reports go to the Escapaid team, and we don't say who sent them.</li></ul>
 <h3>Your choices</h3>
 <ul><li>You can edit your profile, download your data and delete your account in the app: Me, then Account. If you can't get in, contact us and we'll do it for you.</li>
-<li>Deleting your account removes your profile, posts, photos and pins, and closes your login. We keep a minimal record of payments, check-ins and credit transactions for up to 2 years for audit and fraud prevention, without your contact or health details, then delete it.</li></ul>
+<li>Deleting your account removes your profile, posts, photos, map and diary, and closes your login. We keep a minimal record of payments, check-ins and credit transactions for up to 2 years for audit and fraud prevention, without your contact or health details, then delete it.</li></ul>
 <p><b>Security.</b> Data is encrypted in transit. Valuable actions like check-ins, packs, trades and credits are verified on our server and logged. The app keeps a copy of your own latest screens on your phone so it opens without a signal, and clears it when you sign out.</p>
 <p><b>Changes.</b> If we change this notice, we'll tell you in the app before the change takes effect.</p>
 <h3>Age rule</h3>

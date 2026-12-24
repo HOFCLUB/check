@@ -2998,7 +2998,7 @@ async function renderNews(el) {
 function tourSteps() {
   const s = [
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
-    { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and the map of every trail.' },
+    { v: 'roam', t: 'Roam', d: 'Your Trail Card and stamps, your Wild Cards, packs to open, and your map.' },
     { v: 'cal', t: 'Calendar', d: 'Every hike and event. Tap one for the details, or book your place.' },
     { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
