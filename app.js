@@ -1565,17 +1565,19 @@ const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead:
   { ic: wnSvg('<path d="M13 3 5 13.5h6L10 21l9-11.5h-6z"/>'), t: 'Opens faster', d: 'The app starts on your last view, even when the signal is weak.' },
   { ic: wnSvg('<path d="M12 3 4.5 6v5.5c0 4.7 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.8 7.5-9.5V6zM9 12l2.2 2.2L15.2 10"/>'), t: 'You\'re in control', d: 'Report or block at the bottom of any profile. Download your data or delete your account in Me, under Account.' }] };
 /* Christmas 2026: the same news, wrapped (gift.js). For anybody who hasn't opened the app since the changes. Merry Christmas until Boxing Day, Happy holidays until 6 January, then the plain list above. See it any time at ?go=gift */
-const GIFT = { id: 'xmas-2026', from: '2026-12-24', xmas: '2026-12-26', to: '2027-01-06' };
+const GIFT = { id: 'xmas-2026-day', wrap: '2026-12-24', from: '2026-12-25', xmas: '2026-12-26', to: '2027-01-06' };   // wrap: from here it's under the tree, wrapped, with a countdown. from: it opens for everybody
 const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && (d > GIFT.from || ctl.diary === 'on') && !ls.get('wn_' + GIFT.id + '_' + user.id, 0); };   // everybody gets it once. On the first day it waits for the map to be switched on, so nobody opens it without it
 let gifting = false;
 async function openGift(force) { if (gifting) return; gifting = true; try { await giveGift(force); } finally { gifting = false; } }
-async function giveGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
-  if (!force || giftDue()) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
-  EscGift.init({ sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
+async function giveGift(force) { await loadLib('gift.js?v=2', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
+  const today = ttToday(), wrapped = today >= GIFT.wrap && today < GIFT.from;
+  if (!wrapped && (!force || giftDue())) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
+  EscGift.init({ peek: () => ['founder', 'admin'].includes(staffRole), sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
     cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', has: k => k === 'map' ? mapOpen() : ctl.activity === 'on' && grown(), done: go => { if (go) setView(go === 'map' ? 'map' : 'cal'); setTimeout(() => celebrateBadges(), 700); } });
-  EscGift.open(ttToday() <= GIFT.xmas ? 'xmas' : 'holiday'); }
+  EscGift.open(today <= GIFT.xmas ? 'xmas' : 'holiday', wrapped ? Date.parse(GIFT.from + 'T00:00:00-04:00') : 0); }
 async function checkWhatsNew(n = 0) {
-  if (!profile || !bdayOK()) return; const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0) && !giftDue()) return;
+  if (!profile || !bdayOK()) return; { const d = ttToday(); if (d >= GIFT.wrap && d < GIFT.from) return; }   // the day before, nothing gives it away
+  const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0) && !giftDue()) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
   if (giftDue()) try { return await openGift(); } catch (e) {}   // no signal: the plain list instead
   if (ls.get(key, 0)) return;
