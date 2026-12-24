@@ -15,7 +15,8 @@ function track(el, frames, ease = E.out) { // frames: [[seconds, {css}, easing-t
   if (!el) return; frames = frames.slice().sort((a, b) => a[0] - b[0]);
   const f = frames.map(([t, p, e]) => ({ offset: Math.min(1, Math.max(0, t / T)), easing: e || ease, ...p }));
   if (f[0].offset > 0) f.unshift({ ...f[0], offset: 0 }); if (f[f.length - 1].offset < 1) f.push({ ...f[f.length - 1], offset: 1 });
-  anims.push(el.animate(f, { duration: T * 1000, iterations: Infinity, fill: 'both' }));
+  const a = el.animate(f, { duration: T * 1000, iterations: Infinity, fill: 'both' }), key = x => JSON.stringify(Object.entries(x).filter(([k]) => k !== 'offset' && k !== 'easing').sort());
+  a.when = f.slice(1).map((x, i) => key(x) === key(f[i]) ? null : [f[i].offset * T, x.offset * T]).filter(Boolean); anims.push(a);   // the stretches where this one really moves
 }
 const tf = (x = 0, y = 0, s = 1, r = 0) => ({ transform: `translate(${x}, ${y}) scale(${s}) rotate(${r}deg)` });
 const op = o => ({ opacity: o });
@@ -151,11 +152,16 @@ function timeline() {
   track($q('.pills'), [[0, op(1)], [24.2, op(1), E.soft], [24.5, op(0)], [T - .5, op(0), E.soft], [T, op(1)]]);
 }
 
+/* One clock for the whole spot. A track only runs while it has something to move, and a scene is only laid out while it's on screen or about to cut in: about 95 tracks, but only a handful at a time */
+let at = 0, since = 0, pk = 0; const clock = () => (at + (running ? performance.now() - since : 0)) % (T * 1000);
+function park() { if (!root || !anims.length) return; const ms = clock(), t = ms / 1000, tl = performance.now();
+  KEYS.forEach((k, i) => { const sc = root.querySelector('.s-' + k); if (!sc) return; const a = START[i] - 1, b = (START[i + 1] || T) + 1.2, on = (t >= a && t <= b) || t + T <= b || t - T >= a; if ((sc.style.display !== 'none') !== on) sc.style.display = on ? '' : 'none'; });
+  for (const a of anims) { const go = a.when.some(([x, y]) => (t > x - .7 && t < y + .1) || t - T > x - .7); if (go && a.playState !== 'running') { a.play(); a.startTime = tl - ms; } else if (!go && a.playState === 'running') { a.currentTime = ms; a.pause(); } } }
 function sync() { setPlaying(visible && !document.hidden && !!root && root.isConnected); }
-function setPlaying(on) { if (on === running) return; running = on; anims.forEach(a => on ? a.play() : a.pause()); }
-function seek(t) { anims.forEach(a => a.currentTime = t * 1000); }
+function setPlaying(on) { if (on === running) return; clearInterval(pk); if (on) { since = performance.now(); running = true; anims.forEach(a => a.currentTime = at); park(); pk = setInterval(park, 200); } else { at = clock(); running = false; anims.forEach(a => { a.pause(); a.currentTime = at; }); } }
+function seek(t) { at = (t % T) * 1000; since = performance.now(); anims.forEach(a => { a.pause(); a.currentTime = t * 1000; }); if (running) park(); }
 function mount(el, o) {
-  if (!el) return; root = el; anims.forEach(a => a.cancel()); anims = []; running = false; if (io) io.disconnect(); if (ro) ro.disconnect();
+  if (!el) return; root = el; anims.forEach(a => a.cancel()); anims = []; running = false; clearInterval(pk); at = 0; if (io) io.disconnect(); if (ro) ro.disconnect();
   el.className = 'ad6'; el.innerHTML = html(o); el.setAttribute('role', 'img');
   const fit = () => el.style.setProperty('--k', (el.clientWidth * .27 / TILE).toFixed(4)); fit();
   if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(el); }
@@ -167,9 +173,9 @@ function mount(el, o) {
   visible = false; const mounted = el;
   ready.then(() => { if (root !== mounted) return; io = new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }, { threshold: .25 }); io.observe(el); });
   if (!hooked) { hooked = true; document.addEventListener('visibilitychange', sync); } // one listener for the life of the app
-  el.onclick = e => { const r = el.getBoundingClientRect(), now = (anims[0].currentTime / 1000) % T, keys = START.concat(T);
+  el.onclick = e => { const r = el.getBoundingClientRect(), now = clock() / 1000, keys = START.concat(T);
     const cur = keys.filter(k => k <= now + .01).pop(), back = e.clientX - r.left < r.width / 3;
     seek(back ? (now - cur < 1 ? keys[Math.max(0, keys.indexOf(cur) - 1)] : cur) : keys[keys.indexOf(cur) + 1] % T); };
 }
-return { mount, seek, setPlaying, scenes: S, duration: T };
+return { mount, seek, setPlaying, now: clock, scenes: S, duration: T };
 })();

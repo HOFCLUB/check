@@ -177,10 +177,15 @@ function askMotion() { // iPhone needs a tap before it shares motion
 document.addEventListener('click', e => { if (e.target.closest('.tile.Holo, .reveal .c')) askMotion(); });
 /* Only tiles on screen are animated, the shimmer variable lives on each foil (not the whole page), and time pauses cleanly while held */
 const onScreen = t => { const r = t.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
-holo.T = 0;
-(function holoLoop(now) {
+holo.T = 0; holo.seen = 0; holo.vis = []; holo.moved = 0;
+addEventListener('scroll', () => { holo.moved = performance.now(); }, { passive: true, capture: true });
+/* It sleeps unless a shiny card is on screen: asking for frames all the time kept the whole phone awake on every screen. 30 a second is plenty for a slow shimmer, and it waits while you scroll so the scroll stays smooth */
+(function holoLoop() {
+  const now = performance.now(), rest = RM || holo.hold || document.hidden;
+  if (!rest && holo.vis.length && (now - holo.t < 30 || now - holo.moved < 110)) return requestAnimationFrame(holoLoop);
   const dt = Math.max(0, Math.min(64, now - holo.t)); holo.t = now;
-  const vis = RM || holo.hold || document.hidden ? [] : [...document.querySelectorAll('.tile.Holo:not(.locked), .tile.Rare:not(.locked), .tile.Legendary:not(.locked)')].filter(onScreen);
+  if (rest) holo.vis = []; else if (now - holo.seen > 240 || !holo.vis.length) { holo.seen = now; holo.vis = [...document.querySelectorAll('.tile.Holo:not(.locked), .tile.Rare:not(.locked), .tile.Legendary:not(.locked)')].filter(onScreen); }
+  const vis = holo.vis;
   if (vis.length) {
     holo.T += dt; const T = holo.T;
     holo.phase = (holo.phase + dt * (0.012 + holo.speed * 0.25)) % 600; holo.speed *= 0.94;
@@ -196,8 +201,8 @@ holo.T = 0;
       t.querySelectorAll('.sp').forEach(e => { const i = +e.dataset.i, c = T / 2400 + i * 0.29, n = Math.floor(c), f = c - n, h = Math.sin((n * 12.9898 + i * 78.233) * 43758.5453), x = (h - Math.floor(h)) * 92 + 4, h2 = Math.sin((n * 39.346 + i * 11.135) * 24634.6345), y = (h2 - Math.floor(h2)) * 130 - 4, a = f < 0.3 ? Math.sin(Math.PI * f / 0.3) : 0; e.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.35 + 0.65 * a).toFixed(2)}) rotate(${(f * 90).toFixed(0)})`); e.setAttribute('opacity', (a * 0.9).toFixed(2)); });
     });
   }
-  requestAnimationFrame(holoLoop);
-})(performance.now());
+  if (vis.length) requestAnimationFrame(holoLoop); else setTimeout(holoLoop, 280);
+})();
 
 /* ---------- auth ---------- */
 let mode = 'up';
@@ -1569,10 +1574,10 @@ const GIFT = { id: 'xmas-2026-day', wrap: '2026-12-24', from: '2026-12-25', xmas
 const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && (d > GIFT.from || ctl.diary === 'on') && !ls.get('wn_' + GIFT.id + '_' + user.id, 0); };   // everybody gets it once. On the first day it waits for the map to be switched on, so nobody opens it without it
 let gifting = false;
 async function openGift(force) { if (gifting) return; gifting = true; try { await giveGift(force); } finally { gifting = false; } }
-async function giveGift(force) { await loadLib('gift.js?v=2', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
+async function giveGift(force) { await loadLib('gift.js?v=3', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
   const today = ttToday(), wrapped = today >= GIFT.wrap && today < GIFT.from;
   if (!wrapped && (!force || giftDue())) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
-  EscGift.init({ peek: () => ['founder', 'admin'].includes(staffRole), sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
+  EscGift.init({ mute: () => !allSnd(), peek: () => ['founder', 'admin'].includes(staffRole), sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
     cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', has: k => k === 'map' ? mapOpen() : ctl.activity === 'on' && grown(), done: go => { if (go) setView(go === 'map' ? 'map' : 'cal'); setTimeout(() => celebrateBadges(), 700); } });
   EscGift.open(today <= GIFT.xmas ? 'xmas' : 'holiday', wrapped ? Date.parse(GIFT.from + 'T00:00:00-04:00') : 0); }
 async function checkWhatsNew(n = 0) {
@@ -1927,8 +1932,26 @@ addEventListener('pointerdown', () => setTimeout(() => loadSound().then(S => S.l
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,a,summary,label.chk,[role=button]'); if (!b || b.disabled || !window.EscSound || b.closest('.full-gift,.packov,.xm-s,[data-quiet]')) return;
   if (b.closest('.tabbar')) return snd('tab', [...b.parentNode.children].filter(x => x.offsetParent).indexOf(b) % 5); if (b.dataset.ws || b.dataset['5'] || b.dataset.x === 'snd') return; snd(b.classList.contains('go') ? 'go' : 'tap'); }, true);
 /* Christmas, 1 Dec to 6 Jan every year (season.js): loaded once the first screen is up, and not at all after the season */
-const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=2', () => window.EscSeason).then(() => window.EscSeason);
-if (xmasDue() && xmasOn()) document.documentElement.classList.add('xmas0'), setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
+/* loops that nobody can see rest until they're back on screen: checked when a scroll stops and when the view changes */
+const rested = new WeakSet(); let restT = 0; function restLoops() { if (!document.getAnimations) return; const H = innerHeight; for (const a of document.getAnimations()) { if (!(window.CSSAnimation && a instanceof CSSAnimation) || a.effect.getTiming().iterations !== Infinity) continue; const el = a.effect.target, box = el && (el.ownerSVGElement || el.parentElement); if (!box || el.closest('#szS')) continue; const r = box.getBoundingClientRect(), off = !r.width || r.bottom < -80 || r.top > H + 80; if (off && a.playState === 'running') { a.pause(); rested.add(a); } else if (!off && rested.has(a)) { rested.delete(a); a.play(); } } }
+const restSoon = (ms = 220) => { clearTimeout(restT); restT = setTimeout(restLoops, ms); }; addEventListener('scroll', () => restSoon(), { passive: true }); document.addEventListener('click', () => restSoon(900), { passive: true }); setTimeout(restLoops, 4000);
+/* the speaker in the header: every sound off or on, in one tap. Me, Appearance and sound has the two apart */
+const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>', allSnd = () => soundOn('fx') || soundOn('sea');
+function drawSnd() { const b = $('hSnd'), on = allSnd(); if (!b) return; b.innerHTML = SPK + (on ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>' : '<path d="m16 9.500 5 5M21 9.500l-5 5"/></svg>'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Turn all sounds off' : 'Turn sounds on'); document.querySelectorAll('[data-snd]').forEach(x => { x.checked = soundOn(x.dataset.snd); }); }
+if ($('hSnd')) { drawSnd(); $('hSnd').onclick = async () => { const v = !allSnd(); try { localStorage.setItem('esc_snd', JSON.stringify({ fx: v ? 1 : 0, sea: v ? 1 : 0 })); } catch (e) {} drawSnd(); toast(v ? 'Sounds on' : 'Sounds off'); try { const S = await loadSound(); S.set('fx', v); S.set('sea', v); if (v) S.fx('save'); else S.cut(); } catch (e) {} }; }
+
+/* now and then, for anybody with notifications off: a small card above the tabs. Two days after we first see them, then a week, three weeks and six weeks later, then never again. "Don't ask again" ends it at once. Not for people who blocked them, and iPhones get the Home Screen card instead */
+const NUDGE = [7, 21, 42];
+async function nudgeNotif() { if (!user || !profile || !pushOK() || (isIOS && !standalone()) || Notification.permission === 'denied' || document.querySelector('.nudge')) return;
+  if (Notification.permission === 'granted' && await mySub()) return; const k = 'ntf_' + user.id, t = ttToday(), plus = n => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); }, r = ls.get(k, null);
+  if (!r) return ls.set(k, { n: 0, next: plus(2) }); if (r.off || t < r.next || tourDue() || giftDue()) return;
+  if (document.querySelector('#tour,.full,.bdg-cel,.dc,.sheet:not([hidden]),.packov:not([hidden]),.xm.live') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return setTimeout(nudgeNotif, 30000);
+  ls.set(k, r.n >= NUDGE.length ? { off: 1 } : { n: r.n + 1, next: plus(NUDGE[r.n]) });
+  const b = document.createElement('div'); b.className = 'nudge off'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Notifications'); b.innerHTML = '<b>Want a heads-up?</b><p>We can tell you when a hike opens, a plan changes or your Crew cheers you on. You pick which ones, in Me.</p><div><button class="btn go">Turn on</button><button class="btn nu-n">Not now</button></div><button class="nu-x">Don’t ask again</button>';
+  document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('off'))); const bye = () => { b.classList.add('off'); setTimeout(() => b.remove(), 420); };
+  b.querySelector('.go').onclick = async e => { e.target.disabled = true; try { await enablePush(); toast('Notifications are on'); } catch (x) { toast(x.message); } bye(); }; b.querySelector('.nu-n').onclick = bye; b.querySelector('.nu-x').onclick = () => { ls.set(k, { off: 1 }); bye(); }; }
+const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=3', () => window.EscSeason).then(() => window.EscSeason);
+if (xmasDue() && xmasOn()) setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
   const { data: f } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', id).maybeSingle(); if (f && f.accepted === false) { toast('Request sent'); return 'requested'; } return 'following'; };
@@ -2066,7 +2089,7 @@ function meGo(k, noHist) {
 }
 addEventListener('popstate', () => { if (meSub) meGo('', true); });
 function renderMe() {
-  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); if ($('meXmas')) $('meXmas').onchange = e => loadXmas().then(S => S.set(e.target.checked)).catch(() => toast('No connection. Try again in a moment.')); document.querySelectorAll('[data-snd]').forEach(x => x.onchange = () => loadSound().then(S => { S.set(x.dataset.snd, x.checked); if (x.checked) S.fx('save'); }).catch(() => toast('No connection. Try again in a moment.'))); renderPushPanel($('mePush')); if (window.EscSocial) { EscSocial.draws(); if (EscSocial.on()) EscSocial.prefs($('meSoc')); } attnSet('bk', attn.bk); }, 0);
+  setTimeout(() => { if ($('meWal')) $('meWal').onclick = openWallet; if ($('meBk')) $('meBk').onclick = openMyBookings; if ($('meGuide')) $('meGuide').onclick = () => openTour(); renderBadgesPanel(); renderBdayPanel(); renderSetupCard(); if ($('meXmas')) $('meXmas').onchange = e => loadXmas().then(S => S.set(e.target.checked)).catch(() => toast('No connection. Try again in a moment.')); document.querySelectorAll('[data-snd]').forEach(x => x.onchange = () => loadSound().then(S => { S.set(x.dataset.snd, x.checked); drawSnd(); if (x.checked) S.fx('save'); }).catch(() => toast('No connection. Try again in a moment.'))); renderPushPanel($('mePush')); if (window.EscSocial) { EscSocial.draws(); if (EscSocial.on()) EscSocial.prefs($('meSoc')); } attnSet('bk', attn.bk); }, 0);
   checkVolunteer().then(ok => { const el = $('meVol'); if (ok && el) el.innerHTML = `<div class="soc-links" style="margin-bottom:16px">${formBtn('volunteer')}</div>`; });
   const minor = profile.dob && age(profile.dob) < 18, th = getTheme(), so = profile.socials || {};
   const qr = qrcode(0, 'M'); qr.addData('ESC:' + user.id); qr.make();
@@ -2726,7 +2749,7 @@ function safeInsets() { const d = document.createElement('div'); d.style.cssText
 function openOB(member) {
   if (obFrame) return; obMember = !!member;
   const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
-  f.src = 'welcome.html?v=3' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  f.src = 'welcome.html?v=4' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
   if (!obStageEl) { obStageEl = document.createElement('div'); obStageEl.className = 'obstage'; obStageEl.setAttribute('aria-hidden', 'true'); obStageEl.innerHTML = OB_STAGE; obRot = document.createElement('div'); obRot.className = 'obrot'; obRot.innerHTML = OB_ROT; }
   document.body.append(obStageEl, obRot); obFit(); addEventListener('resize', obFit); try { screen.orientation.addEventListener('change', obFit); } catch (e) {}
   bootHold = true; clearTimeout(obTimer);
@@ -2856,7 +2879,7 @@ async function boot() {
   if (!fast) { show('s-main'); renderAll(); setView(view); } else if (r.changed) calmRender(); const gq = goParam(); ls.set('go_after', null); if (needsOB(p)) goLater = gq; else handleGo(gq);
   liveAt = Date.now(); loadAnn(); setTimeout(() => takePicks().catch(() => {}), 1500); checkBookingDots(); checkStaffDots(); loadRoutine(); loadBadges().then(loadRewards, loadRewards); loadSocial();
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
-  const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
+  const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(nudgeNotif, 9000); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
   const bo = ls.get('bk_open', null);
   if (bo && Date.now() - bo.t < 27e5 && !obFrame) { ls.set('bk_open', null); setTimeout(() => openBooking(bo.event), 300); }

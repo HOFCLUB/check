@@ -296,8 +296,8 @@ img.av{display:block}
 /* ---------- Escapaid calendar (from the monthly calendar template, always on olive) ---------- */
 .calp{position:relative;overflow:hidden;overflow:clip;border-radius:22px;background:radial-gradient(ellipse 90% 60% at 50% 30%,#2e3505,#262c02 72%);color:#F4FFAE;font-family:Osw,Oswald,Inter,sans-serif;padding:26px 18px 72px;box-shadow:var(--shadow);text-align:center}
 .cal-wv{position:absolute;width:190px;height:190px;pointer-events:none}.cal-wv.tl{left:-46px;top:-46px;width:150px;height:150px}.cal-wv.br{right:-30px;bottom:-30px;width:104px;height:104px;transform:rotate(180deg)}   /* style guide: contours frame, they never sit under text */
-.cal-wv{animation:calwv 9s ease-in-out infinite alternate;will-change:translate}.cal-wv.br{animation-name:calwv2}
-@keyframes calwv{from{translate:0 0}to{translate:8px 6px}}@keyframes calwv2{from{translate:0 0}to{translate:-8px -6px}}
+.cal-wv{animation:calwv 9s ease-in-out infinite alternate;will-change:transform}.cal-wv.br{animation-name:calwv2}
+@keyframes calwv{to{transform:translate(8px,6px)}}@keyframes calwv2{to{transform:translate(-8px,-6px) rotate(180deg)}}
 .cal-logo{width:86px;color:#F4FFAE;display:block;margin:0 auto 10px;animation:calin .6s both}
 .cal-k{font-weight:500;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#a9b27a;animation:calin .6s .1s both}
 .cal-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
@@ -663,23 +663,23 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 :root[data-theme=dark] .top>.ann{background:#262C02;color:#F4FFAE;border-top-color:#3d4520}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top>.ann{background:#262C02;color:#F4FFAE;border-top-color:#3d4520}}
 .top>.ann[hidden]{display:none}
-.ann-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--mango);box-shadow:0 0 0 0 #ff990088;animation:attnp 2.4s ease-out infinite}
+.ann-dot{flex:none;position:relative;width:7px;height:7px;border-radius:50%;background:var(--mango)}
+/* the soft ring round an attention dot. It only fades and grows, which the graphics chip does by itself: a ring drawn with box-shadow redrew the screen all day */
+.ann-dot::after,.tabbar .dot::after,.subtabs .dot::after,.me-wal.has-dot::before,.su-card.has-dot::before,.me-q.has-dot::before{content:'';position:absolute;border-radius:50%;background:var(--mango);opacity:0;pointer-events:none;animation:attnp 2.6s ease-out infinite;will-change:transform,opacity}.ann-dot::after,.tabbar .dot::after,.subtabs .dot::after{inset:0}body.hofmode .ann-dot::after,body.hofmode .tabbar .dot::after{background:#E10600}@media(prefers-reduced-motion:reduce){.ann-dot::after,.tabbar .dot::after,.subtabs .dot::after,.me-wal.has-dot::before,.su-card.has-dot::before,.me-q.has-dot::before{animation:none}}
 .ann-vp{position:relative;flex:1;min-width:0;height:100%}
 .ann-it{position:absolute;inset:0;display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;opacity:0;transform:translateY(100%);transition:opacity .45s ease,transform .45s ease}
 .ann-it.on{opacity:1;transform:none}.ann-it.out{opacity:0;transform:translateY(-100%)}.ann-it u{text-decoration:none;color:#d97f00;font-weight:800}:root[data-theme=dark] .ann-it u{color:var(--mango)}
 .ann-n{flex:none;font-size:11px;opacity:.7}.ann-x{flex:none;width:28px;height:28px;border:0;background:none;color:inherit;font:400 20px/1 Inter;cursor:pointer;opacity:.8}
 body.hofmode .compass{background:#141416;border-color:#2a2b30;color:#C9CED6}body.hofmode .compass svg path{fill:#E10600;stroke:#E10600}
 body.hofmode .top>.ann{background:#121214!important;color:#C9CED6!important;border-top:1px solid #26272b!important;box-shadow:inset 3px 0 0 #E10600;font-family:Montserrat,Inter,sans-serif;letter-spacing:.02em}
-body.hofmode .ann-dot{background:#E10600;animation-name:attnpr}body.hofmode .ann-it u{color:#E10600!important}
+body.hofmode .ann-dot{background:#E10600}body.hofmode .ann-it u{color:#E10600!important}
 @media (prefers-reduced-motion:reduce){.ann-it{transition:none}.ann-dot,.dot,.pulse-focus{animation:none!important}}
 
 /* ---------- Attention dots and the one-time focus pulse ---------- */
 .tabbar button{position:relative}
-.tabbar .dot,.subtabs .dot{box-shadow:0 0 0 0 #ff990080;animation:attnp 2.6s ease-out infinite}
-body.hofmode .tabbar .dot{background:#E10600;animation-name:attnpr}
-@keyframes attnp{0%{box-shadow:0 0 0 0 #ff990070}70%,100%{box-shadow:0 0 0 7px #ff990000}}
-@keyframes attnpr{0%{box-shadow:0 0 0 0 #e1060070}70%,100%{box-shadow:0 0 0 7px #e1060000}}
-.me-wal{position:relative}.me-wal.has-dot::after{content:'';position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--mango);animation:attnp 2.6s ease-out infinite}
+body.hofmode .tabbar .dot{background:#E10600}
+@keyframes attnp{0%{transform:scale(1);opacity:.46}70%,100%{transform:scale(2.4);opacity:0}}
+.me-wal{position:relative}.me-wal.has-dot::before{top:10px;right:10px;width:9px;height:9px}.me-wal.has-dot::after{content:'';position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--mango)}
 .pulse-focus{animation:focusp 2.2s ease-in-out infinite!important;position:relative}
 @keyframes focusp{0%,100%{box-shadow:0 0 0 0 #ff990066}50%{box-shadow:0 0 0 8px #ff990000,0 0 0 3px #ff990055}}
 body.hofmode .pulse-focus{animation-name:focuspr!important}
@@ -1190,7 +1190,7 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 @keyframes wnin{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.wn-l li{animation:none}}
 .su-card{position:relative}
-.su-card.has-dot::after{content:'';position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:50%;background:var(--mango);animation:attnp 2.6s ease-out infinite}
+.su-card.has-dot::before{top:14px;right:14px;width:10px;height:10px}.su-card.has-dot::after{content:'';position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:50%;background:var(--mango)}
 .su-card.has-dot .row.sp{padding-right:20px}
 .su-later{display:block;margin:12px auto 0;background:none;border:0;color:var(--mute);font:600 14px Inter;text-decoration:underline;cursor:pointer}
 .su-rw{border:1px solid #FFCF5C40}
@@ -1206,7 +1206,7 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .me-q .mm-i{margin-bottom:8px}
 .me-q b{font:400 24px/1 Anton,Impact,sans-serif;letter-spacing:.01em}
 .me-q small{font:600 11px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.me-q.has-dot::after{content:'';position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--mango);animation:attnp 2.6s ease-out infinite}
+.me-q.has-dot::before{top:12px;right:12px;width:9px;height:9px}.me-q.has-dot::after{content:'';position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--mango)}
 .me-gh{margin:22px 4px 8px;font:700 12px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .me-menu{list-style:none;margin:0;padding:0;border-radius:18px;border:1px solid var(--line);background:var(--card);overflow:hidden}
 .me-menu li+li{border-top:1px solid var(--line)}
@@ -1278,7 +1278,7 @@ h1,h2,h3,.cal-note,.dc-note,.dc-more,.dc-fine,.hof-fit{text-wrap:balance}
 .su-ring{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mango) calc(var(--p) * 1%),var(--line) 0)}
 .su-ring b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);font:700 12px Inter}
 .su-mt{flex:1;min-width:0}.su-mt b{display:block;font-size:16px}.su-mt small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
-.su-mini.has-dot::after{top:10px;right:10px}
+.su-mini.has-dot::after,.su-mini.has-dot::before{top:10px;right:10px}
 .me-q b{font-size:22px}.me-q:first-child b{font-size:19px;line-height:1.15}
 .muted,.inst span{text-wrap:pretty}
 
@@ -1574,8 +1574,6 @@ a.btn{text-decoration:none}a.btn.wide{display:flex;align-items:center;justify-co
 /* the eight-sided card has less room at the top: long realm names stay clear of the corners */
 .tile.Uncommon .hd span{font-size:.86em;letter-spacing:.01em}.tile.Uncommon .hd svg{transform:scale(.88)}
 
-/* Christmas on the loading screen: snow on the logo, a paper star under it (1 Dec to 6 Jan, see season.js) */
-.xmas0 .blogo{filter:drop-shadow(0 -4px 0 #fff)}.xmas0 .boot::after{content:'';width:46px;height:46px;background:url(xmas/star-1.svg) center/contain no-repeat;animation:xmTurn 14s linear infinite}@keyframes xmTurn{to{rotate:360deg}}@media(prefers-reduced-motion:reduce){.xmas0 .boot::after{animation:none}}
 
 /* A holiday: the sun coming up behind the date. It's the tile's own background, under the number, the dots and the birthday things, so nothing moves for it */
 .cal-c.hol{cursor:pointer}.cal-c .hol-i{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;overflow:hidden;pointer-events:none;color:#F4FFAE}.hol-i circle{fill:currentColor;fill-opacity:.27}.hol-i path{stroke:currentColor;stroke-opacity:.5;stroke-width:1.7;stroke-linecap:round}.cal-c.ev .hol-i{color:#262C02}.cal-c.ev .hol-i circle{fill-opacity:.25}.cal-c.hol>span{position:relative}.cal-c.hol.past .hol-i{opacity:.5}
@@ -1583,3 +1581,8 @@ a.btn{text-decoration:none}a.btn.wide{display:flex;align-items:center;justify-co
 .cal-hd{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin:8px 0 2px}.cal-hd button{border:0;background:none;color:#dfe4b8;font:500 14px/1.3 Inter,sans-serif;padding:5px 2px;min-height:28px;cursor:pointer;text-wrap:balance}.cal-hd b{color:#F4FFAE;font-weight:700}.cal-hd small{color:#A9B27A;font-size:13px}.cal-hd+.cal-kb{margin-top:2px}
 .dc-hc{display:inline-flex;align-items:center;gap:7px}.dc-hc .hol-i{position:static;width:19px;height:19px;margin:-4px 0 0 -2px;border-radius:0;color:#F4FFAE}.dc-hc .hol-i circle{fill-opacity:1}.dc-hc .hol-i path{stroke-opacity:1;stroke-width:3}
 .dc-run{display:flex;align-items:center;gap:14px;margin:20px 0 0;text-align:left;color:#F4FFAE}.dc-run b{font:400 58px/.9 Anton,Impact,sans-serif;color:#FF9900}.dc-run span{font:600 16px/1.3 Inter,sans-serif}.dc-run small{display:block;margin-top:3px;font:500 14px/1.3 Inter,sans-serif;color:#cfd3a4}
+
+/* one tap for no sound, on every screen: quiet itself, right beside the credits */
+.hsnd{width:36px;height:36px;margin:-4px -2px -4px 0;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent;position:relative}.hsnd::after{content:'';position:absolute;inset:-5px -4px}.hsnd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.hsnd[aria-pressed=false]{opacity:.62}.top>div:first-child{min-width:0;flex:1}.top .wordmark{flex:none}.top .top-r{flex:none}.top #hello{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:400px){.top{column-gap:4px}.top>div:first-child{gap:8px}.top .top-r{gap:3px}.top .wordmark{font-size:22px}.top #hello{font-size:13px}.hsnd{width:32px}.credits{padding:5px 9px}}
+/* now and then, never twice in a week: would you like notifications? Sits above the tabs and goes with one tap */
+.nudge{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;padding:16px 16px 12px;border-radius:22px;background:#262C02;border:1px solid #F4FFAE2e;color:#F4FFAE;box-shadow:0 18px 44px #0009;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}.nudge.off{transform:translateY(26px);opacity:0;pointer-events:none}.nudge b{display:block;font:700 17px/1.25 Inter,sans-serif;text-wrap:balance}.nudge p{margin:5px 0 13px;font:500 14.5px/1.45 Inter,sans-serif;color:#d3d8ae;text-wrap:pretty}.nudge div{display:flex;gap:9px}.nudge .btn{flex:1;min-height:46px}.nudge .nu-n{background:none;border:1px solid #F4FFAE40;color:#F4FFAE}.nudge .nu-x{display:block;margin:4px auto 0;border:0;background:none;color:#A9B27A;font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;cursor:pointer}@media(min-width:760px){.nudge{left:auto;right:22px;bottom:22px;width:380px;margin:0}}@media(prefers-reduced-motion:reduce){.nudge{transition:none}}
