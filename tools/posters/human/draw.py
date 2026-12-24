@@ -8,15 +8,18 @@ def run(J, out, only=None):
     def ix(c, k): q = hexs(c) + '|' + str(k); return pal.setdefault(q, len(pal)) + 1
     skin, hair = K['skin'], K.get('hair', '#1D1416'); dk = '#24130F'; rgb = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); mixh = lambda a, b, t: '#%02X%02X%02X' % tuple(int(round(q)) for q in rgb(a) * (1 - t) + rgb(b) * t); lip = K.get('lip') or mixh(skin, '#5E1F1C', .46 if K.get('fem') else .3); do = K.get('do', 'fade'); hat = do in ('hijab', 'wrap', 'swim'); brim = do in ('bucket', 'hat', 'cap', 'backcap', 'helmet'); bald = do == 'bald'
     sh_t = -.16 if J.get('shade') is None else J['shade']; rd = np.array(J.get('rd') or [.72, .5, -.48]); rd = rd / np.linalg.norm(rd); rimw = 1.1 if J.get('rim') is None else J['rim']
-    HB = []
+    HB = []; HN = []; pe = J.get('persp'); PC = np.array([(J['ox'] + pe['cx']) * R, (J['oy'] + pe['cy']) * R]) if pe else None
+    def eye(v):
+        if not pe: return v
+        k = pe['D'] * R / np.maximum(pe['D'] * R - v[..., 2], pe['D'] * R * .12); o = np.array(v, float); o[..., :2] = PC + (o[..., :2] - PC) * k[..., None]; return o
     for fi, fr in enumerate(J['fr']):
         if only is not None and fi not in only: continue
         V, Tt, CUT, KIND, REG, NRM, BASE, REST = [], [], [], [], [], [], [], []; off = 0; mats = []
         def add(v, T, cut, reg, n, base, rest, mat):
             nonlocal off
-            V.append(v); Tt.append(T + off); CUT.append(cut); KIND.append(np.full(len(T), len(mats))); REG.append(reg); NRM.append(n); BASE.append(base); REST.append(rest); mats.append(mat); off += len(v)
+            v = eye(v); V.append(v); Tt.append(T + off); CUT.append(cut); KIND.append(np.full(len(T), len(mats))); REG.append(reg); NRM.append(n); BASE.append(base); REST.append(rest); mats.append(mat); off += len(v)
         for P in fr['all'] or []:
-            S = P['S'] / J['U'] * R; Q = M3(P['cam']); mv = np.array(P['mv']) / J['U'] * R; v, _ = hu.pose(P); w = lambda p: (p * S) @ Q.T + mv; T = hu.T; far = {'R': (1, 3), 'L': (2, 4)}.get(P['far'], ()); reach = J['parts'] == 'reach'; hdy, hdl = J['parts'] == 'head', J['parts'] == 'headless'; hq = w(np.array(P['hb'], float)); hu_ = (M3(P['cam']) @ M3(P['MH']))[:, 1]; HB.append([round(float(hq[0] / R), 3), round(float(J['h'] - hq[1] / R), 3), round(float(np.arctan2(hu_[0], hu_[1])), 4)]) if len(HB) == fi else 0; pv = w(v); bn = normals(v, T, 5, hu.nb) @ Q.T; own = lambda T: T[((hu.arm_t[T] > .97) | (hu.leg_t[T] > .12) & (hu.leg_t[T] < 1.02)).all(1)]; T2 = own(T) if reach else T[(hu.reg[T] == 5).any(1)] if hdy else T[~(hu.reg[T] == 5).all(1)] if hdl else T
+            S = P['S'] / J['U'] * R; Q = M3(P['cam']); mv = np.array(P['mv']) / J['U'] * R; v, _ = hu.pose(P); w = lambda p: (p * S) @ Q.T + mv; T = hu.T; far = {'R': (1, 3), 'L': (2, 4)}.get(P['far'], ()); reach = J['parts'] == 'reach'; hdy, hdl = J['parts'] == 'head', J['parts'] == 'headless'; hq = eye(w(np.array(P['hb'], float))); hu_ = (M3(P['cam']) @ M3(P['MH']))[:, 1]; HB.append([round(float(hq[0] / R), 3), round(float(J['h'] - hq[1] / R), 3), round(float(np.arctan2(hu_[0], hu_[1])), 4)]) if len(HB) == fi else 0; HN.append(sum([[round(float(c[0] / R), 3), round(float(J['h'] - c[1] / R), 3)] for c in (eye(w(np.array(P['arms'][q]['wr'], float) + np.array(P['arms'][q]['dr'], float) * 5.6)) for q in 'RL')], [])) if J.get('hands') and len(HN) == fi else 0; pv = w(v); bn = normals(v, T, 5, hu.nb) @ Q.T; own = lambda T: T[((hu.arm_t[T] > .97) | (hu.leg_t[T] > .12) & (hu.leg_t[T] < 1.02)).all(1)]; T2 = own(T) if reach else T[(hu.reg[T] == 5).any(1)] if hdy else T[~(hu.reg[T] == 5).all(1)] if hdl else T
             e = hu.eye if T2 is T else (T2 >= 13380).any(1) if hdy else np.zeros(len(T2), bool); add(pv, T2[~e], hu.hide.astype(np.float32), hu.reg, bn, V0, hu.v, ('skin', far, P)); 
             if e.any() and not hdl: add(pv, T2[e], np.ones(len(v), np.float32), hu.reg, bn, V0, hu.v, ('eye', far, P))
             A = (hu.W @ hu.A.reshape(len(hu.A), 9)).reshape(-1, 3, 3); tr = hu.W @ hu.t
@@ -81,7 +84,7 @@ def run(J, out, only=None):
             for kk in np.unique(k[cols == ci]): L[m[(cols == ci) & (k == kk)]] = ix(CL[ci], kk)
         if J['parts'] == 'head': L[m[(n[:, 2] < -.08) & (rg == 5)]] = 0   # nothing of the inside of the neck
         L.tofile(f'{out}/{nm}-{fi:03d}.lab')
-    json.dump(dict(name=nm, W=W, H=H, R=R, n=J['n'], pp=J['pp'], secs=J['secs'], ox=J['ox'], oy=J['oy'], pal=list(pal), hd=HB if J['parts'] in ('head', 'headless') else None), open(f'{out}/{nm}.json', 'w')); return pal
+    json.dump(dict(name=nm, W=W, H=H, R=R, n=J['n'], pp=J['pp'], secs=J['secs'], ox=J['ox'], oy=J['oy'], pal=list(pal), tol=J.get('tol'), hn=HN or None, hd=HB if J['parts'] in ('head', 'headless') else None), open(f'{out}/{nm}.json', 'w')); return pal
 def tidy(k, m, W, H, R, cols):   # one clean edge between light and shade: no specks of either
     from scipy import ndimage as nd
     x, y = m % W, m // W; x0, x1, y0, y1 = max(0, x.min() - 2), x.max() + 3, max(0, y.min() - 2), y.max() + 3; in_ = np.zeros(W * H, bool); in_[m] = True; cut = lambda a: a.reshape(H, W)[y0:y1, x0:x1]; edge = nd.maximum_filter(~cut(in_), 3); wi = min(x1, W) - x0; at = (y - y0) * wi + (x - x0)

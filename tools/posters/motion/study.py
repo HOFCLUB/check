@@ -26,11 +26,11 @@ def load(f):
         else: q = J[j['p']]['n']; G[j['n']] = G[q] @ R; X[j['n']] = X[q] + np.einsum('nij,nj->ni', G[q], t)
     return G, X, dt
 nz = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
-def stride(f, H=8):
+def stride(f, H=8, lo=.55, hi=.95):
     G, X, dt = load(f); hip = X['Hips']; d = hip[-1] - hip[0]; d[1] = 0; fw = d / np.linalg.norm(d); up = np.array([0, 1., 0]); rt = np.cross(fw, up); B = np.stack([fw, up, rt])   # rows: forward, up, right
     leg = np.linalg.norm(X['LeftLeg'] - X['LeftUpLeg'], axis=1).mean() + np.linalg.norm(X['LeftFoot'] - X['LeftLeg'], axis=1).mean(); U = 47 / leg; x = {k: v @ B.T * U for k, v in X.items()}; m = {k: B @ v @ P for k, v in G.items()}
     s = (x['RightFoot'] - x['LeftFoot'])[:, 0]; n = len(s); best = None
-    for T in range(int(.55 / dt), min(int(.95 / dt), n - 8)):
+    for T in range(int(lo / dt), min(int(hi / dt), n - 8)):
         e = np.abs(s[T:] - s[:-T]).mean() / (np.abs(s).mean()); best = min(best or (9, 0), (e, T))
     e, T = best; w = 2 * np.pi / T; i0 = max(0, (n - int(T * min(2.0, n // T if n // T else 1))) // 2); I = np.arange(i0, min(n, i0 + max(T, int(T * (n // T))))); ph = w * (I - I[0]); A = np.stack([np.ones(len(I))] + [f(ph * k) for k in range(1, H + 1) for f in (np.cos, np.sin)], 1)
     v = (x['Hips'][I[-1], 0] - x['Hips'][I[0], 0]) / ((I[-1] - I[0]) * dt); o = np.arange(64) / 64 * 2 * np.pi; Ao = np.stack([np.ones(64)] + [f(o * k) for k in range(1, H + 1) for f in (np.cos, np.sin)], 1)
@@ -50,7 +50,7 @@ if __name__ == '__main__':
     R = {}; 
     for a in sys.argv[3:]:
         n, f = a.split('=')
-        try: s = stride(f"{sys.argv[1]}/{f}")
+        try: s = stride(f"{sys.argv[1]}/{f}") if n[:4] != 'walk' else stride(f"{sys.argv[1]}/{f}", 8, .9, 1.4)
         except Exception as e: print(n, 'skipped', e); continue
         show(n, s); R[n] = {k: (np.round(v, 4).tolist() if isinstance(v, np.ndarray) else round(float(v), 4)) for k, v in s.items()}
     json.dump(R, open(sys.argv[2], 'w'), separators=(',', ':'))

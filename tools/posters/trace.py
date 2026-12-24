@@ -30,9 +30,9 @@ def corners(p, r):         # the player draws soft curves between points, so rea
         elif lv > 9 * r and turn > .12: out.append(b + v / lv * lv * .3)
     return np.array(out)
 def one(a):
-    d, nm, f, J = a; W, H, R = J['W'], J['H'], J['R']; L = np.fromfile(f'{d}/{nm}-{f:03d}.lab', np.uint8).reshape(H, W); K = [int(c.split('|')[1]) for c in J['pal']]
+    d, nm, f, J = a; W, H, R = J['W'], J['H'], J['R']; L = np.fromfile(f'{d}/{nm}-{f:03d}.lab', np.uint8).reshape(H, W); K = [int(c.split('|')[1]) for c in J['pal']]; TL = J.get('tol') or 1
     ys, xs = np.where(L); y0, y1, x0, x1 = max(ys.min() - 6, 0), ys.max() + 7, max(xs.min() - 6, 0), xs.max() + 7; L = L[y0:y1, x0:x1].copy()
-    small = R * R * .5; bad = np.zeros(L.shape, bool)      # crumbs join whatever is next to them
+    small = R * R * .5 * TL; bad = np.zeros(L.shape, bool)      # crumbs join whatever is next to them
     for v in np.unique(L):
         lab, n = N.label(L == v)
         if n > 1 or v: sz = N.sum(L == v, lab, range(n + 1)); k = K[v - 1] if v else 0; lim = small * (4 if k == 2 else .5 if k == 5 else 3 if k == 3 else 1); bad |= (sz < lim)[lab] & (lab > 0)
@@ -46,10 +46,10 @@ def one(a):
         cs = []
         for c in measure.find_contours(g, .5):
             if len(c) < 8: continue
-            c = c[:-1] - 3; s = (1.2 if fine else 3.2) * R / 8; c = np.stack([N.gaussian_filter1d(c[:, 1], s, mode='wrap'), N.gaussian_filter1d(c[:, 0], s, mode='wrap')], 1)
+            c = c[:-1] - 3; s = (1.2 if fine else 3.2) * R / 8 * TL ** .5; c = np.stack([N.gaussian_filter1d(c[:, 1], s, mode='wrap'), N.gaussian_filter1d(c[:, 0], s, mode='wrap')], 1)
             ar = abs(np.dot(c[:, 0], np.roll(c[:, 1], 1)) - np.dot(c[:, 1], np.roll(c[:, 0], 1))) / 2
             if ar < small * .5: continue
-            c = corners(simp(c, (.34 if fine else .5) * R / 8), 2.6 * R / 8); c = np.round((c + [x0 + .5, y0 + .5]) / R * Q).astype(int); cs.append(c)
+            c = corners(simp(c, (.34 if fine else .5) * R / 8 * TL), 2.6 * R / 8); c = np.round((c + [x0 + .5, y0 + .5]) / R * Q).astype(int); cs.append(c)
         out += struct.pack('<BB', v - 1, len(cs))
         for c in cs:
             pts += len(c); out += struct.pack('<Hhh', len(c), *c[0]); dl = np.diff(c, axis=0)
@@ -60,6 +60,6 @@ def one(a):
 if __name__ == '__main__':
     d, nm, o = sys.argv[1:4]; J = json.load(open(f'{d}/{nm}.json'))
     with ProcessPoolExecutor(2) as p: R = list(p.map(one, [(d, nm, f, J) for f in range(J['n'])]))
-    H = {'n': J['n'], 'pp': J['pp'], 's': J['secs'], 'w': J['W'] / J['R'], 'h': J['H'] / J['R'], 'ox': J['ox'], 'oy': J['oy'], 'q': Q, 'pal': J['pal'], 'at': []}; b = bytearray(); H.update({'hd': J['hd']} if J.get('hd') else {})
+    H = {'n': J['n'], 'pp': J['pp'], 's': J['secs'], 'w': J['W'] / J['R'], 'h': J['H'] / J['R'], 'ox': J['ox'], 'oy': J['oy'], 'q': Q, 'pal': J['pal'], 'at': []}; b = bytearray(); H.update({k: J[k] for k in ('hd', 'hn') if J.get(k)})
     for r, _ in R: H['at'].append(len(b)); b += r
     h = json.dumps(H, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(o, 'wb').write(struct.pack('<I', len(h)) + h + b); print(nm, len(b) // 1024, 'KB', sum(q for _, q in R) // len(R), 'points a drawing')
