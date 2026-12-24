@@ -266,10 +266,11 @@ $('obForm').addEventListener('submit', async e => {
 });
 
 /* ---------- data ---------- */
+const renamed = L => L.map(d => { const n = (window.ESC_NAME || {})[d.id]; return n ? { ...d, name: n.name, info: { ...d.info, facts: [n.fact, ...((d.info || {}).facts || []).slice(1)] } } : d; });   // art/art.js
 async function loadDesigns() {
-  const cached = store.get('designs_v1'); if (cached && cached.length === 60) { designs = cached; if (Date.now() - ls.get('designs_at', 0) < 12 * 36e5) return; }   // card texts hardly change: ask twice a day, not on every open
+  const cached = store.get('designs_v1'); if (cached && cached.length === 60) { designs = renamed(cached); if (Date.now() - ls.get('designs_at', 0) < 12 * 36e5) return; }   // card texts hardly change: ask twice a day, not on every open
   const { data, error } = await sb.from('sticker_designs').select('id,num,name,sci,type,realm,rarity,wonder,credits,info,art_url').eq('active', true).order('num');
-  if (!error && data) { designs = data; store.set('designs_v1', data); if (data.length === 60) ls.set('designs_at', Date.now()); }
+  if (!error && data) { designs = renamed(data); store.set('designs_v1', data); if (data.length === 60) ls.set('designs_at', Date.now()); }
 }
 async function loadMine() {
   const [inst, pk, ci, cr] = await Promise.all([
@@ -2740,7 +2741,7 @@ const snapNow = () => ({ v: 1, profile, st: { onTeam, isStaff, staffRole, staffT
 const saveSnap = () => { if (user && profile && !leaving) store.set(SNAP + user.id, snapNow()); };
 const clearSnaps = () => { try { Object.keys(localStorage).filter(k => k.startsWith('snap1_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 function useSnap(n) { profile = n.profile; ({ onTeam, isStaff, staffRole, staffTitle } = n.st); mine = n.mine || {}; window.__inst = n.inst || []; packs = n.packs || []; stamps = n.stamps || []; credits = n.credits || 0; calEvents = n.events || []; calList = n.list || []; saves = n.saves || {}; if (n.ctl) ctl = n.ctl; Object.assign(hof, n.hof || {});
-  const c = store.get('designs_v1'); if (c && c.length === 60) designs = c; }
+  const c = store.get('designs_v1'); if (c && c.length === 60) designs = renamed(c); }
 function staffTab() { if (isStaff && !document.querySelector('[data-v=staff]')) { const b = document.createElement('button'); b.dataset.v = 'staff'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 12h8"/></svg>Staff'; $('tabbar').appendChild(b); $('tabbar').classList.add('six'); }
   if (!isStaff) { const b = document.querySelector('[data-v=staff]'); if (b) { b.remove(); $('tabbar').classList.remove('six'); if (view === 'staff') setView('roam'); } } }
 /* redraw without interrupting someone who is typing or has something open */
