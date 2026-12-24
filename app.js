@@ -1558,7 +1558,8 @@ const WHATS_NEW = { id: 'weekend-dec-2026', title: 'Your weekend, sorted', lead:
 /* Christmas 2026: the same news, wrapped (gift.js). For anybody who hasn't opened the app since the changes. Merry Christmas until Boxing Day, Happy holidays until 6 January, then the plain list above. See it any time at ?go=gift */
 const GIFT = { id: 'xmas-2026', from: '2026-12-24', xmas: '2026-12-26', to: '2027-01-06' };
 const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && !ls.get('wn_' + GIFT.id + '_' + user.id, 0) && !ls.get('wn_' + WHATS_NEW.id + '_' + user.id, 0); };
-async function openGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!force) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
+async function openGift(force) { await loadLib('gift.js?v=1', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
+  if (!force) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
   EscGift.init({ esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
     cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', done: go => { if (go) setView('cal'); setTimeout(() => celebrateBadges(), 700); } });
   EscGift.open(ttToday() <= GIFT.xmas ? 'xmas' : 'holiday'); }
