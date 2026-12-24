@@ -49,6 +49,8 @@ RUN=[['G5','B5'],['E5','G5','B5'],['D5','G5','B5','D6'],['B4','D5','E5','G5','B5
 for k,N in enumerate(RUN): S[f'flip{k}']=fin(room(mix((g(f'card-place-{k%4+1}',t=.18),0,-3+(-1 if k>2 else 0)),*[(x,a+.05,d) for x,a,d in run(N,.07-.004*k,-2,.7,.6+.18*k)],*([(g('chime-4' if k==3 else 'magic-1',t=1.0+.4*(k-3),o=.6,hp=1500),.05+len(N)*.055,-10)] if k>2 else [])),.13+.03*k),MID+k*1.4,o=.25)
 q,tk=0,[]; tick=[g('impactWood_light_004',r=2.0,t=.035,o=.02),g('impactWood_light_001',r=1.9,t=.035,o=.02)]
 while q<1.98: tk.append((tick[len(tk)%2],q,-9+8*q/2+rg.uniform(-1,1))); q+=.04+.21*(q/2)**2.6
+for i,(n,r) in enumerate([('footstep_snow_000',1.25),('footstep_snow_002',1.35),('footstep_snow_003',1.2)]): S[f'snow{i}']=fin(mix((g(n,t=.3,o=.18,r=r,hp=500),0,0),(g('foley-paper-touch',t=.12),0,-14)),MID-3,hp=450,lp=9000)
+S['parang']=fin(room(mix(*[(g('handleSmallLeather2' if i%2 else 'leaves-1',t=.09,o=.05,hp=1800,r=1.1),i*.13+hum(.006),(-7 if i%3 else -3)) for i in range(12)],*[(x,a+.02,d-1) for x,a,d in run(['G4','B4','D5','B4','E5','D5','B4','D5','G5'],.19,-1,.2,.6)]),.16),MID,o=.3)
 S['spin']=fin(mix(*tk),MID-4,hp=300)
 S['ding']=fin(room(mix((g('impactWood_light_000',t=.05),0,-7),(pan('G5',1.2),0,0),(pan('D6',1.2),.09,-2),(g('chime-2',t=1,o=.6,hp=1000),.09,-14)),.2),MID+1,o=.3)
 S['end']=fin(room(mix(*run(['B4','A4'],.24,-2,-1,.9),(pan('G4',1.6),.5,-1),(pan('D5',1.6),.51,-5),(g('ocean_wave-2',t=1.8,i=.4,o=.9,hp=250,lp=5000),.1,-11)),.2),MID,o=.5)

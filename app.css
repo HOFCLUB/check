@@ -1573,3 +1573,6 @@ a.btn{text-decoration:none}a.btn.wide{display:flex;align-items:center;justify-co
 .rt-p>div{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;padding:7px 0;font-size:14.5px}.rt-p i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.rt-p u{display:block;height:100%;background:var(--mango)}
 /* the eight-sided card has less room at the top: long realm names stay clear of the corners */
 .tile.Uncommon .hd span{font-size:.86em;letter-spacing:.01em}.tile.Uncommon .hd svg{transform:scale(.88)}
+
+/* Christmas on the loading screen: snow on the logo, a poinsettia under it (24 Dec to 6 Jan, see season.js) */
+.xmas0 .blogo{filter:drop-shadow(0 -4px 0 #fff)}.xmas0 .boot::after{content:'';width:74px;height:74px;background:url(xmas/one-1.webp) center/contain no-repeat;animation:xmTurn 9s linear infinite}@keyframes xmTurn{to{rotate:360deg}}@media(prefers-reduced-motion:reduce){.xmas0 .boot::after{animation:none}}

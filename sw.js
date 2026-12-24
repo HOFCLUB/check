@@ -3,7 +3,7 @@
 const C = 'escapaid-app-v35', KEEP = 'escapaid-keep-1', WAIT = 2500;
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo|weekend|privacy|rules|support|delete-account|tools|tests)\//;  // HOF pages, public pages and old links: left to the network
 const CORE = ['welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'fonts/inter-latin-wght-normal.woff2', 'fonts/big-shoulders-display-latin-700-normal.woff2', 'fonts/big-shoulders-display-latin-900-normal.woff2', 'fonts/montserrat-latin-wght-normal.woff2', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/icon-180.png'];
-const HEAVY = /^\/(map\/|snd\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
+const HEAVY = /^\/(map\/|snd\/|xmas\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
 const path = u => new URL(u, self.registration.scope).pathname;
 const clean = async r => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;   // a saved page must not carry a redirect
 const box = u => caches.open(HEAVY.test(path(u)) ? KEEP : C);
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Escapaid', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Escapaid', {
-    body: d.body || '', icon: d.icon || (/^gift/.test(d.tag || '') ? 'icons/gift-192.png' : 'icons/icon-192.png'), image: /^gift/.test(d.tag || '') ? 'icons/gift-wide.jpg' : undefined,   // a gift gets its own picture
+    body: d.body || '', icon: d.icon || (/^gift/.test(d.tag || '') ? 'icons/gift-192.png' : new Date(Date.now() - 144e5).toISOString().slice(0, 10) <= '2027-01-06' ? 'xmas/icon-192-1.png' : 'icons/icon-192.png'), image: /^gift/.test(d.tag || '') ? 'icons/gift-wide.jpg' : undefined,   // a gift gets its own picture
      badge: d.badge || 'icons/badge-96.png',
     tag: d.tag || undefined, data: { url: d.url || './' }, renotify: !!d.tag }));
 });

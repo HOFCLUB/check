@@ -817,4 +817,7 @@ $('#em').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDe
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ($('.s4').classList.contains('signin') ? $('#contG') : $('#newG')).click(); } });
 /* tell the app we're painted and ready */
 document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { try { P && P.ready(); } catch (e) {} })));
+
+/* Christmas, 24 Dec to 6 Jan: snow here too */
+{ const d = new Date(Date.now() - 144e5).toISOString().slice(0, 10); if (d >= '2026-12-24' && d <= '2027-01-06') setTimeout(() => { const s = document.createElement('script'); s.src = 'season.js?v=1'; s.onload = () => EscSeason.start(); document.head.appendChild(s); }, 600); }
 </script></body></html>
