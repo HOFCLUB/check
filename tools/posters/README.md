@@ -65,3 +65,8 @@ A head is 101 drawings: 33 from one side to the other, then 17 each with the mou
 
 ## Shadows on the ground
 One clean shape. A round pen goes over the outline (`shadow.pen`) so the creases of a shirt don't show. The shadow colour belongs to the ground it falls on.
+
+## Filmed scenes
+A clip can stand in for a drawn scene, one light at a time. `node tools/posters/clip.js film.mp4 fitness-day` makes it ready (no sound, 720 x 1280, plays everywhere, small) and tells you if the loop meets; then `node tools/posters/build.js`. `clips.json` says which are on. Take a light out of `on` and the drawing is back.
+Every scene without a clip keeps its drawing. So does a wide box, a tiny one, a phone saving data, and a clip that won't play. Less motion: only the first frame. `node tests/clips.js` checks all of it.
+Names: run (beside her), pack (from behind), front (coming at you), hike, swim, beach, ride, fitness, sport, wellness, explore, each with -gold, -day or -night. Phones keep art files for good, so a clip that has been live and changes needs a new name or folder.

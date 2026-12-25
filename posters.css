@@ -13,3 +13,4 @@ i.po-pan{left:0;right:0}.po-pan{background-repeat:repeat-x!important;will-change
 .po-breathe{will-change:opacity;animation:po-breathe var(--s) var(--d,0s) ease-in-out infinite alternate}@keyframes po-breathe{from{opacity:calc(var(--o,1)*.6)}to{opacity:var(--o,1)}}
 .po-wash{will-change:transform;animation:po-wash var(--s) var(--d,0s) cubic-bezier(.45,.05,.4,1) infinite alternate}@keyframes po-wash{from{transform:translate3d(0,calc(var(--u)*var(--a)*-1),0)}to{transform:translate3d(calc(var(--u)*var(--a)*.6),calc(var(--u)*var(--a)),0)}}
 .ds-off .po i,.po.po-rest i,.ds-off .po-k,.po.po-rest .po-k{animation-play-state:paused}.ds-far .po-s{display:none}@media(prefers-reduced-motion:reduce){.po i,.po-k{animation:none!important}}
+/* filmed scenes */.po-m{position:absolute;display:block;object-fit:cover;pointer-events:none}.po-f{position:absolute;left:0;right:0;display:block;pointer-events:none}.po.fl .po-m{transform:scaleX(-1)}
