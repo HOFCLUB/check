@@ -43,6 +43,8 @@ const gcal = (i, link) => { const t = times(i); return 'https://calendar.google.
 const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), d = t.all ? ';VALUE=DATE:' : ':'; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escapaid//Active Weekend//EN', 'BEGIN:VEVENT', 'UID:' + i.id + '@escapaid.app', 'DTSTAMP:' + z(new Date()), 'DTSTART' + d + t.a, 'DTEND' + d + t.b, 'SUMMARY:' + e(title(i)), 'LOCATION:' + e(where(i)), 'DESCRIPTION:' + e(about(i, link)), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
 const url = 'https://escapaid.app/weekend/';
+/* a date inside a sentence, the way people say it: the 5th of December */
+const said = s => { const n = +String(s).slice(8), e = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return `the ${n}${e} of ${day(s, { month: 'long' })}`; };
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
+return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
 })();
