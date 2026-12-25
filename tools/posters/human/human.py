@@ -67,6 +67,13 @@ class Human:
         t = W.sum(1); W[t < 1e-4, s.N['head']] = 1; s.W = W / W.sum(1, keepdims=True)
         for e, n in (('helper-l-eye', 0), ('helper-r-eye', 0)): i = np.unique(F0[G0 == NM.index(e)]); s.W[i] = 0; s.W[i, s.N['head']] = 1
     # body regions, and how far along each limb a point is
+    def pale(s):   # how much a point of skin belongs to the inside of a hand or the underside of a foot: they are lighter than the rest
+        nr = nz(normals(s.v, s.T)); out = np.zeros(len(s.v)); H = s.head
+        for q, sg in (('R', 1), ('L', -1)):
+            hw = s.W[:, [s.N[n + q] for n in ['hand'] + [f'f{i}{j}' for i in range(1, 6) for j in (1, 2, 3)]]].sum(1); y0 = nz(H('finger3-1.' + q) - H('wrist.' + q)); T0 = nz(H('finger2-1.' + q) - H('finger5-1.' + q)); p0 = nz(np.cross(T0, y0)) * sg; up = (s.v - H('wrist.' + q)) @ y0
+            out += np.clip((hw - .4) * 3, 0, 1) * np.clip(up * .6 + .3, 0, 1) * np.clip(nr @ p0, 0, 1)
+            fw = s.W[:, s.N['foot' + q]] + s.W[:, s.N['toe' + q]]; out += np.clip((fw - .4) * 3, 0, 1) * np.clip(-nr[:, 1] - .1, 0, 1) * (s.v[:, 1] < s.floor + 5)
+        return out
     def groups(s):
         W, N = s.W, s.N; sumk = lambda f: W[:, [i for n, i in N.items() if f(n)]].sum(1); s.armR = sumk(lambda n: n[-1] == 'R' and (n[:2] in ('up', 'fo', 'ha') or n[0] == 'f' and n[1].isdigit())); s.armL = sumk(lambda n: n[-1] == 'L' and (n[:2] in ('up', 'fo', 'ha') or n[0] == 'f' and n[1].isdigit())); s.legR = sumk(lambda n: n in ('thR', 'shR', 'footR', 'toeR')); s.legL = sumk(lambda n: n in ('thL', 'shL', 'footL', 'toeL')); s.hd = sumk(lambda n: n in ('head', 'jaw', 'neck3')); s.ft = sumk(lambda n: n[:4] == 'foot' or n[:3] == 'toe')
         s.reg = np.zeros(len(s.v), int); s.reg[s.armR > .5] = 1; s.reg[s.armL > .5] = 2; s.reg[s.legR > .62] = 3; s.reg[s.legL > .62] = 4; s.reg[s.hd > .5] = 5
@@ -106,14 +113,14 @@ class Human:
             Su, Sf = s.stretch(nz(u0), np.linalg.norm(u1) / np.linalg.norm(u0)), s.stretch(nz(f0), np.linalg.norm(f1) / np.linalg.norm(f0)); Rc = A[N['clav' + q]]; Rc = Rc / np.linalg.norm(Rc, axis=0).mean(); half = slerp(s.mini(Rc @ nz(u0), nz(u1)) @ s.orth(Rc), Ru, .5); put('up1' + q, half @ Su, a0, sh); put('up2' + q, Ru @ Su, a0, sh)
             y0 = nz(H('finger3-1.' + q) - w0); T0 = H('finger1-1.' + q) - w0; T0 = nz(H('finger2-1.' + q) - H('finger5-1.' + q)); sg = 1 if q == 'R' else -1; p0 = nz(np.cross(T0, y0)) * sg; T0 = nz(np.cross(y0, p0)) * sg; y1 = nz(dr); T1 = nz(th - y1 * (th @ y1)); p1 = nz(np.cross(T1, y1)) * sg; Rh = np.stack([p1, y1, T1], 1) @ np.stack([p0, y0, T0], 1).T
             hk = 1.13; put('fo1' + q, slerp(Rf, Rh, .12) @ Sf, e0, el); put('fo2' + q, slerp(Rf, Rh, .55) @ Sf, w0, wr); put('hand' + q, Rh * hk, w0, wr)
-            cur = np.cross(y0, p0); hd = a['hand']; hb_ = hd if isinstance(hd, list) else None; hd = hd if hb_ is None else 'mix'; FC = {'fist': [(62, 88, 58), (66, 92, 60), (70, 94, 62), (74, 96, 64)], 'open': [(4, 10, 6), (5, 11, 7), (8, 13, 8), (11, 16, 10)], 'hold': [(46, 56, 38), (48, 60, 40), (50, 60, 42), (52, 58, 40)], 'hip': [(10, 16, 9), (13, 19, 11), (16, 22, 12), (20, 25, 14)], 'point': [(3, 6, 3), (58, 86, 54), (66, 92, 60), (72, 94, 62)], 'soft': [(18, 26, 14), (24, 32, 18), (30, 38, 22), (36, 42, 24)]}; fc_ = lambda h: np.array(FC[h if h in FC else 'soft'], float); C = fc_(hd) if hb_ is None else fc_(hb_[0]) * (1 - hb_[2]) + fc_(hb_[1]) * hb_[2];   # a hand on its way from one shape to another: hb_ = [from, to, how far]
+            cur = np.cross(y0, p0); hd = a['hand']; hb_ = hd if isinstance(hd, list) else None; hd = hd if hb_ is None else 'mix'; FC = {'fist': [(62, 88, 58), (66, 92, 60), (70, 94, 62), (74, 96, 64)], 'open': [(4, 10, 6), (5, 11, 7), (8, 13, 8), (11, 16, 10)], 'flat': [(-6, -4, -4), (-6, -4, -4), (-6, -4, -4), (-6, -4, -4)], 'hold': [(46, 56, 38), (48, 60, 40), (50, 60, 42), (52, 58, 40)], 'hip': [(10, 16, 9), (13, 19, 11), (16, 22, 12), (20, 25, 14)], 'point': [(3, 6, 3), (58, 86, 54), (66, 92, 60), (72, 94, 62)], 'soft': [(18, 26, 14), (24, 32, 18), (30, 38, 22), (36, 42, 24)]}; fc_ = lambda h: np.array(FC[h if h in FC else 'soft'], float); C = fc_(hd) if hb_ is None else fc_(hb_[0]) * (1 - hb_[2]) + fc_(hb_[1]) * hb_[2];   # a hand on its way from one shape to another: hb_ = [from, to, how far]
             sp = a.get('spread', 1); G = a.get('grip') if hd == 'hold' else None
             if G: gc = np.linalg.solve(Rh * hk, np.array(G[:3]) - t[N['hand' + q]]); gr = G[3] / hk; sp = 1.5; C = [s.close(q, i, C[i - 2], cur, p0, (i - 3.4) * (sp - 1) * -14 * D * sg, gc, gr) for i in range(2, 6)]
             for i in range(2, 6):
                 M = np.eye(3); o = np.zeros(3); prev = None; fan = (i - 3.4) * (sp - 1) * -14 * D * sg
                 for j in (1, 2, 3):
                     b = H(f'finger{i}-{j}.{q}'); b1 = M @ b + o; R = rot(cur, C[i - 2][j - 1] * D) @ (rot(p0, fan) if j == 1 else np.eye(3)); M = M @ R if prev is None else M @ R; o = b1 - M @ b; prev = 1; A[N[f'f{i}{j}{q}']] = Rh * hk @ M; t[N[f'f{i}{j}{q}']] = Rh * hk @ o + t[N['hand' + q]]
-            M = np.eye(3); o = np.zeros(3); TF = {'fist': ((36, 26), (30, 0), (38, 0)), 'open': ((6, -6), (4, 0), (4, 0)), 'point': ((30, 20), (26, 10), (30, 10)), 'hip': ((-26, -8), (-4, 0), (-2, 0))}; tc_ = lambda h: np.array(TF.get(h, ((16, 6), (14, 0), (12, 0))), float); TC = tc_(hd) if hb_ is None else tc_(hb_[0]) * (1 - hb_[2]) + tc_(hb_[1]) * hb_[2]
+            M = np.eye(3); o = np.zeros(3); TF = {'fist': ((36, 26), (30, 0), (38, 0)), 'open': ((6, -6), (4, 0), (4, 0)), 'flat': ((-22, -10), (-4, 0), (-4, 0)), 'point': ((30, 20), (26, 10), (30, 10)), 'hip': ((-26, -8), (-4, 0), (-2, 0))}; tc_ = lambda h: np.array(TF.get(h, ((16, 6), (14, 0), (12, 0))), float); TC = tc_(hd) if hb_ is None else tc_(hb_[0]) * (1 - hb_[2]) + tc_(hb_[1]) * hb_[2]
             if G: TC = s.oppose(q, y0 * sg, cur, gc, gr)
             if hd == 'fist':   # thumb folded over the front of the fingers
                 d0 = nz(H(f'finger1-2.{q}') - H(f'finger1-1.{q}')); d1 = nz(y0 * .62 + p0 * .74 + T0 * .22); ax = nz(np.cross(d1, -T0 + y0 * .1)); TH = [s.mini(d0, d1), None, None]
@@ -249,7 +256,7 @@ class Dressed(Human):
             if g['n'] == 'top' and K.get('cut') != 'crop': s.over = f
             if g['n'] in ('short', 'leg') and getattr(s, 'over', None) is not None: s.G[-1]['f'] = np.minimum(f, np.where(s.over > .9, -1, 1e3)).astype(np.float32)
             hide = np.minimum(hide, np.where(f > (.9 if g['n'] not in ('leg', 'suit') else .5), -1., 1.) if g['n'] != 'sock' else hide)
-        s.dn = s.planes(); s.hide = hide; s.G = [g for g in s.G if g['n'] != 'shoe']; s.kicks = [] if K.get('bare') else [s.kick(q) for q in 'RL']
+        s.palm = s.pale(); s.dn = s.planes(); s.hide = hide; s.G = [g for g in s.G if g['n'] != 'shoe']; s.kicks = [] if K.get('bare') else [s.kick(q) for q in 'RL']
     def fill(s, p):   # the hip and seat stay full in every stride: smooth what the joint folds in, and only ever move outwards
         a, b, c = s.nb; n = len(p); y, z = s.v[:, 1], np.abs(s.v[:, 2]); w = np.clip((y + 13) / 5, 0, 1) * np.clip((9 - y) / 3, 0, 1) * np.clip((z - 2.2) / 2.6, 0, 1) * (np.maximum(s.armR, s.armL) < .2); on = np.where(w > 0)[0]
         if not len(on): return p

@@ -5,13 +5,14 @@ Every moving picture on The Active Weekend and on event cards: people, animals, 
 ## From a drawing to the app
 1. Draw or change something (below), then `node tools/posters/build.js`. Look at it: `python3 -m http.server 8765` in the repo, then `localhost:8765/tests/posters.html?k=hike&l=day`.
 2. `bash tools/posters/hi.sh`: finer drawings of the people for filming, into `tests/out/hi`. An hour or two the first time. Then `BIN=tests/out/hi node tests/steps.js`: "uneven" must be 0% for everybody who isn't marked (timed). A person who gets no new drawing in one picture and two in the next looks like a stutter, however fast the phone is.
-3. `BIN=tests/out/hi SS=1.5 node tools/posters/film.js hike day /some/folder` films one scene in one light (5 to 15 minutes). It makes one big recording, 1872 x 1296.
-4. `bash tools/posters/pack.sh /some/folder/hike-day.mkv hike-day 662` makes the four sizes in `art/f1`. 662 is how many pictures are in that loop (`TIMES` in `film.js`).
-5. `BIN=tests/out/hi DPR=4.5 node tools/posters/vector.js hike` writes the stills. Always after filming with the same drawings, so still and film match.
+3. `BIN=tests/out/hi node tools/posters/film.js hike day /some/folder` films one scene in one light (5 to 15 minutes). It makes one big recording, 2496 x 1728.
+4. `bash tools/posters/pack.sh /some/folder/hike-day.mkv hike-day 662` makes the five sizes in `art/f1`. 662 is how many pictures are in that loop (`TIMES` in `film.js`).
+5. `BIN=tests/out/hi DPR=4 node tools/posters/vector.js hike` writes the stills. Always after filming with the same drawings, so still and film match.
 6. `node tests/films.js` checks everything: files, sizes, that each still is where its film starts, that the player goes round without a stop. `python3 tests/seam.py` checks that every film's end runs into its beginning and that nothing jumps for one picture.
 - **A film that has been live never changes under the same name.** Phones keep it for good. Use a new folder (`art/f2`) and change `DIR` in `/films.js`.
-- Sizes (`SZ` in `/films.js`): `s` for cheaper phones and slow lines, `m` for good phones, `b` for wide cards, `l` for tablets, computers and TVs. The page measures the real dots a picture fills and picks. A phone that can't keep up is given the smaller one, and in the end the still.
-- Keep all films together under about 600 MB: GitHub's limit for the whole site is 1 GB.
+- Sizes (`SZ` in `/films.js`): `y` the whole scene at its sharpest (iPads, Macs, TVs), `l` a size down; `x` the middle of it for upright boxes at its sharpest (good phones), `m` a size down; `b` small, for banners and anything that can't keep up. The page measures the real dots a picture fills, asks the device what its chip can play smoothly, and takes the sharpest that is both. If pictures are missed it goes down a size, then plays one at a time, and in the end shows the still. It remembers for two weeks.
+- iPhones and iPads: films are laid end to end from iOS 17.1. Before that `whole` in `/films.js` turns the film into an ordinary one on the phone. Try it on Apple's engine (WebKitGTK), not only on Chrome.
+- Keep all films together under about 750 MB: GitHub's limit for the whole site is 1 GB.
 
 - `node tools/posters/make.js [run-ria ...]` draws people. Poses (`figures.js`, `motion/`) go onto real bodies (`human/`), get dressed, and come out as flat shapes (`trace.py`). Names ending in `-head` are heads that turn by themselves, so people can look at each other and talk.
 - `node tools/posters/animals.js [dog ...]` draws the animals, each on its own skeleton.
@@ -78,3 +79,9 @@ One clean shape. A round pen goes over the outline (`shadow.pen`) so the creases
 
 ## Films made elsewhere
 `clip.js` and `clips.json` were for AI video clips. The app no longer reads them: on 25 Dec 2026 Njanu chose films recorded from our own drawings.
+
+## Hands, feet and loose hair (25 Dec)
+- Which side a thumb is on follows from which way the palm looks. Never set it by hand: with `palm` given, `body.js` works it out. `hand: 'flat'` is a hand flat on the ground.
+- Hands that rest on somebody's own knees or hips use `hand: 'hip'` with `touch: 1` (body) or `touch: 2` (legs too), and are lowered until they lie on them. Look at them close up; a hand that is only near a knee goes through it.
+- Palms and soles are a lighter tone of that person's own skin, on everybody (`pale` in `human.py`).
+- Loose hair is played for nine rounds; the last melts into the one before, so the join can't be seen (`move` in `hair.js`). Smoothing in `poses.js` is in thousandths of a second, not in drawings, so finer drawings are never rougher.
