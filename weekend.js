@@ -22,7 +22,7 @@ const day = (s, o) => noon(s).toLocaleDateString('en-GB', o || { weekday: 'short
 const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMonth() ? `${noon(a).getDate()} to ${day(b, { day: 'numeric', month: 'long' })}` : `${day(a, { day: 'numeric', month: 'short' })} to ${day(b, { day: 'numeric', month: 'short' })}`;
 /* the message people send to a friend or a group */
 function share(s, name) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
-  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}, ${time(i)}\n${title(i)}, ${spot(i)}`).join('\n\n')}\n\nWhich one are we doing?`; }
+  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}, ${time(i)}\n${title(i)}, ${spot(i)}${{ full: '\nBooked out', closed: '\nSign-up closed' }[sign(i, ttDay())] || ''}`).join('\n\n')}\n\nWhich one are we doing?`; }
 /* who it suits: the labels staff tick, and the short words on the filter buttons */
 const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers welcome', 'Walkers'], kids: ['Kids welcome', 'Kids'], dogs: ['Dogs welcome', 'Dogs'], wheels: ['Wheelchair friendly', 'Wheelchair friendly'] };
 const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];
@@ -43,8 +43,13 @@ const gcal = (i, link) => { const t = times(i); return 'https://calendar.google.
 const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), d = t.all ? ';VALUE=DATE:' : ':'; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escapaid//Active Weekend//EN', 'BEGIN:VEVENT', 'UID:' + i.id + '@escapaid.app', 'DTSTAMP:' + z(new Date()), 'DTSTART' + d + t.a, 'DTEND' + d + t.b, 'SUMMARY:' + e(title(i)), 'LOCATION:' + e(where(i)), 'DESCRIPTION:' + e(about(i, link)), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
 const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
 const url = 'https://escapaid.app/weekend/';
+/* is sign-up open? It turns itself off the day after it closes. Staff can also say so when they check the organiser's page (Staff, Calendar): that's kept as the first words of the note, so an old copy of the app still reads properly.
+   Nobody has told us? Then it says nothing, it never guesses. */
+const SIGNS = { open: 'Sign-up open', closed: 'Sign-up closed', full: 'Booked out' }, SIGNRE = /^\s*(booked out|sold out|sign-?up (?:is )?closed|sign-?up (?:is )?open)\s*(?:[.!]\s*|$)/i;
+const sign = (i, today) => { const m = SIGNRE.exec(i.note || ''), w = m ? m[1].toLowerCase() : '', c = i.closes || i.closes_on || ''; return /out$/.test(w) ? 'full' : /closed$/.test(w) || i.shut || (c && c < today) ? 'closed' : /open$/.test(w) || c ? 'open' : ''; };
+const noteOf = n => String(n || '').replace(SIGNRE, '').trim(), signed = (n, k) => [SIGNS[k] && SIGNS[k] + '.', noteOf(n)].filter(Boolean).join(' ').slice(0, 280);
 /* a date inside a sentence, the way people say it: the 5th of December */
 const said = s => { const n = +String(s).slice(8), e = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return `the\u00a0${n}${e}\u00a0of\u00a0${day(s, { month: 'long' })}`; };
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
+return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, sign, SIGNS, noteOf, signed, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
 })();

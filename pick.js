@@ -32,7 +32,7 @@ const SAY = { 'Hikes': 'hikes', 'Runs & 5Ks': 'runs', 'Swimming': 'swims', 'Beac
 const list = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
 const cost = p => W.free({ price: p }) ? 0 : (m => m ? +m[2].replace(/,/g, '') * (/us/i.test(m[1]) ? 6.8 : 1) : null)(/(TT|US)?\$\s*([\d,]+)/i.exec(p || ''));
 function open() { W = X.W; const esc = X.esc, td = X.today(), n0 = new Date(), nowM = n0.getHours() * 60 + n0.getMinutes(), names = X.interests.map(i => i[0]), prof = (X.profile().interests || []).filter(i => names.includes(i));
-  const all = X.items().filter(i => !i.off && !X.saved(i.id) && !/^sold out/i.test(i.note || '') && (i.date > td || (i.date === td && W.mins(i.starts) > nowM))).map(i => ({ ...i, ints: W.ints(i) }));
+  const all = X.items().filter(i => !i.off && !X.saved(i.id) && !['full', 'closed'].includes(W.sign(i, td)) && (i.date > td || (i.date === td && W.mins(i.starts) > nowM))).map(i => ({ ...i, ints: W.ints(i) }));
   const till = { end: W.range(td), week: [td, W.add(td, 6)], month: [td, W.add(td, 30)], any: [td, '9999'] }, wk = X.ls.get('pk_int', null);
   const S = { int: new Set(Array.isArray(wk) ? wk.filter(i => names.includes(i)) : prof), when: '', who: '', area: X.ls.get('wk_area', '') || '', cost: '', skip: new Set() };
   const kind = i => i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : i.cat, word = i => i.ints[0] ? i.ints[0] : 'Event';
