@@ -12,7 +12,7 @@ Every moving picture on The Active Weekend and on event cards: people, animals, 
 - **A film that has been live never changes under the same name.** Phones keep it for good. Use a new folder (`art/f2`) and change `DIR` in `/films.js`.
 - Sizes (`SZ` in `/films.js`): `y` the whole scene at its sharpest (iPads, Macs, TVs), `l` a size down; `x` the middle of it for upright boxes at its sharpest (good phones), `m` a size down; `b` small, for banners and anything that can't keep up. The page measures the real dots a picture fills, asks the device what its chip can play smoothly, and takes the sharpest that is both. If pictures are missed it goes down a size, then plays one at a time, and in the end shows the still. It remembers for two weeks.
 - iPhones and iPads: films are laid end to end from iOS 17.1. Before that `whole` in `/films.js` turns the film into an ordinary one on the phone. Try it on Apple's engine (WebKitGTK), not only on Chrome.
-- Keep all films together under about 750 MB: GitHub's limit for the whole site is 1 GB.
+- Keep all films together under about 800 MB: GitHub's limit for the whole site is 1 GB.
 
 - `node tools/posters/make.js [run-ria ...]` draws people. Poses (`figures.js`, `motion/`) go onto real bodies (`human/`), get dressed, and come out as flat shapes (`trace.py`). Names ending in `-head` are heads that turn by themselves, so people can look at each other and talk.
 - `node tools/posters/animals.js [dog ...]` draws the animals, each on its own skeleton.

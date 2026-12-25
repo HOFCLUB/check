@@ -1,4 +1,4 @@
-# Temporary (25 Dec 2026, second go): films the event scenes on GitHub's computers and saves them to the side branch only. Take it out once the films are in.
+# Temporary (25 Dec 2026, third go: the people were drawn in run 51789809700): films the event scenes on GitHub's computers and saves them to the side branch only. Take it out once the films are in.
 name: Film the scenes
 on:
   push:
@@ -6,48 +6,12 @@ on:
     paths: ['.github/workflows/films.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: films
   cancel-in-progress: true
 jobs:
-  draw:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { n: run, who: 'run-anjali:115 run-ria:167 run-kai:46 run-dex:167' }
-          - { n: pack, who: 'pack-lise:121 pack-tari:129 pack-omar:185' }
-          - { n: front, who: 'front-priya:138 front-zuri:167 front-marlon:180' }
-          - { n: hike, who: 'hike-ravi:265 hike-ines:265' }
-          - { n: ride, who: 'ride-marc:151 ride-nia:151' }
-          - { n: swim, who: 'swim-sofia:370 swim-akeem:144' }
-          - { n: sport1, who: 'sport-left:342 sport-mate:410' }
-          - { n: sport2, who: 'sport-right:342 sport-face:342 sport-near:228' }
-          - { n: fit1, who: 'coach-1:216 coach-2:108 coach-3:216 coach-4:259 coach-5:144 coach-6:108' }
-          - { n: fit2, who: 'fit-henry:468 fit-arun:252 fit-mei:144' }
-          - { n: explore, who: 'explore-guide:264 explore-girl:360 explore-spotter:180 explore-boy:120' }
-          - { n: well, who: 'well-friend:576 well-imani:176' }
-          - { n: beach1, who: 'beach-jai:216 beach-tasha:384 bb-wade2:288' }
-          - { n: beach2, who: 'bb-ven:384 bb-ven2:288 bb-give:144 bb-take:144' }
-          - { n: beach3, who: 'bb-go:256 bb-back:256 bb-wade1:288 bb-cus:288' }
-          - { n: beach4, who: 'bb-joan:288 bb-carl:288 bb-carl2:288' }
-          - { n: animals, who: '' }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: { python-version: '3.13' }
-      - run: pip install -q numpy==2.5.3 scipy==1.18.1 scikit-image==0.26.0 pillow
-      - name: Draw
-        run: |
-          set -e; export OUT=$PWD/hi FIG_TMP=$RUNNER_TEMP/fig; mkdir -p hi; cd tools/posters
-          if [ -n "${{ matrix.who }}" ]; then node make.js ${{ matrix.who }}; for x in ${{ matrix.who }}; do test -s $OUT/${x%%:*}.bin; done
-          else MORE=4 node animals.js egret pelican ibis turtle; MORE=2 node animals.js ibis-sit; fi; ls -la $OUT
-      - uses: actions/upload-artifact@v4
-        with: { name: 'hi-${{ matrix.n }}', path: hi/*.bin, retention-days: 3, if-no-files-found: error }
   film:
-    needs: draw
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -59,7 +23,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: mkdir -p tests/out/hi && cp art/p1/*.bin tests/out/hi/
       - uses: actions/download-artifact@v4
-        with: { pattern: 'hi-*', merge-multiple: true, path: tests/out/hi }
+        with: { pattern: 'hi-*', merge-multiple: true, path: tests/out/hi, run-id: 51789809700, github-token: '${{ github.token }}' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && npm i --no-save --silent playwright@1.63.0 && npx playwright install --with-deps chromium-headless-shell chromium
       - name: Film
         env: { K: '${{ matrix.scene }}', L: '${{ matrix.light }}', BIN: tests/out/hi }
