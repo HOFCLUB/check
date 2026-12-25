@@ -44,7 +44,7 @@ const ics = (i, link) => { const t = times(i), e = v => String(v).replace(/([\\;
 const maps = i => i.place ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where(i)) : '';
 const url = 'https://escapaid.app/weekend/';
 /* a date inside a sentence, the way people say it: the 5th of December */
-const said = s => { const n = +String(s).slice(8), e = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return `the ${n}${e} of ${day(s, { month: 'long' })}`; };
+const said = s => { const n = +String(s).slice(8), e = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return `the\u00a0${n}${e}\u00a0of\u00a0${day(s, { month: 'long' })}`; };
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
 return { esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
 })();
