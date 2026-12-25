@@ -19,9 +19,11 @@ def run(J, out, only=None):
         V, Tt, CUT, KIND, REG, NRM, BASE, REST = [], [], [], [], [], [], [], []; off = 0; mats = []
         def add(v, T, cut, reg, n, base, rest, mat):
             nonlocal off
+            if pe and pe.get('plank'):   # somebody on a bench, seen from above and behind: whatever goes down past the far edge of the plank is behind the wood. Follow the line from the eye to the point: does it go through the plank?
+                Y, Z = v[:, 1] / R - J['oy'], v[:, 2] / R; zc = pe['D'] + (Z - pe['D']) * pe['cy'] / (pe['cy'] - np.minimum(Y, 0)); cut = np.minimum(cut, np.maximum(Y + .4, -pe['plank'] - zc)).astype(np.float32)
             v = eye(v); V.append(v); Tt.append(T + off); CUT.append(cut); KIND.append(np.full(len(T), len(mats))); REG.append(reg); NRM.append(n); BASE.append(base); REST.append(rest); mats.append(mat); off += len(v)
         for P in fr['all'] or []:
-            S = P['S'] / J['U'] * R; Q = M3(P['cam']); mv = np.array(P['mv']) / J['U'] * R; v, RV = hu.pose(P); dn = nz(np.einsum('nij,nj->ni', RV, hu.dn)); w = lambda p: (p * S) @ Q.T + mv; T = hu.T; far = {'R': (1, 3), 'L': (2, 4)}.get(P['far'], ()); reach = J['parts'] == 'reach'; hdy, hdl = J['parts'] == 'head', J['parts'] == 'headless'; hq = eye(w(np.array(P['hb'], float))); hu_ = (M3(P['cam']) @ M3(P['MH']))[:, 1]; HB.append([round(float(hq[0] / R), 3), round(float(J['h'] - hq[1] / R), 3), round(float(np.arctan2(hu_[0], hu_[1])), 4)]) if len(HB) == fi else 0; HN.append(sum([[round(float(c[0] / R), 3), round(float(J['h'] - c[1] / R), 3)] for c in (eye(w(np.array(P['arms'][q]['wr'], float) + np.array(P['arms'][q]['dr'], float) * 5.6)) for q in 'RL')], [])) if J.get('hands') and len(HN) == fi else 0; pv = w(v); bn = nz(normals(v, T, 5, hu.nb) * .05 + dn * .95) @ Q.T; own = lambda T: T[((hu.arm_t[T] > .97) | (hu.leg_t[T] > .12) & (hu.leg_t[T] < 1.02)).all(1)]; T2 = own(T) if reach else T[(hu.reg[T] == 5).any(1)] if hdy else T[~(hu.reg[T] == 5).all(1)] if hdl else T
+            S = P['S'] / J['U'] * R; Q = M3(P['cam']); mv = np.array(P['mv']) / J['U'] * R; v, RV = hu.pose(P); dn = nz(np.einsum('nij,nj->ni', RV, hu.dn)); w = lambda p: (p * S) @ Q.T + mv; T = hu.T; far = {'R': (1, 3), 'L': (2, 4)}.get(P['far'], ()); reach = J['parts'] == 'reach'; hdy, hdl = J['parts'] == 'head', J['parts'] == 'headless'; hq = eye(w(np.array(P['hb'], float))); hu_ = (M3(P['cam']) @ M3(P['MH']))[:, 1]; HB.append([round(float(hq[0] / R), 3), round(float(J['h'] - hq[1] / R), 3), round(float(np.arctan2(hu_[0], hu_[1])), 4)]) if len(HB) == fi else 0; HN.append(sum([[round(float(c[0] / R), 3), round(float(J['h'] - c[1] / R), 3)] for c in (eye(w(np.array(P['arms'][q]['grip'][:3], float) if P['arms'][q].get('grip') else np.array(P['arms'][q]['wr'], float) + np.array(P['arms'][q]['dr'], float) * 5.6)) for q in 'RL')], [])) if J.get('hands') and len(HN) == fi else 0; pv = w(v); bn = nz(normals(v, T, 5, hu.nb) * .05 + dn * .95) @ Q.T; own = lambda T: T[((hu.arm_t[T] > .97) | (hu.leg_t[T] > .12) & (hu.leg_t[T] < 1.02)).all(1)]; T2 = own(T) if reach else T[(hu.reg[T] == 5).any(1)] if hdy else T[~(hu.reg[T] == 5).all(1)] if hdl else T
             e = hu.eye if T2 is T else (T2 >= 13380).any(1) if hdy else np.zeros(len(T2), bool); add(pv, T2[~e], hu.hide.astype(np.float32), hu.reg, bn, V0, hu.v, ('skin', far, P)); 
             if e.any() and not hdl: add(pv, T2[e], np.ones(len(v), np.float32), hu.reg, bn, V0, hu.v, ('eye', far, P))
             A = (hu.W @ hu.A.reshape(len(hu.A), 9)).reshape(-1, 3, 3); tr = hu.W @ hu.t
@@ -46,13 +48,14 @@ def run(J, out, only=None):
         # only the part of the sheet this person fills, with a little room round it
         g_ = 5 * R; x0_, y0_ = (max(0, int(V_[:, i].min()) - g_) for i in (0, 1)); W, H = min(W_, int(V_[:, 0].max()) + g_) - x0_, min(H_, int(V_[:, 1].max()) + g_) - y0_; V_[:, 0] -= x0_; V_[:, 1] -= y0_
         tid = np.full(W * H, -1, np.int32); u = np.zeros(W * H, np.float32); vv = np.zeros(W * H, np.float32); zb = np.full(W * H, -1e9, np.float32); LIB.raster(W, H, len(T_), PT(T_), PT(V_), PT(C_), PT(tid), PT(u), PT(vv), PT(zb)); m = np.where(tid >= 0)[0]; t = T_[tid[m]]; w0 = 1 - u[m] - vv[m]; at = lambda A: A[t[:, 0]] * (w0[:, None] if A.ndim > 1 else w0) + A[t[:, 1]] * (u[m][:, None] if A.ndim > 1 else u[m]) + A[t[:, 2]] * (vv[m][:, None] if A.ndim > 1 else vv[m])
-        n = nz(at(Nn)); kd = kind[tid[m]]; best = np.argmax(np.stack([w0, u[m], vv[m]]), 0); rg = reg[t[np.arange(len(t)), best]]; bs = at(Bs); rs = at(Rs); lab = np.zeros(len(m), np.int32); K_ = np.zeros(len(m), np.int8); fin = np.zeros(len(m), bool); flat = np.zeros(len(m), bool); norim = np.zeros(len(m), bool); farm = np.zeros(len(m), bool); lift = np.zeros(len(m)); draw = np.zeros(len(m), bool); cols = np.zeros(len(m), np.int32); pen_ = np.zeros(len(m), bool); CL = []; cid = lambda c: (CL.append(hexs(c)) or len(CL) - 1) if hexs(c) not in CL else CL.index(hexs(c)); grp = rg.copy()
+        n = nz(at(Nn)); kd = patch(kind[tid[m]], [q[0] for q in mats], m, W, H, R); best = np.argmax(np.stack([w0, u[m], vv[m]]), 0); rg = reg[t[np.arange(len(t)), best]]; bs = at(Bs); rs = at(Rs); lab = np.zeros(len(m), np.int32); K_ = np.zeros(len(m), np.int8); fin = np.zeros(len(m), bool); flat = np.zeros(len(m), bool); norim = np.zeros(len(m), bool); farm = np.zeros(len(m), bool); lift = np.zeros(len(m)); draw = np.zeros(len(m), bool); cols = np.zeros(len(m), np.int32); pen_ = np.zeros(len(m), bool); CL = []; cid = lambda c: (CL.append(hexs(c)) or len(CL) - 1) if hexs(c) not in CL else CL.index(hexs(c)); grp = rg.copy()
         for mi, (mt, far, P) in enumerate(mats):
             s = kd == mi
             if not s.any(): continue
             if far: farm[s] = np.isin(rg[s], far)
             B, Y = bs[s], rs[s]; c = np.full(s.sum(), cid(skin)); fl = np.zeros(s.sum(), bool); dr = np.zeros(s.sum(), bool); ax = np.abs(B[:, 0]); by, bz = B[:, 1], B[:, 2]
             if mt == 'skin':
+                pt_ = t[s] % len(hu.v); pw_ = np.stack([w0[s], u[m][s], vv[m][s]], 1); c[(hu.palm[pt_] * pw_).sum(1) > .16] = cid(mixh(skin, '#F4BC98', float(np.clip(.78 - .62 * rgb(skin).mean() / 255, .28, .6))))   # palms and soles are lighter than the rest, on everybody, most of all on dark skin
                 fc = P['fc']; hd = rg[s] == 5; front = hd & (bz > .95)
                 if not hat and not bald: c[hd & (by > hairline(B, tied)) & (by > 6.3)] = cid(hair)
                 hs_ = hd & (by > hairline(B, tied)) & (by > 6.3) if not hat and not bald else np.zeros(len(B), bool); cap_ = K.get('do') == 'helmet'
@@ -142,6 +145,17 @@ def run(J, out, only=None):
         if J['parts'] == 'head': L[m[(n[:, 2] < -.08) & (rg == 5)]] = 0   # nothing of the inside of the neck
         t_ = H_ - y0_ - H; F_ = np.zeros((H_, W_), np.uint8); F_[t_:t_ + H, x0_:x0_ + W] = L.reshape(H, W); F_.tofile(f'{out}/{nm}-{fi:03d}.lab')
     json.dump(dict(name=nm, W=W_, H=H_, R=R, n=J['n'], pp=J['pp'], secs=J['secs'], ox=J['ox'], oy=J['oy'], pal=list(pal), tol=J.get('tol'), hn=HN or None, hd=HB if J['parts'] in ('head', 'headless') else None), open(f'{out}/{nm}.json', 'w')); return pal
+def patch(kd, names, m, W, H, R):   # a speck of the shorts showing through the shirt is not a hole in the shirt, and a speck of ear showing through curls is not a hole in the hair
+    for a, b, big in (('short', 'top', 2.6), ('skin', 'p:hair', 1.5)):
+        if a not in names or b not in names: continue
+        si, ti = [i for i, q in enumerate(names) if q == a], [i for i, q in enumerate(names) if q == b]; G = np.full(W * H, -1); G[m] = kd; G = G.reshape(H, W); L, nl = NDI.label(np.isin(G, si))
+        if nl < 2: continue
+        sz = np.bincount(L.ravel(), minlength=nl + 1); kd = kd.copy(); at_ = L.ravel()[m]
+        for i in range(1, nl + 1):
+            if sz[i] > (big * R) ** 2: continue
+            q = L == i; ring = NDI.binary_dilation(q, iterations=2) & ~q
+            if np.isin(G[ring], ti).mean() > .8: kd[at_ == i] = ti[0]
+    return kd
 def face_(c, fl, fin, at, hd, B, fc, K, cid, mixh, skin, hair, lip, dk, pen_):
     """A face with very few marks, each one meant. Eyes are small and dark: one confident lid line with the eye tucked under it and only a breath of white. Brows are bold and soft at the ends and do most of the talking.
     A nose is a little curve. A mouth is one line with a tick at the corner, or, laughing, one block of teeth. Warm cheeks. Measured on the head itself, so it all turns with it.
