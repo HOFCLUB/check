@@ -54,5 +54,8 @@ function drop(o) {
   else if (o.from === 'here') { sh.style.opacity = .34; if (!o.rest) wait(); }
   else { const y = m ? EscMap.map.project(o.at).y : o.px[1], h = Math.max(150, Math.min(380, y + 70)); go(sh, [{ transform: 'scale(.15)', opacity: 0 }, { transform: 'scale(1)', opacity: .34 }], { duration: 430, easing: 'ease-in', fresh: 1 }); go(b, [{ transform: `translateY(${-h}px)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(0px)', opacity: 1 }], { duration: 430, easing: 'cubic-bezier(.5,.02,.86,.55)', fresh: 1 }); later(425, () => { if (!o.mute) snd('pin'); land(1, !o.rest); }); }
   if (still) sh.style.opacity = .34; return pin; }
-return { drop, init(o) { still = !!o.still; snd = o.snd || snd; }, W, H, HEAD, TIP };
+/* press and hold: a ring fills under the finger. ring(box, {x, y}) starts it, ring(box, null) lets it fade, ring(box, null, true) takes it away as the pin lands */
+let rg = null; function ring(box, p, done) { if (rg) { const r = rg; rg = null; if (done || still) r.remove(); else { r.animate([{ opacity: getComputedStyle(r).opacity }, { opacity: 0 }], { duration: 140, fill: 'both' }); setTimeout(() => r.remove(), 150); } } if (!p) return;
+  rg = document.createElement('i'); rg.className = 'epn-h'; rg.style.left = p.x + 'px'; rg.style.top = p.y + 'px'; box.append(rg); if (!still) rg.animate([{ transform: 'scale(.3)', opacity: .25 }, { transform: 'scale(1)', opacity: 1 }], { duration: 430, easing: 'ease-out', fill: 'both' }); }
+return { drop, ring, init(o) { still = !!o.still; snd = o.snd || snd; }, W, H, HEAD, TIP };
 })();
