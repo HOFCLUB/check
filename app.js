@@ -1332,7 +1332,7 @@ function sceneHTML(k) {
   if (k === 'road') return '<i class="sc-sun"></i><svg class="sc-rd" viewBox="0 0 400 200" preserveAspectRatio="none"><path class="g" d="M0 110h400v90H0z"/><path class="r" d="M170 110h60l120 90H50z"/><path class="ln" d="M200 116v84"/></svg>';
   return '<i class="sc-rays"></i><i class="sc-orb"></i>';
 }
-/* the banner on an event card: a picture of the thing you'd be doing, under a sky that matches the start time (live.js) */
+/* the banner on an event card: a picture of the thing you'd be doing, under a sky that matches the start time (films.js) */
 const band = (x, chip, v) => `<div class="dc-band">${EscScenes.html(EscScenes.kind(x), { starts: x.starts, flip: v % 2 === 1, v })}<div class="dc-top">${chip}</div></div>`;
 let dcOpen = null;
 /* under a saved event: a private note, and whether their Crew can see they're going */

@@ -1,10 +1,21 @@
 # The moving posters
 
-Every picture on The Active Weekend: people, animals, plants, houses and weather, all drawn as outlines, so they are sharp at any size.
+Every moving picture on The Active Weekend and on event cards: people, animals, plants, houses and weather, all drawn as outlines. The app does not draw them live. Each scene is filmed once from the outlines, at 60 pictures a second, and phones play the film. Until it plays you see a still, drawn on the phone from the same outlines, in the same pose the film starts from.
+
+## From a drawing to the app
+1. Draw or change something (below), then `node tools/posters/build.js`. Look at it: `python3 -m http.server 8765` in the repo, then `localhost:8765/tests/posters.html?k=hike&l=day`.
+2. `bash tools/posters/hi.sh`: finer drawings of the people for filming, into `tests/out/hi`. An hour or two the first time. Then `BIN=tests/out/hi node tests/steps.js`: "uneven" must be 0% for everybody who isn't marked (timed). A person who gets no new drawing in one picture and two in the next looks like a stutter, however fast the phone is.
+3. `BIN=tests/out/hi SS=1.5 node tools/posters/film.js hike day /some/folder` films one scene in one light (5 to 15 minutes). It makes one big recording, 1872 x 1296.
+4. `bash tools/posters/pack.sh /some/folder/hike-day.mkv hike-day 662` makes the four sizes in `art/f1`. 662 is how many pictures are in that loop (`TIMES` in `film.js`).
+5. `BIN=tests/out/hi DPR=4.5 node tools/posters/vector.js hike` writes the stills. Always after filming with the same drawings, so still and film match.
+6. `node tests/films.js` checks everything: files, sizes, that each still is where its film starts, that the player goes round without a stop. `python3 tests/seam.py` checks that every film's end runs into its beginning and that nothing jumps for one picture.
+- **A film that has been live never changes under the same name.** Phones keep it for good. Use a new folder (`art/f2`) and change `DIR` in `/films.js`.
+- Sizes (`SZ` in `/films.js`): `s` for cheaper phones and slow lines, `m` for good phones, `b` for wide cards, `l` for tablets, computers and TVs. The page measures the real dots a picture fills and picks. A phone that can't keep up is given the smaller one, and in the end the still.
+- Keep all films together under about 600 MB: GitHub's limit for the whole site is 1 GB.
 
 - `node tools/posters/make.js [run-ria ...]` draws people. Poses (`figures.js`, `motion/`) go onto real bodies (`human/`), get dressed, and come out as flat shapes (`trace.py`). Names ending in `-head` are heads that turn by themselves, so people can look at each other and talk.
 - `node tools/posters/animals.js [dog ...]` draws the animals, each on its own skeleton.
-- `node tools/posters/build.js [run ...]` draws the scenery (one file per scene: `run.js`, `road.js`, `hike.js` ...) and writes `/posters.js` and `/posters.css`.
+- `node tools/posters/build.js [run ...]` draws the scenery (one file per scene: `run.js`, `road.js`, `hike.js` ...) and puts it all together in `tools/posters/out`, only for looking and filming.
 - `tests/posters.html?k=run,pack&l=day,gold` shows them. `DRAFT=6 OUT=/tmp/x` gives a quick look without touching the real files.
 - Who looks at whom, and when they talk, is in each scene's `cast` (`gz`). Things that cross the picture use `go`, things that swim up it use `up`.
 - One camera a scene. A person drawn at size `s` stands 70 / s body units away (one person is 100), and the ground passes at the speed their feet really cover. The formula is at the top of `ride.js`, `beach.js`, `hike.js` and `wellness.js`. Keep it and nobody floats, skates or changes size.
@@ -12,7 +23,6 @@ Every picture on The Active Weekend: people, animals, plants, houses and weather
 - `bike.js` puts hands on handlebars, `motion/crawl.js` is the swim stroke, `motion/clip.js` plays recorded moments (talking, stretching, shifting weight). Hands are placed on the thing they hold, never near it.
 - Scenery with a lot of leaves (over about 36 KB) is drawn by the worker onto its own canvas, only the part you can see. `build.js` decides that by itself.
 - People files are zipped. Old phones without an unzipper use `vendor/fflate.min.js` (MIT).
-- If a picture that is already live changes, move to a new folder (`art/p2`), because phones keep `art/` for good.
 
 ## Hands, ground and loops
 - `onHip(q, 'R')` lays a hand on the hip; `grab(where, palm, fingers, radius)` holds something round. `human.py` (`pose`, `close`, `oppose`) then moves the wrist and curls each finger until they really touch. `hand: 'point'` points.
@@ -66,7 +76,5 @@ A head is 101 drawings: 33 from one side to the other, then 17 each with the mou
 ## Shadows on the ground
 One clean shape. A round pen goes over the outline (`shadow.pen`) so the creases of a shirt don't show. The shadow colour belongs to the ground it falls on.
 
-## Filmed scenes
-A clip can stand in for a drawn scene, one light at a time. `node tools/posters/clip.js film.mp4 fitness-day` makes it ready (no sound, 720 x 1280, plays everywhere, small) and tells you if the loop meets; then `node tools/posters/build.js`. `clips.json` says which are on. Take a light out of `on` and the drawing is back.
-Every scene without a clip keeps its drawing. So does a wide box, a tiny one, a phone saving data, and a clip that won't play. Less motion: only the first frame. `node tests/clips.js` checks all of it.
-Names: run (beside her), pack (from behind), front (coming at you), hike, swim, beach, ride, fitness, sport, wellness, explore, each with -gold, -day or -night. Phones keep art files for good, so a clip that has been live and changes needs a new name or folder.
+## Films made elsewhere
+`clip.js` and `clips.json` were for AI video clips. The app no longer reads them: on 25 Dec 2026 Njanu chose films recorded from our own drawings.

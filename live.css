@@ -1,3 +1,0 @@
-/* moving pictures on events (live.js): a still underneath, the living scene on top */
-.cp,.cp-l{position:absolute;inset:0;overflow:hidden;pointer-events:none}.cp-i{position:absolute;max-width:none;opacity:0;transition:opacity .35s}.cp.on .cp-i{opacity:1}.cp.go .cp-i{visibility:hidden}.cp.fl>*{transform:scaleX(-1)}.cp-l .esv{background:none!important}
-@media(prefers-reduced-motion:reduce){.cp-i{transition:none}}

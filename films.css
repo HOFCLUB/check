@@ -1,0 +1,5 @@
+/* moving pictures on events (films.js): a still drawn from shapes, the film on top, and the scene's own dark colour below, where the words go */
+.cp{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:var(--b)}.cp-i{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s}.cp.on .cp-i{opacity:1}.cp-v{position:absolute;max-width:none;opacity:0;object-fit:fill}.cp.go .cp-v{opacity:1}.cp.fl>*{transform:scaleX(-1)}
+.cp::after{content:"";position:absolute;left:0;right:0;top:calc(var(--e,-200px) - 76px);height:78px;background:linear-gradient(transparent,var(--b) 92%)}
+.ds-no .cp-i{display:none}.cp-v::-webkit-media-controls{display:none!important}
+@media(prefers-reduced-motion:reduce){.cp-i{transition:none}}
