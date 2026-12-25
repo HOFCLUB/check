@@ -2,3 +2,4 @@ tests/out/
 tools/banners/people/out/
 __pycache__/
 tools/posters/out/
+art/f1/*.tmp.mp4
