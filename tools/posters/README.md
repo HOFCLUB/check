@@ -6,7 +6,9 @@ Every moving picture on The Active Weekend and on event cards: people, animals, 
 1. **The still** (`art/f1/<scene>-<light>.txt`, drawn by a worker in `/films.js`). It is there before anything moves, sharp on every screen. If even that isn't ready after half a second, the Escapaid mark shows until it is.
 2. **The live drawing** (`/live.js`, a second worker, one canvas a panel) is made ready underneath, starts in exactly the pose of the still, and the still melts away over a quarter of a second while nothing moves. Nothing changes size, sharpness or place while anybody is looking.
 3. **The film** (`<scene>-<light>-l.mp4`, `-m`, `-b`), only when live is too slow, on an old browser, or when a file is missing. It also starts in the pose of the still.
-4. **Just the still** when somebody asked for less motion, is saving data, or the film won't play either.
+4. **Just the still** when somebody asked for less motion, is saving data, has a slow line, or the device says it can't play that film smoothly.
+
+Sharp and moving, or sharp and still (Njanu, 25 Dec 2026). There is never a poorer version in between. If something stutters for two seconds, film or live, the still melts back over it in a second and stays (`settle` in `/films.js`). After a film has stuttered, that device gets stills only for a day (`cp_g`).
 
 ## How the live drawing keeps up
 - Scenery that doesn't move is painted once at the screen's own dots and then only laid down. Only people and what moves are drawn afresh. Small birds, far trees and small things on the ground are kept as pictures or go down together as one shape. Things nobody can see are not drawn.
@@ -24,9 +26,9 @@ Every moving picture on The Active Weekend and on event cards: people, animals, 
 4. `BIN=tests/out/hi DPR=4 WAIT=2500 node tools/posters/vector.js explore` writes the stills of that scene.
 5. Then put `art/p1` back (`git checkout art/p1; git clean -f art/p1`): it belongs to older copies of the app.
 6. Films: `BIN=tests/out/hi node tools/posters/film.js hike day /some/folder` (5 to 15 minutes a scene and light), then `bash tools/posters/pack.sh /some/folder/hike-day.mkv hike-day 662`. 662 is how many pictures are in that loop (`TIMES` in `film.js`). All 33 take 17 minutes on GitHub's computers.
-7. Checks: `tests/handover.js` (nobody can see the still hand over), `tests/live.js` (live and film are the same picture), `tests/live-use.js` (how it behaves on a page), `tests/films.js`, `tests/seam.py`, `tests/steps.js`, `tests/pops.js`.
+7. Checks: `tests/handover.js` (nobody can see the still hand over), `tests/live.js` (live and film are the same picture), `tests/live-use.js` (how it behaves on a page), `tests/films.js`, `tests/dups.py` (no picture twice), `tests/seam.py`, `tests/steps.js`, `tests/pops.js`.
 - **A file that has been live never changes under the same name.** Phones keep it for good. Use a new folder and change `DIR` or `art/v1/` in `/films.js`.
-- Film sizes (`SZ` in `/films.js`): `l` the whole scene, `m` the middle of it for upright boxes, `b` small, for banners and anything that can't keep up.
+- Film sizes (`SZ` in `/films.js`): `l` the whole scene, `m` the middle of it for upright boxes, `b` small, for banners, where it is as sharp as the screen.
 - iPhones and iPads: films are laid end to end from iOS 17.1. Before that `whole` in `/films.js` turns the film into an ordinary one on the phone. Try it on Apple's engine (WebKitGTK), not only on Chrome.
 - Keep all films together under about 500 MB: GitHub's limit for the whole site is 1 GB.
 

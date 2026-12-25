@@ -1,6 +1,6 @@
 #!/bin/bash
 # One big recording (film.js, 2496 x 1728) into the three sizes the app plays where a device is too slow to draw the scene itself: bash tools/posters/pack.sh <recording.mkv> <name, e.g. hike-day> <pictures in the loop>
-# l: the whole scene, for wide boxes. m: the middle of it, for upright ones. b: small, for banners and for anything that can't keep up. What each holds is in films.js (SZ): keep the two the same.
+# l: the whole scene, for wide boxes. m: the middle of it, for upright ones. b: small, for banners, where it is as sharp as the screen. What each holds is in films.js (SZ): keep the two the same.
 # The last .7 seconds melt into the .7 the recording has before its start, so the end runs into the beginning. Small pieces inside each file (fragments) let the page lay one loop straight after another.
 # One whole picture at the start and only changes after that (always played from the start), which saves about a tenth.
 # The colours are marked as ordinary screen colours (sRGB): marked as television ones, iPhones and Macs show the film a shade paler than the still.
