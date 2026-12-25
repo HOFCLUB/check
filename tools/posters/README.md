@@ -20,11 +20,30 @@ Every picture on The Active Weekend: people, animals, plants, houses and weather
 - Beach and Swim repeat every 28.8 seconds: any new speed must divide that. `node tests/loop.js beach swim` says 0.00% when it does.
 - Drafts: `DRAFT=4 OUT=/tmp/x node make.js beach-tasha` draws four frames in seconds. The full set takes most of an hour, so run it in the background from a copy of the folder.
 
+## Movement
+- Frame rates are 30 or 60 a second, nothing in between: a screen shows 60, and 24 or 40 land unevenly on it and look like a stutter. Anybody who travels over the ground is drawn at 60, so a planted foot never shivers. Something that goes one way and back (a squat, a push-up, a look) is one sweep of drawings, and the player times it (`TM` in `runtime.js`: `rep`, `press`, `point`, `spot`, `spy`, `look`, `breath`, `fidget`).
+- `motion/stage.js` is for somebody who walks about with a purpose (the coach). Plan the footsteps, what he looks at, what each hand does and when he bends; weight, hips, balance, arcs and lateness follow. `slice` cuts the performance into standing pieces (30) and walking pieces (60).
+- The class shares one 14.4 second clock, so a clap lands on a jump. Anything new in it must divide 14.4.
+- Do not copy the recorded squats: every one of them throws the knees out. Knees go where the toes point, hips go back first, heels stay down.
+- `poses.js` averages every joint and strand of hair a little over time (`calmDown`): a shake that lasts one drawing goes, a movement stays.
+- Wheels turn a quarter of a spoke gap a drawing. Near half a gap they seem to flicker backwards.
+- Hair that swings on somebody whose head turns by itself belongs to the body's drawing (`tail: 'side'` or `'back'`), never to the head's, or it turns like a wig.
+- Nothing is switched on or off in sight. Things come out of the mist or from behind something, and leave past the edge. `node tests/pops.js` plays every scene for 24 seconds and names anything that pops.
+- Everybody in a boat rides the same swell as the boat (`pos` in the scene's `fx`), and sits on a seat that is really drawn under them.
+
+## Drawing style: cut, not melted
+- Two flat tones a colour with one clean edge between them, a hard bright rim on the side of the sun, and thin lines of the same colour, darker, only where one part passes in front of another or cloth folds. Light falls on simple planes (`planes` in `human.py`), never on every muscle.
+- Real corners stay corners. `trace.py` keeps only the points where a line bends, and the player rounds the gentle ones (`crisp` in `runtime.js`).
+- Faces (`face_` in `draw.py`) have very few marks: a small dark eye tucked under one confident lid line with only a breath of white, a bold soft brow that does most of the talking, a nose that is one little curve, a mouth that is one line with a tick at the corner or, laughing, one block of teeth, and warm cheeks. The face is one flat tone; shade keeps to the far side and under the jaw. `face: { c: smile, m: open, b: brows down (+) or up (-), shut, joy, gx, gy }`.
+- Heads are drawn 1.2 times life size and hands 1.13, so they read at the size of a card. Both numbers live in `human.py` (`HEAD`, `hk`) and the head's also in `body.js`.
+- Scenery colours are made a step richer by `build.js` (`rich`). The five brand colours are never touched.
+
 ## Hair, heads, clothes, joints
 - Hair grows from the scalp in strands, never as one shape: `rows`, `braids`, `locs`, `twists`, `braid` (cornrows into a tail), puffs and afros as clumps (`curls`). Styles are in `../banners/people/hair.js`.
 - `helmet(s)` and `wrap(s)` in `human.py` are measured to that person's own skull. A helmet's rim sits just above the brow, straps lie on the skin. A wrap is one cloth: close along the hairline, ear free, crown leaning back, one fold crossing at the front.
 - A knee never turns backwards: on a straight leg the hips decide where it looks (`kneeWay` in `body.js`, and `poses.js` takes out single slips). The hip stays full in every stride (`fill`).
 - Somebody who turns round really turns (`turned` in `clip.js`), at one steady swing.
+- The life vests are drawn on the figure itself (`vest` in the boat scene in `figures.js`).
 - `node tests/clip.js` finds anybody cut off by the edge of their own sheet. Give the figure more `h` or `w`.
 
 ## Light and shade
@@ -36,4 +55,13 @@ Every picture on The Active Weekend: people, animals, plants, houses and weather
 - Bodies: [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, CC0.
 - Movement: strides learnt from the Carnegie Mellon Graphics Lab motion capture database, mocap.cs.cmu.edu, created with funding from NSF EIA-0196217 ([BVH files](https://github.com/una-dinosauria/cmu-mocap)), free for commercial use.
 - Everything else (clothes, hair, casting, animals, plants, houses, light, code) is Escapaid's own.
-- [anatomy-guard](https://github.com/abdouldotdev/anatomy-guard) (MIT) and [figure-drawing](https://github.com/2MeterScale/figure-drawing) for how hands grip, wrists bend and hair falls. Rules read, no code used.
+- [animation-principles](https://github.com/dylantarre/animation-principles) for weight, lateness, arcs and signs of life; [anatomy-guard](https://github.com/abdouldotdev/anatomy-guard) (MIT) and [figure-drawing](https://github.com/2MeterScale/figure-drawing) for how hands grip, wrists bend and hair falls. Rules read, no code used.
+
+## Heads that turn and talk
+A head is 101 drawings: 33 from one side to the other, then 17 each with the mouth half open, open, the eyes half shut, shut. A mouth or an eye always goes through the half. A gaze always rests on a drawing that exists in all five sets, so nothing shifts when somebody starts to talk.
+
+## Before you show anybody
+`node tests/pops.js` plays all eleven scenes on an exact clock for 24 seconds and names anything that appears, vanishes or jumps. It must say "nothing pops" for all of them. What it has caught: a rock passing through a walker, road lines vanishing underfoot, one wave cutting to the next, a laugh that lasted four pictures.
+
+## Shadows on the ground
+One clean shape. A round pen goes over the outline (`shadow.pen`) so the creases of a shirt don't show. The shadow colour belongs to the ground it falls on.
