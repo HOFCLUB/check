@@ -57,5 +57,6 @@ function drop(o) {
 /* press and hold: a ring fills under the finger. ring(box, {x, y}) starts it, ring(box, null) lets it fade, ring(box, null, true) takes it away as the pin lands */
 let rg = null; function ring(box, p, done) { if (rg) { const r = rg; rg = null; if (done || still) r.remove(); else { r.animate([{ opacity: getComputedStyle(r).opacity }, { opacity: 0 }], { duration: 140, fill: 'both' }); setTimeout(() => r.remove(), 150); } } if (!p) return;
   rg = document.createElement('i'); rg.className = 'epn-h'; rg.style.left = p.x + 'px'; rg.style.top = p.y + 'px'; box.append(rg); if (!still) rg.animate([{ transform: 'scale(.3)', opacity: .25 }, { transform: 'scale(1)', opacity: 1 }], { duration: 430, easing: 'ease-out', fill: 'both' }); }
-return { drop, ring, init(o) { still = !!o.still; snd = o.snd || snd; }, W, H, HEAD, TIP };
+const mini = () => '<svg class="epn-m" viewBox="0 0 24 24" aria-hidden="true"><circle class="r" cx="12" cy="18" r="7.5"/><g class="p"><path d="M12 21.500C8 16.800 5.200 13.700 5.200 9.800a6.800 6.800 0 0 1 13.600 0c0 3.900-2.800 7-6.800 11.700z" fill="#FF9900"/><circle cx="12" cy="9.800" r="2.900" fill="#262C02"/></g></svg>';
+return { drop, ring, mini, init(o) { still = !!o.still; snd = o.snd || snd; }, W, H, HEAD, TIP };
 })();
