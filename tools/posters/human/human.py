@@ -3,7 +3,7 @@ Bodies: MakeHuman's library, CC0 (human.npz, made by prep.py). Movement, clothes
 import sys, json, os, ctypes, subprocess, tempfile, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); Z = np.load(HERE + '/human.npz'); V0 = Z['V'].astype(float); F0 = Z['F']; G0 = Z['G']; NM = list(Z['names']); IDX = json.loads(str(Z['idx'])); JN = json.loads(str(Z['joints'])); BN = json.loads(str(Z['bones'])); BL = list(BN); WT = Z['W'].astype(np.float32)
 so = os.path.join(tempfile.gettempdir(), 'raster_%d.so' % os.getuid())
-if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(HERE + '/raster.c'): subprocess.check_call(['gcc', '-O3', '-march=native', '-shared', '-fPIC', '-o', so, HERE + '/raster.c', '-lm'])
+if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(HERE + '/raster.c'): t_ = so + str(os.getpid()); subprocess.check_call(['gcc', '-O3', '-march=native', '-shared', '-fPIC', '-o', t_, HERE + '/raster.c', '-lm']); os.replace(t_, so)   # made beside it, then put in place in one go: several people may be starting at once
 HEAD = 1.2   # heads are drawn this much bigger than life, so that a face can act at the size of a thumbnail (body.js has the same number, for hats and hair)
 LIB = ctypes.CDLL(so); PT = lambda a: a.ctypes.data_as(ctypes.c_void_p); D = np.pi / 180
 nz = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12); sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
