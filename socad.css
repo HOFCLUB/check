@@ -82,7 +82,7 @@
 .ad6 .wc .tile{position:absolute;left:0;top:0;width:170px;transform:scale(var(--k,1));transform-origin:0 0;pointer-events:none;animation:none}
 .ad6 .wc.w-l{left:8cqw;top:3cqw}.ad6 .wc.w-r{left:65cqw;top:3cqw}.ad6 .wc.w-m{left:36.5cqw;z-index:2}
 .ad6 .tcw{position:absolute;left:18cqw;right:18cqw;top:58cqw;z-index:3;filter:drop-shadow(0 3cqw 5cqw #000a)}
-.ad6 .tcw .tc{max-width:none;cursor:default}.ad6 .tcw .tc-in{transform:rotateY(180deg)}.ad6 .tcw .tc-hint{display:none}
+.ad6 .tcw .tc{width:380px;max-width:none;transform:scale(var(--t,.6));transform-origin:0 0;cursor:default}/* drawn at its real size and shrunk, so nothing on it is cut off */.ad6 .tcw .tc-in{transform:rotateY(180deg)}.ad6 .tcw .tc-hint{display:none}
 .ad6 .s-cards .cp{font-size:11cqw;bottom:6cqw}.ad6 .s-cards .ln b{color:#F4FFAE}
 .ad6 .s-cards .cp p{color:#d8dcb7;margin-top:2cqw}
 /* 6 · safe: the shield */

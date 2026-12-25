@@ -163,7 +163,7 @@ function seek(t) { at = (t % T) * 1000; since = performance.now(); anims.forEach
 function mount(el, o) {
   if (!el) return; root = el; anims.forEach(a => a.cancel()); anims = []; running = false; clearInterval(pk); at = 0; if (io) io.disconnect(); if (ro) ro.disconnect();
   el.className = 'ad6'; el.innerHTML = html(o); el.setAttribute('role', 'img');
-  const fit = () => el.style.setProperty('--k', (el.clientWidth * .27 / TILE).toFixed(4)); fit();
+  const fit = () => { el.style.setProperty('--k', (el.clientWidth * .27 / TILE).toFixed(4)); el.style.setProperty('--t', (el.clientWidth * .64 / 380).toFixed(4)); }; fit();   // --t: the Trail Card, 64% of the ad
   if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(el); }
   el.setAttribute('aria-label', 'Escapaid Socials, coming soon. Get out. Get active. Out there, together. Share where you go. The Roamer Feed. High Fives. Show your cards. Safe by design: you choose who sees your posts. Connect. Share. Inspire.');
   timeline(); anims.forEach(a => a.pause()); seek(0);
