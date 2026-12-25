@@ -143,15 +143,16 @@ def run(J, out, only=None):
         if J['parts'] == 'head': L[m[(n[:, 2] < -.08) & (rg == 5)]] = 0   # nothing of the inside of the neck
         t_ = H_ - y0_ - H; F_ = np.zeros((H_, W_), np.uint8); F_[t_:t_ + H, x0_:x0_ + W] = L.reshape(H, W); F_.tofile(f'{out}/{nm}-{fi:03d}.lab')
     json.dump(dict(name=nm, W=W_, H=H_, R=R, n=J['n'], pp=J['pp'], secs=J['secs'], ox=J['ox'], oy=J['oy'], pal=list(pal), tol=J.get('tol'), hn=HN or None, hd=HB if J['parts'] in ('head', 'headless') else None), open(f'{out}/{nm}.json', 'w')); return pal
-def patch(kd, names, m, W, H, R):   # a speck of the shorts showing through the shirt is not a hole in the shirt
-    if 'short' not in names or 'top' not in names: return kd
-    si, ti = names.index('short'), names.index('top'); G = np.full(W * H, -1); G[m] = kd; G = G.reshape(H, W); L, nl = NDI.label(G == si)
-    if nl < 2: return kd
-    sz = np.bincount(L.ravel(), minlength=nl + 1); kd = kd.copy(); at_ = L.ravel()[m]
-    for i in range(1, nl + 1):
-        if sz[i] > (2.6 * R) ** 2: continue
-        q = L == i; ring = NDI.binary_dilation(q, iterations=2) & ~q
-        if (G[ring] == ti).mean() > .8: kd[at_ == i] = ti
+def patch(kd, names, m, W, H, R):   # a speck of the shorts showing through the shirt is not a hole in the shirt, and a speck of ear showing through curls is not a hole in the hair
+    for a, b, big in (('short', 'top', 2.6), ('skin', 'p:hair', 1.5)):
+        if a not in names or b not in names: continue
+        si, ti = [i for i, q in enumerate(names) if q == a], [i for i, q in enumerate(names) if q == b]; G = np.full(W * H, -1); G[m] = kd; G = G.reshape(H, W); L, nl = NDI.label(np.isin(G, si))
+        if nl < 2: continue
+        sz = np.bincount(L.ravel(), minlength=nl + 1); kd = kd.copy(); at_ = L.ravel()[m]
+        for i in range(1, nl + 1):
+            if sz[i] > (big * R) ** 2: continue
+            q = L == i; ring = NDI.binary_dilation(q, iterations=2) & ~q
+            if np.isin(G[ring], ti).mean() > .8: kd[at_ == i] = ti[0]
     return kd
 def face_(c, fl, fin, at, hd, B, fc, K, cid, mixh, skin, hair, lip, dk, pen_):
     """A face with very few marks, each one meant. Eyes are small and dark: one confident lid line with the eye tucked under it and only a breath of white. Brows are bold and soft at the ends and do most of the talking.
