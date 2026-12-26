@@ -1982,7 +1982,7 @@ async function nudgeNotif() { if (!user || !profile || !pushOK() || (isIOS && !s
   const b = document.createElement('div'); b.className = 'nudge off'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Notifications'); b.innerHTML = '<b>Want a heads-up?</b><p>We can tell you when a hike opens, a plan changes or your Crew cheers you on. You pick which ones, in Me.</p><div><button class="btn go">Turn on</button><button class="btn nu-n">Not now</button></div><button class="nu-x">Don’t ask again</button>';
   document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('off'))); const bye = () => { b.classList.add('off'); setTimeout(() => b.remove(), 420); };
   b.querySelector('.go').onclick = async e => { e.target.disabled = true; try { await enablePush(); toast('Notifications are on'); } catch (x) { toast(x.message); } bye(); }; b.querySelector('.nu-n').onclick = bye; b.querySelector('.nu-x').onclick = () => { ls.set(k, { off: 1 }); bye(); }; }
-const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=5', () => window.EscSeason).then(() => window.EscSeason);
+const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=6', () => window.EscSeason).then(() => window.EscSeason);
 if (xmasDue() && xmasOn()) setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
@@ -2743,8 +2743,8 @@ function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
-async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=2', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=3'; l.onload = l.onerror = ok; document.head.appendChild(l); });
-  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), book: o => bookOpen() && window.EscDiary.core.on() && (openBook(o), true), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
+async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=3', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=3'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+  EscDiary.init({ sb, esc, toast: (...m) => window.EscRoambook && EscRoambook.shown && EscRoambook.api ? EscRoambook.api.say(m[0]) : toast(...m), friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), book: o => bookOpen() && window.EscDiary.core.on() && (openBook(o), true), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
 /* the Roambook (roambook/host.js): the same memories as the map, as a book. Switched on for a person by the database; ctl only says whether to look */
 const bookOpen = () => mapOpen() && (ctl.book === 'on' || (ctl.book === 'team' && (onTeam || isStaff)));
 let bookUp = null; const bookLib = () => bookUp ||= (async () => { await mapLib(); await loadLib('roambook/host.js?v=1', () => window.EscRoambook); await EscMap.data().catch(() => {}); if (!EscDiary.core.up()) await EscDiary.core.load();
@@ -2789,7 +2789,7 @@ function safeInsets() { const d = document.createElement('div'); d.style.cssText
 function openOB(member) {
   if (obFrame) return; obMember = !!member;
   const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
-  f.src = 'welcome.html?v=5' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  f.src = 'welcome.html?v=6' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
   if (!obStageEl) { obStageEl = document.createElement('div'); obStageEl.className = 'obstage'; obStageEl.setAttribute('aria-hidden', 'true'); obStageEl.innerHTML = OB_STAGE; obRot = document.createElement('div'); obRot.className = 'obrot'; obRot.innerHTML = OB_ROT; }
   document.body.append(obStageEl, obRot); obFit(); addEventListener('resize', obFit); try { screen.orientation.addEventListener('change', obFit); } catch (e) {}
   bootHold = true; clearTimeout(obTimer);
@@ -2821,6 +2821,8 @@ function obInsets() { try { const [t, r, b2, l] = obStaged ? ['0px', '0px', '0px
 const obWin = () => obFrame && obFrame.contentWindow;
 window.escOB = {
   member: () => obMember,
+  /* is the Roambook open to everybody? A yes or no, for people with no account yet (book_open in the Roambook's database file) */
+  book: async () => { try { const { data } = await sb.rpc('book_open'); return data === true; } catch (e) { return false; } },
   ready() { if (!obFrame) return; obFrame.dataset.ready = 1; clearTimeout(obTimer);
     obInsets();
     document.body.classList.add('ob-on'); onBootOut = () => { try { obWin().obStart(); } catch (e) {} };
@@ -3086,7 +3088,7 @@ async function renderNews(el) {
 function tourSteps() {
   const s = [
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
-    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. Your own map is here too. Press and hold it to mark where you\'ve been.' },
+    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. ' + (bookOpen() ? 'Your map and your Roambook are here too. Press and hold the map to mark where you\'ve been, then give it a page.' : 'Your own map is here too. Press and hold it to mark where you\'ve been.') },
     { v: 'cal', t: 'Calendar', d: 'What\'s on around T&T, what it costs and when sign-up ends. Can\'t decide? Spin the compass. Escapaid trips are booked here too.' },
     { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },

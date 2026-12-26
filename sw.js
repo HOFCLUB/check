@@ -3,7 +3,7 @@
 const C = 'escapaid-app-v43', KEEP = 'escapaid-keep-1', WAIT = 2500;
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo|weekend|privacy|rules|support|delete-account|tools|tests)\//;  // HOF pages, public pages and old links: left to the network
 const CORE = ['welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'fonts/inter-latin-wght-normal.woff2', 'fonts/big-shoulders-display-latin-700-normal.woff2', 'fonts/big-shoulders-display-latin-900-normal.woff2', 'fonts/montserrat-latin-wght-normal.woff2', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/icon-180.png', 'live.js?v=1'];
-const HEAVY = /^\/(map\/|snd\/|xmas\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
+const HEAVY = /^\/(map\/|roambook\/(img|snd|fonts)\/|snd\/|xmas\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
 const path = u => new URL(u, self.registration.scope).pathname;
 const clean = async r => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;   // a saved page must not carry a redirect
 const box = u => caches.open(HEAVY.test(path(u)) ? KEEP : C);
