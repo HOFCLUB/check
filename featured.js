@@ -5,14 +5,14 @@
 window.EscFeatured = (() => {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EACH = 6500, LABEL = { paid: 'Paid promotion', trial: 'Free trial', pick: 'Our pick' };
-const say = x => x.kind === 'pick' ? '<b>Our pick</b>' : `<b>Featured</b>${LABEL[x.kind] || LABEL.paid}`;
+const say = x => x.kind === 'pick' ? '<b>Our pick</b>' : `<b>Featured</b>&ensp;${LABEL[x.kind] || LABEL.paid}`;
 const day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), known = s => s && !/^\s*(tba|tbc|to be)/i.test(s) ? s : '';
 /* Headline is always first. The rest move up one each time the calendar is opened, so everybody who has the same place gets the same chance */
 function turn(items) { const h = items.filter(x => x.pl === 'head'), r = items.filter(x => x.pl !== 'head'); let n = 0; try { n = (+localStorage.getItem('esc_ft') || 0) + 1; localStorage.setItem('esc_ft', n); } catch (e) { n = Math.floor(Math.random() * 60); } return [...h, ...r.map((_, i) => r[(i + n) % r.length])]; }
 const pic = (x, opt) => x.photo && opt.photo ? `<img src="${esc(opt.photo(x))}" alt="" decoding="async" draggable="false" style="object-position:${+x.photo.x || 50}% ${+x.photo.y || 40}%">` : opt.scene ? opt.scene(x) : '';
 const card = (x, i, n, opt) => `<article class="ft-c${x.pl === 'head' ? ' ft-hl' : ''}" data-ft="${esc(x.fid)}" aria-label="${n > 1 ? `${i + 1} of ${n}: ` : ''}${esc(x.title)}"><button class="ft-o" data-ft-open aria-label="Open ${esc(x.title)}"></button>
   <div class="ft-pic">${pic(x, opt)}<span class="ft-l">${say(x)}</span></div>
-  <div class="ft-b"><small><span class="nb">${esc([day(x.date), known(x.starts) || 'time TBA'].join(', '))}</span>${opt.place && opt.place(x) ? ` <span class="nb">${esc(opt.place(x))}</span>` : ''}</small><h4${x.title.length > 26 ? ' class="lg"' : ''}>${esc(x.title)}</h4>${x.line ? `<p>${esc(x.line)}</p>` : ''}${x.closes ? `<p class="ft-cl">Sign-up closes ${esc(day(x.closes))}</p>` : ''}
+  <div class="ft-b"><small><span class="nb">${esc([day(x.date), known(x.starts) || 'time TBA'].join(', '))}${opt.place && opt.place(x) ? ',' : ''}</span>${opt.place && opt.place(x) ? ` <span>${esc(opt.place(x))}</span>` : ''}</small><h4${x.title.length > 26 ? ' class="lg"' : ''}>${esc(x.title)}</h4>${x.line ? `<p>${esc(x.line)}</p>` : ''}${x.closes ? `<p class="ft-cl">Sign-up closes ${esc(day(x.closes))}</p>` : ''}
     <div class="ft-a">${x.k === 'esc' ? '<button data-ft-reg>Book it</button>' : `${x.link ? '<button data-ft-reg>Sign up</button>' : ''}<button class="ft-s" data-ft-save aria-pressed="${!!(opt.saved || {})[x.id]}">${(opt.saved || {})[x.id] ? 'Saved ✓' : 'Save it'}</button>`}</div></div></article>`;
 function strip(items, opt = {}) { const n = items.length; if (!n) return ''; const one = items.every(x => x.kind === 'pick');
   return `<section class="ft-box${n === 1 ? ' one' : ''}" aria-roledescription="carousel" aria-label="${one ? 'Our pick' : 'Featured events'}">${n > 1 ? `<div class="ft-h"><h3>${one ? 'Our pick' : 'Featured'}</h3><div class="ft-bars">${items.map((x, i) => `<button data-ft-go="${i}" aria-label="Go to ${esc(x.title)}"><i></i></button>`).join('')}</div><button class="ft-p" aria-label="Stop moving"></button></div>` : ''}
