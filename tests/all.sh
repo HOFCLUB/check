@@ -3,6 +3,6 @@
 cd "$(dirname "$0")/.."; mkdir -p tests/out/all; (python3 -m http.server 8765 >/dev/null 2>&1 & echo $! > tests/out/all/srv); sleep 1; bad=0
 L=("$@"); [ ${#L[@]} -eq 0 ] && L=(names boot offline daily sign flow feed check plan send flag tba weekend plan12 host pick pin diary map gift extra season sound smooth tiles day walk "orphan 390" "orphan 320" orphan-map holidays activity)
 for t in "${L[@]}"; do set -- $t; [ -f tests/$1.js ] || continue; f=tests/out/all/${t// /-}.log; timeout 290 node tests/$1.js "${@:2}" > "$f" 2>&1; c=$?
-  w=$(grep -v "agent-proxy\|status of 404\|example.com\|offline-expired" "$f" | grep -m1 -E "FAIL|STOP|Uncaught|triggerUncaught|TimeoutError|TypeError|ReferenceError| BAD")
+  w=$(grep -v "agent-proxy\|status of 404\|example.com\|offline-expired" "$f" | grep -m1 -E "FAIL|STOP|Uncaught|triggerUncaught|TimeoutError|TypeError|ReferenceError| BAD|^[1-9][0-9]* found")
   if [ $c -ne 0 ] || [ -n "$w" ]; then bad=$((bad+1)); echo "LOOK  $t  (exit $c)  ${w:0:200}"; else echo "ok    $t  $(grep -E '[0-9]+/[0-9]+' "$f" | tail -1 | cut -c1-60)"; fi; done
 kill $(cat tests/out/all/srv); echo; [ $bad -eq 0 ] && echo "All good." || echo "$bad to look at."; exit $bad
