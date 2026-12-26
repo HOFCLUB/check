@@ -345,10 +345,11 @@ function renderPass(uniq) {
 }
 
 function renderRoamHd(uniq) {
-  $('roamHd').innerHTML = installBanner() + `<div class="roamhd"><div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
+  const bk = bookOpen(); $('roamHd').innerHTML = installBanner() + `<div class="roamhd${bk ? ' rb' : ''}">${bk ? '<div class="rb-at" id="rbRoam"></div>' : ''}<div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
     <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>
     <button class="me-lb bk-cta" id="roamBook"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><b>Book a hike</b><em><span class="nb">Pick a hike, see your price,</span> <span class="nb">pay and you're in</span></em></span><i>›</i></button>`;
   $('roamBook').onclick = () => openBooking();
+  if (bk) bookLib().then(() => { const e = $('rbRoam'); if (e && EscRoambook.on()) EscRoambook.small(e, 86, 'roam'); }, () => {});
 }
 /* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
 /* our own hikes: the lowest price anybody pays, since members pay less than everyone else */
@@ -1079,6 +1080,7 @@ function handleGo(q) {
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'tip') { setView('cal'); setTimeout(async () => ctl.tips ? sendIn(p.get('mine') === '1', p.get('shared') ? await sharedIn() : null) : toast('This switches on soon. For now, message us on Instagram.'), 300); }
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
+  else if (go === 'book') { setView('roam'); openBook({ add: p.get('add') === '1' }); }
   else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
   else if (go === 'routine' && isStaff) { setView('staff'); setTimeout(openRoutine, 80); }
@@ -1707,7 +1709,7 @@ async function openProfile(handle, onChange) {
   if (error) { B.innerHTML = `<div class="panel"><p style="margin:0">${/roamer_profile/.test(error.message) ? 'Profiles open soon.' : esc(error.message.replace(/^.*?:\s/, ''))}</p></div>`; return; }
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const draw = () => { const ac = p.can_see && p.accent && ACCENTS[p.accent];
-    const btn = p.me ? '<span class="chip">You</span>' : `<button class="btn ${p.following || p.requested ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.requested ? 'Requested' : p.follows_me ? 'Follow back' : 'Follow'}</button>`;
+    const btn = p.me ? bookOpen() ? '<div class="rb-at" id="rbMe"></div>' : '<span class="chip">You</span>' : `<button class="btn ${p.following || p.requested ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.requested ? 'Requested' : p.follows_me ? 'Follow back' : 'Follow'}</button>`;
     B.innerHTML = `<div class="rp"${ac ? ` style="--ac:${ac[0]};--ac2:${ac[1]}"` : ''}>
     ${p.can_see ? bannerHTML(p) : `<div class="rp-ban">${BASE_BANNER}</div>`}
     <div class="rp-hd">${rpAvatar(p, ini)}${btn}</div>
@@ -1722,6 +1724,7 @@ async function openProfile(handle, onChange) {
       <div id="rpLately"></div><div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
     <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p>${p.me ? '' : '<button class="link rp-more" id="rpMore">Report or block</button>'}</div>`;
+    if ($('rbMe')) bookLib().then(() => { const e = $('rbMe'); if (e && EscRoambook.on()) EscRoambook.small(e, 80, 'me'); }, () => {});
     if (window.EscSocial && p.following && !p.me) EscSocial.lately(o.querySelector('#rpLately'), p.handle); const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
@@ -2740,7 +2743,14 @@ function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerH
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
 async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=2', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=3'; l.onload = l.onerror = ok; document.head.appendChild(l); });
-  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
+  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), book: o => bookOpen() && window.EscDiary.core.on() && (openBook(o), true), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
+/* the Roambook (roambook/host.js): the same memories as the map, as a book. Switched on for a person by the database; ctl only says whether to look */
+const bookOpen = () => mapOpen() && (ctl.book === 'on' || (ctl.book === 'team' && (onTeam || isStaff)));
+let bookUp = null; const bookLib = () => bookUp ||= (async () => { await mapLib(); await loadLib('roambook/host.js?v=1', () => window.EscRoambook); await EscMap.data().catch(() => {}); if (!EscDiary.core.up()) await EscDiary.core.load();
+  EscRoambook.init({ diary: EscDiary.core, map: () => EscMap, toast, store, ls, uid: () => user.id, today: ttToday, name: () => String(profile.display_name || '').trim().split(/\s+/)[0].slice(0, 22), sound: () => !window.EscSound || EscSound.on('fx'), closed: () => EscDiary.refresh(), toMap: bookToMap }); })().catch(e => { bookUp = null; throw e; });
+const openBook = o => bookLib().then(() => EscRoambook.on() ? EscRoambook.open(o) : toast('Your Roambook isn\'t open yet.'), () => toast('Your Roambook needs a connection the first time.'));
+/* from a page to the real map, and back to the same page */
+function bookToMap(r, back) { setView('map'); setTimeout(async () => { try { await openMyMap(); EscDiary.show(r); } catch (e) {} }, 60); let b = $('rbBack'); if (b) b.remove(); b = document.createElement('button'); b.id = 'rbBack'; b.className = 'rb-back'; b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to my Roambook'; b.onclick = () => { b.remove(); EscDiary.live(false); back(); }; document.body.append(b); }
 async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
   try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
 async function initMap() {
