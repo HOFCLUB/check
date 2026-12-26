@@ -15,8 +15,13 @@ self.addEventListener('install', e => { e.waitUntil((async () => {
   await Promise.allSettled(CORE.map(save));
   self.skipWaiting(); })()); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== KEEP).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+/* Android: "Share" in Instagram or a photo gallery, then Escapaid. We keep what was shared for the app to pick up (sharedIn in app.js), and open the Send an event form with it filled in. Nothing is sent until the member taps Send. */
+async function takeShare(q) { try { const f = await q.formData(), c = await caches.open('escapaid-share'), p = f.getAll('pic').find(x => x && x.size && /^image\//.test(x.type)), s = k => String(f.get(k) || '').slice(0, 600);
+  await c.put('shared-text', new Response(JSON.stringify({ title: s('title'), text: s('text'), url: s('url') }))); if (p) await c.put('shared-pic', new Response(p, { headers: { 'Content-Type': p.type } })); else await c.delete('shared-pic'); } catch (x) {}
+  return Response.redirect('./?go=tip&shared=1', 303); }
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url);
+  if (q.method === 'POST' && u.origin === location.origin && u.pathname === path('share')) { e.respondWith(takeShare(q)); return; }
   if (q.method !== 'GET' || u.origin !== location.origin || OTHER.test(u.pathname) || q.headers.has('range')) return;
   const put = res => { if (res.ok && res.type === 'basic' && !res.redirected) { const cp = res.clone(); box(u.href).then(c => c.put(q, cp)).catch(() => {}); } return res; };
   if (HEAVY.test(u.pathname)) { e.respondWith(caches.match(q).then(r => r || fetch(q).then(put))); return; }
