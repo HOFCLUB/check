@@ -4,6 +4,10 @@
 const SB_URL = 'https://spzynrujiehnarhvolzf.supabase.co';
 const SB_KEY = 'sb_publishable_EZ9Un3vQoNVhr2uV896bjw_k3ER6NgI'; // publishable key: safe in the browser, row level security protects the data
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+/* Where this copy is running: the website ('web'), or a store app ('android', 'ios'). Get featured stays off inside an iPhone app: Apple counts it as something sold in the app, so it's sold on escapaid.app. A store app runs from an address of its own, so any link or email we send out has to use HOME(), never the address bar.
+   BUILD goes up with every update. When the database has moved on too far for an old copy, app_controls.min_build tells that copy to update (newer(), below). */
+const BUILD = 44, SHELL = (() => { try { return window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() || 'web'; } catch (e) { return 'web'; } })();
+const HOME = () => SHELL === 'web' ? location.origin + location.pathname : 'https://escapaid.app/';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,7 +58,7 @@ function confirmScreen(email) {
   openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
     <p class="hint" style="margin-bottom:22px">Can't find it? <b style="color:var(--mango)">Check your spam or promotions folder.</b><br>The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
   setMode('in'); if ($('aEmail')) $('aEmail').value = email;
-  $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+  $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: HOME() } });
     $('cfErr').textContent = error ? friendly(error) : 'Sent. Give it a minute.'; setTimeout(() => { if ($('cfRe')) $('cfRe').disabled = false; }, 60000); };
 }
 function friendly(e) {
@@ -220,7 +224,7 @@ $('authForm').addEventListener('submit', async e => {
   if (password.length < 8) return $('authErr').textContent = 'Use at least 8 characters for your password.';
   $('authGo').disabled = true; $('authErr').textContent = '';
   try {
-    const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password });
+    const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: HOME() } }) : await sb.auth.signInWithPassword({ email, password });
     if (r.error) { if (/not confirmed/i.test(r.error.message)) return confirmScreen(email); throw r.error; }
     if (!r.data.session) return confirmScreen(email);
     await boot();
@@ -448,8 +452,8 @@ function renderCal(animate) {
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<section class="hst" aria-label="For hosts"><h3>Hosting something?</h3><p>' + (ctl.featured === true ? 'Put it where people look first. Featured keeps it at the top all week.' : 'Put it where people look first. Featured is coming soon.') + '</p><button class="btn go wide fe-b" id="calFeat"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.500l2.500 5.300 5.800.800-4.200 4 1 5.800L12 16.600l-5.100 2.800 1-5.800-4.200-4 5.800-.800z"/></svg>Get featured</button><button class="btn wide" id="calHost">Add my event, free</button></section><section class="hst sco" aria-label="Send in an event"><h3>Seen something we don\'t have?</h3><p>Send the link or a screenshot. We check it, add it, and tell you when it\'s live.</p><button class="btn wide" id="calSend">Send it in</button></section><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
-  putFeatured(box); wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(false); $('calHost').onclick = () => sendIn(true); $('calFeat').onclick = async () => { try { (await sendLib()).featured(); } catch (e) { toast('No connection. Try again in a moment.'); } }; if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<section class="hst" aria-label="For hosts"><h3>Hosting something?</h3><p>' + (SHELL === 'ios' ? 'Listing it is free. We check it, add it, and tell you when it\'s live.' : ctl.featured === true ? 'Put it where people look first. Featured keeps it at the top all week.' : 'Put it where people look first. Featured is coming soon.') + '</p>' + (SHELL === 'ios' ? '' : '<button class="btn go wide fe-b" id="calFeat"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.500l2.500 5.300 5.800.800-4.200 4 1 5.800L12 16.600l-5.100 2.800 1-5.800-4.200-4 5.800-.800z"/></svg>Get featured</button>') + '<button class="btn wide" id="calHost">Add my event, free</button></section><section class="hst sco" aria-label="Send in an event"><h3>Seen something we don\'t have?</h3><p>Send the link or a screenshot. We check it, add it, and tell you when it\'s live.</p><button class="btn wide" id="calSend">Send it in</button></section><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
+  putFeatured(box); wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(false); $('calHost').onclick = () => sendIn(true); if ($('calFeat')) $('calFeat').onclick = async () => { try { (await sendLib()).featured(); } catch (e) { toast('No connection. Try again in a moment.'); } }; if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   const yr = box.querySelector('.cal-yr'), yc = yr.querySelector('[aria-current]'); if (yc) yr.scrollLeft = yc.offsetLeft - yr.offsetLeft - (yr.clientWidth - yc.offsetWidth) / 2;
   yr.querySelectorAll('[data-ym]').forEach(b => b.onclick = () => { calFl = 'all'; calY = +b.dataset.ym.slice(0, 4); calM = +b.dataset.ym.slice(5) - 1; renderCal(true); });
@@ -1123,7 +1127,15 @@ let calList = [], calCounts = {}, calFl = 'all';
 /* Switches and wording the founder and admins change in Staff, Events, Calendar, Controls (patch 32). These are the values until that loads. */
 const CTL0 = { weekend_panel: true, public_page: true, public_next: 3, crew_going: true, did_you_go: true, rides: false, reminders: false, reminder_day: 4, reminder_hour: 18, feed_no: '', t_months: '', t_watch: '', t_panel: '', t_headline: '', t_intro: '', t_push_title: '', t_push_end: '' };
 let ctl = { ...CTL0, crew_going: false, did_you_go: false };
-async function loadControls() { const { data, error } = await sb.from('app_controls').select('k,v'); if (!error && data && data.length) ctl = { ...CTL0, ...Object.fromEntries(data.map(r => [r.k, r.v])) }; }
+async function loadControls() { const { data, error } = await sb.from('app_controls').select('k,v'); if (!error && data && data.length) ctl = { ...CTL0, ...Object.fromEntries(data.map(r => [r.k, r.v])) }; if (+ctl.min_build > BUILD) newer(); }
+/* This copy is older than the database can work with. On the website: fetch the new one and open it, once by itself, then by a tap. In a store app: send them to their store. */
+async function newer() {
+  if ($('newer')) return; const web = SHELL === 'web', go = async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) {} setTimeout(() => location.reload(), 900); };
+  if (web && navigator.onLine !== false && ls.get('newer_for', 0) !== +ctl.min_build) { ls.set('newer_for', +ctl.min_build); return go(); }
+  const d = document.createElement('div'); d.id = 'newer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Update Escapaid');
+  d.innerHTML = `<div><svg viewBox="23 17 1957 707" width="132" aria-hidden="true"><use href="#escMark"/></svg><h2>There's a newer Escapaid</h2><p>Update to carry on. Your plans, cards and bookings are all safe.</p>${web ? '<button class="btn go" type="button">Update now</button>' : `<p class="muted">Open ${SHELL === 'ios' ? 'the App Store' : 'the Play Store'} and tap Update.</p>`}</div>`;
+  document.body.appendChild(d); const b = d.querySelector('button'); if (b) { b.onclick = () => { b.disabled = true; b.textContent = 'Updating…'; go(); }; b.focus(); }
+}
 /* Saved plans: outside events a member saved, with a private note, and whether their Crew can see they're going */
 let saves = {}, crewGo = {};
 const grown = () => !(profile.dob && age(profile.dob) < 18);
@@ -2321,14 +2333,14 @@ function emailSheet() {
   $('emGo').onclick = async () => {
     const v = $('emNew').value.trim(), e = $('emErr'); e.textContent = '';
     if (!/^\S+@\S+\.\S+$/.test(v)) return e.textContent = 'Enter a valid email.';
-    $('emGo').disabled = true; const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: location.origin + location.pathname });
+    $('emGo').disabled = true; const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: HOME() });
     if (error) { e.textContent = friendly(error); $('emGo').disabled = false; return; }
     e.className = 'res ok'; e.textContent = 'Check your inbox (and your old one) to confirm the change.';
   };
 }
 async function sendReset(email, out) {
   if (!/^\S+@\S+\.\S+$/.test(email || '')) { out.textContent = 'Enter your email above first.'; return; }
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: HOME() });
   out.className = error ? 'err' : 'res ok';
   out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this device.';
 }
@@ -2857,7 +2869,7 @@ window.escOB = {
     if ($('boot').hidden) { const f = onBootOut; onBootOut = null; f && f(); } },
   async create(email, password, picks) {
     ls.set('ob_picks', picks);
-    try { const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { ob_interests: picks.interests, ob_pace: picks.pace, ...(picks.rb ? { ob_rb: 1 } : {}) } } });
+    try { const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: HOME(), data: { ob_interests: picks.interests, ob_pace: picks.pace, ...(picks.rb ? { ob_rb: 1 } : {}) } } });
       if (r.error) return { error: friendly(r.error) };
       return { state: r.data.session ? 'in' : 'confirm' };
     } catch (e) { return { error: friendly(e) }; } },
@@ -2866,9 +2878,9 @@ window.escOB = {
       if (r.error) { if (/not confirmed/i.test(r.error.message)) return { state: 'confirm' }; return { error: friendly(r.error) }; }
       return { state: 'in' };
     } catch (e) { return { error: friendly(e) }; } },
-  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } }); return error ? { error: friendly(error) } : { ok: 1 }; },
+  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: HOME() } }); return error ? { error: friendly(error) } : { ok: 1 }; },
   async forgot(email) { if (!/^\S+@\S+\.\S+$/.test(email || '')) return { error: 'Type your email above first.' };
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: HOME() });
     return error ? { error: friendly(error) } : { msg: 'If that email has an account, a reset link is on its way.' }; },
   async enter(picks) { ls.set('ob_picks', picks); if (user) { if (picks.rb && !(user.user_metadata || {}).ob_rb) { ls.set('wn_rbk_' + user.id, 1); sb.auth.updateUser({ data: { ob_rb: 1 } }).catch(() => {}); } ls.set('ob_done_' + user.id, 1); await saveProfileExtras({ interests: picks.interests, pace: picks.pace, onboarded_at: new Date().toISOString() }); } },
   land() {   /* the welcome has folded away: load screen, then into the app */

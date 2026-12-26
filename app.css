@@ -22,6 +22,7 @@ button{font:inherit;color:inherit}
 .qk .boot .bsub{animation-duration:.3s;animation-delay:.42s}
 .boot-off{position:absolute;left:24px;right:24px;bottom:calc(40px + env(safe-area-inset-bottom));text-align:center;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
 .boot-off b{font:700 17px Inter,sans-serif;letter-spacing:0}.boot-off p{margin:6px 0 14px;color:var(--mute);font-size:14px}
+#newer{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);text-align:center}#newer>div{max-width:320px}#newer h2{margin:18px 0 8px;font-size:26px;text-wrap:balance}#newer p{margin:0 0 18px;font-size:16px;line-height:1.5;text-wrap:balance}#newer .btn{width:100%}
 #offbar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;background:var(--ink);color:var(--bg);font:600 13px/1.3 Inter,sans-serif;padding:9px 15px;border-radius:99px;box-shadow:0 6px 20px #0005;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
 @keyframes bdraw{0%{stroke-dashoffset:1;opacity:1}34%{stroke-dashoffset:0;opacity:1}50%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes bfill{0%,26%{opacity:0;transform:none}44%{opacity:1;transform:none}78%{opacity:1;transform:none}92%{opacity:0;transform:translateX(18%) skewX(-10deg)}100%{opacity:0;transform:translateX(18%) skewX(-10deg)}}
