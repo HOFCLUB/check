@@ -52,6 +52,8 @@ function html(y, m, events, info, ex) {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
   const iso = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   const today = new Date(); const tIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  /* booked out and closed events stay on the calendar, and say so. Organisers often open them again */
+  const sg = l => l.status !== 'cancelled' && l.date >= tIso && window.EscWeekend ? { full: 'Booked out', closed: 'Sign-up closed' }[EscWeekend.sign(l, tIso)] || '' : '';
   const ym = iso(1).slice(0, 7);
   const monthEv = events.filter(e => e.date && e.date.slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date));
   const monthLs = list.filter(l => l.date && l.date.slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date) || mins(a.starts) - mins(b.starts));
@@ -68,7 +70,7 @@ function html(y, m, events, info, ex) {
   const rows = items.map((it, n) => { const dt = new Date(it.d + 'T12:00:00'), db = `<span class="cal-db"><small>${it.d === tIso ? 'Today' : DOW[dt.getDay()]}</small><b>${String(dt.getDate()).padStart(2, '0')}</b></span>`, dl = `style="--n:${Math.min(n, 8)}"`;
     if (it.e) { const f = info(it.e); return `<button class="cal-row" data-ev="${it.e.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></span><span class="cal-chip">${esc(f.tag)}</span></button>`; }
     const l = it.l, c = (ex.counts || {})[l.id], sub = [EscWeekend.time(l), l.area || l.organiser].filter(Boolean).map(x => `<span class="nb">${esc(x)}</span>`).join(' · ');
-    return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : (l.date >= tIso && { full: 'Booked out · ', closed: 'Sign-up closed · ' }[window.EscWeekend ? EscWeekend.sign(l, tIso) : ''] || '') + sub}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span><span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span></button>`; });
+    return `<button class="cal-row ox${l.status === 'cancelled' ? ' cx' : ''}" data-ls="${l.id}" ${dl}>${db}<span class="cal-rx"><b>${esc(l.title)}</b><small>${l.status === 'cancelled' ? 'Cancelled' : sub}${c && c.interested ? ` · ${c.interested} saved` : ''}</small></span>${sg(l) ? `<span class="cal-chip ox no">${sg(l)}</span>` : `<span class="cal-chip ox">${esc((CATS[l.category] || CATS.other)[0])}</span>`}</button>`; });
   const cats = [...new Set(monthLs.map(l => l.category))].filter(c => CATS[c]);
   const chips = monthLs.length ? `<div class="cal-fl" role="group" aria-label="Show">${[['all', 'All'], ...(monthEv.length ? [['esc', 'Escapaid']] : []), ...cats.map(c => [c, CATS[c][1]])].map(([v, t]) => `<button data-fl="${v}" aria-pressed="${fl === v}">${t}</button>`).join('')}</div>` : '';
   const now = tIso.slice(0, 7), none = fl !== 'all' ? 'Nothing in this filter this month.' : ym > now ? `Nothing confirmed for ${MONTHS[m]} yet. Most events here are announced a few weeks before.` : 'Nothing on the calendar this month.';
