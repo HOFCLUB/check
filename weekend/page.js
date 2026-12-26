@@ -86,7 +86,7 @@ $('share').onclick = () => share(W.share(W.split(items.filter(i => !i.sent), tod
 
 /* ---------- can't decide? The needle does. One real thing from the list each time, never the same one twice in a row ---------- */
 /* hosts: host.js writes the message for them, no account needed */
-function host(feat) { if (window.EscHost) return EscHost.open(feat); const s = document.createElement('script'); s.src = 'host.js?v=1'; s.onload = () => EscHost.open(feat); s.onerror = () => { location.href = 'mailto:escapaid.tt@gmail.com?subject=' + encodeURIComponent('Event for the calendar'); }; document.head.appendChild(s); }
+function host(feat) { if (window.EscHost) return EscHost.open(feat); const s = document.createElement('script'); s.src = 'host.js?v=2'; s.onload = () => EscHost.open(feat); s.onerror = () => { location.href = 'mailto:escapaid.tt@gmail.com?subject=' + encodeURIComponent('Event for the calendar'); }; document.head.appendChild(s); }
 /* the button at the top is the compass itself: the needle never quite settles, and every so often it takes a whole turn by itself so people wonder what it does */
 (() => { const b = $('spin'), c = b.querySelector('.cbn-c'); c.innerHTML = EscSpin.art(); if (calm) return; new IntersectionObserver(e => b.classList.toggle('rest', !e[e.length - 1].isIntersecting)).observe(b); })();
 let last = null; function compass() { const pool = [...deck.filter(i => !i.off && !i.in && !['full', 'closed'].includes(W.sign(i, today))), ...ideas]; if (!pool.length) return; const o = $('cmp'), back = document.activeElement; let a = 0;
