@@ -19,7 +19,8 @@ window.ESC_DOCS = (() => {
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
 <tr><td>Events you save, your note on them, whether you went, and whether your Crew can see you're going</td><td>To keep your plans and remind you. Your note isn't shown to anyone in the app. Going is private unless you turn it on for that event, and then only people you follow who follow you back can see it (18 and over)</td></tr>
 <tr><td>Your map, diary and Roambook: places, dates, photos, videos, stickers, notes, who was there and links you add</td><td>To keep your own record of where you've been and where you want to go. Only you can see it in the app, not even the team can open it. A copy stays on your phone so it works without a signal</td></tr>
-<tr><td>Where you are, only when you tap the location button on the map</td><td>To show you on your own map. It stays on your phone and isn't sent to us</td></tr>
+<tr><td>Where you are, only if you say yes when your phone asks</td><td>To show you on your own map and how far a place is. It stays on your phone and isn't sent to us</td></tr>
+<tr><td>Your home, only if you save it on the map</td><td>To show how far things are and to start directions from there. It stays on that phone, we never get it, and signing out removes it. If you tap directions from home, that point opens in Google Maps</td></tr>
 <tr><td>Islands you vote for and mistakes you report on the map</td><td>To decide what we map next and to fix it</td></tr>
 <tr><td>Basic app activity (screens opened, features used)</td><td>To build your Roamer Signature and Season Wrapped, and to fix problems</td></tr></table>
 <h3>What we don't do</h3>

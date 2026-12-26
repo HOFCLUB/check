@@ -645,7 +645,7 @@ function goCard(i) { card = i; $('#track').style.transform = `translateX(${-100 
   setFoot(); fitAll(); }
 $('#go3').onclick = () => card < N - 1 ? goCard(card + 1) : show(4);
 /* the Roambook's card only joins when it's open to everybody, so nobody is shown something they can't have yet. The cover they pick is waiting on the real one */
-Promise.resolve(P ? P.book && P.book() : /[?&]book=1/.test(location.search)).then(on => { if (!on || (cur > 2 && card > 1)) return; const f = $('#rbkT').content.firstElementChild.cloneNode(true), sp = () => Object.assign(document.createElement('i'), { className: 'sp' }); f.prepend(sp()); f.querySelector('.pane').after(sp()); $('#rbkT').after(f); N++; LABEL.unshift('Next'); $('#d3').append(document.createElement('i')); if (cur === 3) goCard(card);
+Promise.resolve(P ? P.book && P.book() : /[?&]book=1/.test(location.search)).then(on => { if (!on || (cur > 2 && card > 1)) return; const f = $('#rbkT').content.firstElementChild.cloneNode(true), sp = () => Object.assign(document.createElement('i'), { className: 'sp' }); f.prepend(sp()); f.querySelector('.pane').after(sp()); $('#rbkT').after(f); RB = 1; N++; LABEL.unshift('Next'); $('#d3').append(document.createElement('i')); if (cur === 3) goCard(card);
   const k = f.querySelector('#rbk'), b = f.querySelector('.rbk-b'), h = f.querySelector('.rbk-h'), C = f.querySelectorAll('[data-c]'), pick = c => { k.style.setProperty('--rc', c); k.style.setProperty('--rf', c === '#262C02' ? '#F4FFAE' : '#262C02'); k.style.setProperty('--rb', c === '#FF9900' ? '#262C02' : '#FF9900'); C.forEach(x => { x.classList.toggle('on', x.dataset.c === c); x.setAttribute('aria-pressed', x.dataset.c === c); }); };
   b.onclick = () => { const o = k.classList.toggle('on'); b.setAttribute('aria-expanded', o); b.setAttribute('aria-label', o ? 'Close the Roambook' : 'Open the Roambook'); h.lastChild.textContent = o ? 'Tap to close' : 'Pick a cover'; buzz(8); }; C.forEach(x => x.onclick = () => { if (k.classList.contains('on')) b.click(); pick(x.dataset.c); h.lastChild.textContent = 'Tap to open'; buzz(8); try { localStorage.setItem('ob_book', JSON.stringify(x.dataset.c)); } catch (e) {} }); let c0 = null; try { c0 = JSON.parse(localStorage.getItem('ob_book')); } catch (e) {} pick([...C].some(x => x.dataset.c === c0) ? c0 : '#262C02'); }, () => {});
 let sx = null, sy = null; const deck = $('.deck');
@@ -824,7 +824,8 @@ function warmDest() { const s4 = $('.s4'); if (cur === 4) return; s4.classList.a
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => s4.classList.remove('warm')))); }
 
 function home() { if (MEMBER) { $('#newG .ar').textContent = 'Enter Escapaid'; $('#newG small').textContent = ''; $('#contG').style.display = 'none'; $('#s4s').textContent = 'Everything you picked is saved to your profile. Step inside.'; } finale(); const ch = [...picks].slice(0, 4).concat(pace ? [pace] : []); $('#pChips').innerHTML = (ch.length ? ch : ['Ready to roam']).map((p, i) => `<span style="animation-delay:${.25 + i * .08}s">${p}</span>`).join(''); }
-const pickData = () => ({ interests: [...picks], pace: pace || null });
+let RB = 0;   // they meet the Roambook here, so the app doesn't announce it to them again
+const pickData = () => ({ interests: [...picks], pace: pace || null, ...(RB ? { rb: 1 } : {}) });
 const ferr = (m, ok) => { const e = $('#ferr'); e.textContent = m || ''; e.classList.toggle('ok', !!ok); };
 const busy = (b, label) => { b.dataset.l = b.querySelector('.ar').textContent; b.querySelector('.ar').textContent = label; b.classList.add('busy'); };
 const unbusy = b => { if (b.dataset.l) b.querySelector('.ar').textContent = b.dataset.l; b.classList.remove('busy'); };
