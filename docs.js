@@ -14,6 +14,7 @@ window.ESC_DOCS = (() => {
 <tr><td>Events you send us, and any flyer you add</td><td>To check the event and put it on the calendar. Only you and the team can open the flyer, and we delete it once it's checked</td></tr>
 <tr><td>Mission photos</td><td>So the Escapaid team can check a mission you say you finished. Only you and the team can open them. We delete each one once it's checked, unless you ticked that Escapaid can share it (18 and over)</td></tr>
 <tr><td>Days you open the calendar</td><td>To count how many people use it and come back. We store the day, not what you looked at. The open weekend page only keeps totals and stores nothing about visitors</td></tr>
+<tr><td>Featured events, and the Get featured page</td><td>To tell hosts how many people saw their event, and to see how many hosts are interested. Totals only, never who. If you ask us to tell you when Featured opens, we keep that until you take it back or delete your account</td></tr>
 <tr><td>Posts, photos, High Fives, follows, and when you last opened Activity</td><td>To run the community features you use, and to show you who followed, high-fived or wished you</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
