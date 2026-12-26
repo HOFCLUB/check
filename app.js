@@ -1917,7 +1917,7 @@ async function renderCrew() {
 function renderSocial() {
   socStale = false;
   $('v-social').innerHTML = `
-  <section id="socAd" class="ad6"></section>
+  <div id="socBd"></div>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <div data-sxbar></div><div id="crewLately"></div>
   <section class="crew" id="crew"></section>
@@ -1931,9 +1931,18 @@ function renderSocial() {
   $('socLb').onclick = openEscBoard; renderCrew(); if (window.EscSocial) { EscSocial.draws(); EscSocial.feed($('crewLately')); } playSocAd();
 }
 const ICO_FIVE = '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>';
-function playSocAd() {
-  if (!window.SocAd) return;
-  try { SocAd.mount($('socAd'), { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); }
+const adIn = el => { try { SocAd.mount(el, { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); } return { restart: () => window.SocAd && SocAd.seek(0) }; };
+/* the billboard (billboard.js): what staff put up on Socials, with the ad as one of them. Nothing up but the ad, or no database file yet: the ad, exactly as it always was. The last list is kept on the phone, so it's there at once */
+const boardLib = async () => { if (!document.getElementById('blbCss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'blbCss'; l.rel = 'stylesheet'; l.href = 'billboard.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); }); return loadLib('billboard.js?v=1', () => window.EscBoard); };
+const boardPics = new Map(); async function boardPhoto(p) { if (boardPics.has(p)) return boardPics.get(p); const c = window.caches ? await caches.open('escapaid-board-1').catch(() => null) : null, k = location.origin + '/__board/' + p; let r = c ? await c.match(k).catch(() => null) : null, b = r ? await r.blob() : null; if (!b) { const { data, error } = await sb.storage.from('billboard').download(p); if (error || !data) return null; b = data; if (c) c.put(k, new Response(b)).catch(() => {}); } const u = URL.createObjectURL(b); boardPics.set(p, u); return u; }
+/* photos of things that have come down are cleared off the phone too */
+const boardTidy = L => { if (!window.caches) return; const on = new Set(L.flatMap(i => (i.photos || []).map(p => location.origin + '/__board/' + p.p))); caches.open('escapaid-board-1').then(async c => { for (const q of await c.keys()) if (!on.has(q.url)) c.delete(q); }).catch(() => {}); };
+let boardAt = 0, boardSig = '';
+async function drawBoard(L) { const el = $('socBd'); if (!el) return; const alone = !L || (L.length === 1 && L[0].k === 'ad'); if (alone) { if (el.querySelector('#socAd')) return; if (el._blb) { el._blb.off(); el._blb = null; } el.className = ''; el.innerHTML = '<section id="socAd" class="ad6"></section>'; return adIn($('socAd')); } if (!L.length) { if (el._blb) { el._blb.off(); el._blb = null; } el.className = ''; el.innerHTML = ''; return; } try { await boardLib(); } catch (e) { return drawBoard(null); } if ($('socBd') === el) EscBoard.mount(el, { items: JSON.parse(JSON.stringify(L)), ad: b => { b.className = 'ad6'; return adIn(b); }, photo: boardPhoto, go: boardGo }); }
+const boardGo = l => /^\?go=/.test(l) ? handleGo(l) : /^https:\/\//i.test(l) && window.open(l, '_blank', 'noopener');
+async function playSocAd() {
+  if (!window.SocAd) return; if (!user || !('billboard' in ctl)) return drawBoard(null); const key = 'board_' + user.id, had = ls.get(key, null); boardSig = JSON.stringify(had); drawBoard(had);
+  if (had && Date.now() - boardAt < 3e5) return; const { data, error } = await sb.rpc('billboard_now'); if (error || !Array.isArray(data)) return; boardAt = Date.now(); const s = JSON.stringify(data); if (s === boardSig) return; ls.set(key, data); boardSig = s; boardTidy(data); if (view === 'social') drawBoard(data); else socStale = true;
 }
 /* Location cards and mission photos (rewards.js): loads after sign-in, once the database has them */
 const reward = k => window.EscRewards && 'proofs' in ctl ? EscRewards[k]() : '';
@@ -2421,13 +2430,13 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 const REG_GROUPS = {
   todo: [],
   people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['safety', 'Safety']],
-  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['map', 'Map'], ['news', 'News']]
+  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['map', 'Map'], ['news', 'News'], ['billboard', 'Billboard']]
 };
 async function renderRegistry(el, keep) {
   const g = reg.group || 'todo'; reg.secs = reg.secs || {};
   const redo = k => renderRegistry(el, k);
   if (g !== 'todo') {   // People and Events don't need the whole Register loaded
-    const secs = REG_GROUPS[g].filter(x => x[0] === 'missions' ? 'proofs' in ctl : x[0] === 'map' ? 'diary' in ctl && ['founder', 'admin'].includes(staffRole) : true), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
+    const secs = REG_GROUPS[g].filter(x => x[0] === 'missions' ? 'proofs' in ctl : x[0] === 'map' ? 'diary' in ctl && ['founder', 'admin'].includes(staffRole) : x[0] === 'billboard' ? 'billboard' in ctl && ['founder', 'admin'].includes(staffRole) : true), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
     el.innerHTML = `<div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="regBody"></div>`;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
     const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
@@ -2438,6 +2447,8 @@ async function renderRegistry(el, keep) {
     if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
     if (sec === 'map') { B.innerHTML = escLoad(); try { await mapLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscDiary.staff(B); }
     if (sec === 'news') return renderNews(B);
+    if (sec === 'billboard') { B.innerHTML = escLoad(); try { await boardLib(); await loadLib('boardstaff.js?v=1', () => window.EscBoardStaff); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }
+      return EscBoardStaff.draw(B, { sb, esc, toast, friendly, shrink, twoTap, openFull, load: escLoad, uid: () => user.id, today: ttToday, title: evTitle, events: () => calEvents || [], ad: b => { b.className = 'ad6'; return adIn(b); }, photo: boardPhoto, changed: () => { boardAt = 0; socStale = true; } }); }
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
     if (sec === 'everyone') return renderPeople(B, redo);
