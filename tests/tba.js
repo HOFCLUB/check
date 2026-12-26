@@ -10,6 +10,6 @@
   await T(`openDayCard('2027-01-02')`); await p.waitForTimeout(1000); console.log('  day times:',await txt('.dc-rail button')); console.log('  cards:',mine(await txt('.dc-ox .dc-body')));
   await p.click('.dc-rail button >> nth=-2'); await p.waitForTimeout(900); await H.shot('tba-'+tag+'-card'); await p.click('.dc-x'); await p.waitForTimeout(400);
   console.log('  share:',await T(`EscWeekend.share({now:[{date:'2027-01-02',title:'X',k:'out'},{date:'2027-01-02',title:'Y',k:'out',starts:'6:00 AM',area:'Arima'}],next:[]})`),'| calendar note:',decodeURIComponent((await T(`EscWeekend.gcal({id:1,k:'out',date:'2027-01-02',title:'X'},'https://a.b')`)).split('details=')[1]));
-  await T(`staffSub='events'; reg.secs={events:'calendar'}; window.__calTab='on'; setView('staff')`); await p.waitForTimeout(1500); console.log('  staff:',mine(await txt('.ev-row'))); await p.evaluate(()=>[...document.querySelectorAll('.ev-row')].find(r=>/Nothing Known/.test(r.innerText))?.scrollIntoView({block:'center'})); await H.shot('tba-'+tag+'-staff');
+  await T(`staffSub='events'; reg.secs={events:'calendar'}; window.__calTab='ev'; setView('staff')`); await p.waitForTimeout(1500); console.log('  staff:',mine(await txt('.ev-row'))); await p.evaluate(()=>[...document.querySelectorAll('.ev-row')].find(r=>/Nothing Known/.test(r.innerText))?.scrollIntoView({block:'center'})); await H.shot('tba-'+tag+'-staff');
   console.log('  sideways',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errors',H.errs||''); }
  process.exit(0); })();
