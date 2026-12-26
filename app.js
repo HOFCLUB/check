@@ -17,7 +17,7 @@ const REALM_COL = { Shore: ['#3d8aa3', '#1f4f61'], Canopy: ['#4f8a34', '#24421a'
 const TARGET = 30;
 const RANK = { Common: 0, Uncommon: 1, Rare: 2, Legendary: 3, Holo: 4 };
 
-let staffRole = '', staffTitle = '', staffSub = 'checkin', onTeam = false;
+let staffRole = '', staffTitle = '', staffSub = '', onTeam = false;
 const TITLES = ['Volunteer', 'Founder & Director', 'Operations Lead', 'Volunteer & Race Day Lead', 'Community & Membership Lead', 'Community & Membership Assistant', 'Admin & Systems Lead', 'Content Lead', 'Brand & Apparel Lead', 'Tech Lead', 'Stride Guide', 'Hike Guide', 'First Aider'];
 let user = null, profile = null, isStaff = false, designs = [], mine = {}, packs = [], stamps = [], credits = 0, view = 'roam', sub = 'trail', calY = new Date().getFullYear(), calM = new Date().getMonth(), calEvents = [];
 
@@ -351,9 +351,12 @@ function renderRoamHd(uniq) {
   $('roamBook').onclick = () => openBooking();
 }
 /* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
+/* our own hikes: the lowest price anybody pays, since members pay less than everyone else */
+const ourPrice = e => { if (e.paid === false) return 'Free'; const p = [e.price_public, e.price_member].filter(x => x != null && x !== '').map(Number); if (!p.length) return ''; const a = Math.min(...p), b = Math.max(...p); return b ? (a < b ? 'From ' : '') + 'TT$' + a : 'Free'; };
+const ourClose = e => e.closes_at ? new Date(e.closes_at).toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' }) : '';
 function wkItems() { const cat = { race: 'run', challenge: 'fitness' };
-  return [...calEvents.map(e => ({ k: 'esc', id: e.id, title: e.name, date: e.date, starts: e.starts, place: e.place, cat: cat[e.kind] || e.kind })),
-    ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, tags: l.tags || [], region: l.region, closes: l.closes_on, note: l.note, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
+  return [...calEvents.map(e => ({ k: 'esc', id: e.id, title: e.name, date: e.date, starts: e.starts, place: e.place, cat: cat[e.kind] || e.kind, price: ourPrice(e), closes: ourClose(e), shut: !!e.closes_at && Date.parse(e.closes_at) <= Date.now() })),
+    ...calList.filter(l => l.status !== 'draft').map(l => ({ k: 'out', id: l.id, title: l.title, date: l.date, end: l.end_date, starts: l.starts, place: l.venue, area: l.area, cat: l.category, price: l.price, by: l.organiser, tags: l.tags || [], region: l.region, closes: l.closes_on, note: l.note, auto: l.auto, off: l.status === 'cancelled', checked: l.checked_at ? l.checked_at.slice(0, 10) : null }))].filter(i => i.date); }
 let wkTab = '', wkFl = '', wkAll = false, wkAt = 0, wkSeen = false;   // tab: end (weekend), week, mine
 function weekendHTML() {
   const W = window.EscWeekend; if (!W || !ctl.weekend_panel) return ''; const td = ttToday(), all = wkItems(), s = W.split(all, td), w7 = W.split(all, td, [td, W.add(td, 6)]), mineL = [...s.now, ...s.next, ...all.filter(i => i.off && i.date > s.to)].filter(i => i.k === 'out' && saves[i.id]);
@@ -365,8 +368,11 @@ function weekendHTML() {
   const ok = i => (!kind || kindOf(i) === kind) && (!area || i.region === area || (i.k === 'esc' && !i.region)) && (!wkFl || W.FILTERS[wkFl][1](i)), narrowed = area || wkFl || kind;
   const now = cur.now.filter(ok).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0)), shown = wkAll ? now : now.slice(0, 5), nextUp = !now.length && !narrowed ? cur.next[0] : null;   // early to late, five at most until they ask for more
   const tag = !now.every(fit);   // when everything suits them, the label says nothing
-  const chip = i => { if (i.off) return ''; if (i.k === 'esc') return '<em class="wk-c esc">Escapaid</em>'; if (saves[i.id] && tab !== 'mine') return '<em class="wk-c on">Saved</em>'; if (i.closes && i.closes >= td && i.closes <= W.add(td, 5)) return `<em class="wk-c${i.closes === td ? ' hot' : ''}">Closes ${i.closes === td ? 'today' : W.day(i.closes, { weekday: 'short' })}</em>`; return tag && liked(i) ? '<em class="wk-c">For you</em>' : W.free(i) ? '<em class="wk-c">Free</em>' : ''; };
-  const row = (i, more = '') => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc(W.line(i))}</small>${crewGo[i.id] && !i.off ? `<small class="wk-crew">${esc(crewLine(i.id))}</small>` : ''}${more}</span>${chip(i)}</button>`;
+  /* the one label on an event, whatever matters most first. The save button already shows what's saved, so the label doesn't repeat it */
+  const chip = i => { if (i.off) return ''; const s1 = W.sign(i, td); if (s1 === 'full' || s1 === 'closed') return `<em class="wk-c no">${W.SIGNS[s1]}</em>`; if (i.k === 'esc') return '<em class="wk-c esc">Escapaid</em>'; if (i.closes && i.closes >= td && i.closes <= W.add(td, 5)) return `<em class="wk-c${i.closes === td ? ' hot' : ''}">Closes ${i.closes === td ? 'today' : W.day(i.closes, { weekday: 'short' })}</em>`; return tag && liked(i) ? '<em class="wk-c">For you</em>' : ''; };
+  /* under the name: when and where, then what it costs and how long there is to sign up */
+  const fact = i => { const f = i.off ? [] : W.facts(i, td); return f.length ? `<small class="wk-fx">${f.map(x => `<span class="nb">${esc(x)}</span>`).join(' · ')}</small>` : ''; };
+  const row = (i, more = '') => `<button class="wk-r${i.off ? ' cx' : ''}" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}"><span class="wk-d"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span><span class="wk-t"><b>${esc(W.title(i))}</b><small>${i.off ? 'Cancelled by the organiser' : esc(W.line(i))}</small>${fact(i)}${crewGo[i.id] && !i.off ? `<small class="wk-crew">${esc(crewLine(i.id))}</small>` : ''}${more}</span>${chip(i)}</button>`;
   const ask = ctl.did_you_go ? Object.entries(saves).filter(([, x]) => x.went === null && x.date && x.date < td && x.date >= W.add(td, -9)).sort((a, b) => b[1].date.localeCompare(a[1].date))[0] : null, out = ctl.did_you_go ? weeksOut() : 0;
   const name = tab === 'week' ? 'This week' : ctl.t_panel || 'This weekend', tabs = `<div class="wk-tabs" role="group" aria-label="Show">${[['end', 'Weekend'], ['week', 'This week'], ...(mineL.length ? [['mine', `Your plans<b>${mineL.length}</b>`]] : [])].map(([k, t]) => `<button data-wk="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
   const asked = ask ? `<div class="wk-ask" data-went="${ask[0]}"><span>Did you make it to <b>${esc(ask[1].title)}</b>?</span><div><button class="btn sm go" data-w="1">Yes</button><button class="btn sm" data-w="0">Not this time</button></div></div>` : '';
@@ -375,14 +381,16 @@ function weekendHTML() {
     <p class="wk-f">Tap one to change your note or take it off the list. Signing up is still on the organiser's page.</p></section>`;
   /* the posters: one moving picture for each event, the same scenes as the day cards. Swipe sideways; the last tile helps them choose. Nothing plays by itself except the quiet background. */
   const deck = now.length ? now.slice(0, 6) : narrowed ? [] : cur.next.slice(0, 3), seenK = {};
-  const poster = i => { const k = EscScenes.kind(i), v = seenK[k] = (seenK[k] ?? -1) + 1, flip = v % 2 === 1, crew = crewGo[i.id] && !i.off ? crewLine(i.id) : ''; return `<article class="wk-p${i.off ? ' cx' : ''} l-${EscScenes.light(i.starts, k)}"><button class="wk-r" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}" aria-label="${esc(W.title(i))}, ${W.day(i.date)}, ${esc(W.line(i))}"><span class="wk-a">${EscScenes.html(k, { starts: i.starts, flip, v })}</span><span class="wk-dt"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span>${i.off ? '<em class="wk-c">Cancelled</em>' : chip(i)}<span class="wk-x"><b${W.title(i).length > 24 ? ' class="lg"' : ''}>${esc(W.title(i))}</b><small>${esc(W.line(i))}</small>${crew ? `<small class="wk-crew">${esc(crew)}</small>` : ''}</span></button>${i.k === 'out' && !i.off ? `<button class="wk-sv" data-ws="${i.id}" aria-pressed="${!!saves[i.id]}" aria-label="${saves[i.id] ? 'Saved' : 'Save'} ${esc(W.title(i))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16L12 15.8 6.5 20z"/></svg></button>` : ''}</article>`; };
-  const tileP = `<button class="wk-q" id="wkPick2"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="t" cx="50" cy="50" r="37" pathLength="96"/><g><path d="M50 17l8 33H42z"/><path class="s" d="M50 83l8-33H42z"/></g></svg><b>Can't decide?</b><small>Tell us what you feel like</small></button>`;
+  const poster = i => { const k = EscScenes.kind(i), v = seenK[k] = (seenK[k] ?? -1) + 1, flip = v % 2 === 1, crew = crewGo[i.id] && !i.off ? crewLine(i.id) : ''; return `<article class="wk-p${i.off ? ' cx' : ''} l-${EscScenes.light(i.starts, k)}"><button class="wk-r" data-wd="${i.date}" data-wi="${i.k === 'out' ? i.id : ''}" aria-label="${esc(W.title(i))}, ${W.day(i.date)}, ${esc(W.line(i))}"><span class="wk-a">${EscScenes.html(k, { starts: i.starts, flip, v })}</span><span class="wk-dt"><small>${W.day(i.date, { weekday: 'short' })}</small><b>${+i.date.slice(8)}</b></span>${i.off ? '<em class="wk-c">Cancelled</em>' : chip(i)}<span class="wk-x"><b${W.title(i).length > 24 ? ' class="lg"' : ''}>${esc(W.title(i))}</b><small>${esc(W.line(i))}</small>${fact(i)}${crew ? `<small class="wk-crew">${esc(crew)}</small>` : ''}</span></button>${i.k === 'out' && !i.off ? `<button class="wk-sv" data-ws="${i.id}" aria-pressed="${!!saves[i.id]}" aria-label="${saves[i.id] ? 'Saved' : 'Save'} ${esc(W.title(i))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16L12 15.8 6.5 20z"/></svg></button>` : ''}</article>`; };
+  /* can't decide? Two buttons made as a pair, under the events: the compass for a quick fix (spin.js), or pick the details yourself (pick.js) */
+  const spin = `<div class="spx" role="group" aria-labelledby="spxH"><h4 id="spxH">Can't decide?</h4><div><button class="spn" id="wkSpin"><i class="spx-g" aria-hidden="true"></i><span class="spn-d" aria-hidden="true">${window.EscSpin ? EscSpin.art() : ''}</span><span class="spx-t"><b>Quick fix</b><small>Tap to spin</small></span></button><button id="wkPick"><span class="spx-i" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M13 17h22M13 24h22M13 31h22"/><g><circle cx="29" cy="17" r="3.600"/><circle cx="18.500" cy="24" r="3.600"/><circle cx="26" cy="31" r="3.600"/></g></svg></span><span class="spx-t"><b>Get specific</b><small>Mood, day, cost</small></span></button></div></div>`;
+  /* the block ends in a stub you tear off and hand to somebody: the events on screen as little cards, on their way out with the plane */
+  const fan = deck.filter(i => !i.off).slice(0, 3), send = fan.length ? `<button class="wk-st" id="wkShare"><span class="wk-fan n${fan.length}" aria-hidden="true">${fan.map(i => { const k = EscScenes.kind(i); return `<img src="art/t/${k}-${EscScenes.light(i.starts, k)}.webp" alt="" width="42" height="54">`; }).join('')}</span><span class="wk-sx"><b>Send to a friend</b><small>${tab === 'week' ? 'This week' : 'This weekend'} in one message</small></span><svg class="wk-pl" viewBox="0 0 92 60" aria-hidden="true"><path class="tr" d="M4 47c17 9 37 6 38-8 1-11-14-12-14-2 0 13 24 11 35-6"/><g class="pl"><g><path d="M88 5L58 19.500l9.500 4.300z"/><path class="w2" d="M88 5L67.500 23.800l5.600 9.700z"/><path class="w3" d="M67.500 23.800l.3 8.700 5.300-3.200"/></g></g></svg></button>` : '';
   const ck = W.lastChecked(now), areas = W.AREAS.filter(a => pool.some(i => i.region === a));
   const bar = pool.length > 5 && fls.length + (areas.length > 1) + (kinds.length > 1) > 1 ? `<div class="wk-fl">${kinds.length > 1 ? `<select id="wkKind" aria-label="Type"><option value="">Anything</option>${kinds.map(k => `<option value="${k}" ${k === kind ? 'selected' : ''}>${EscCal.CATS[k][0]}</option>`).join('')}</select>` : ''}${areas.length > 1 ? `<select id="wkArea" aria-label="Area"><option value="">Anywhere</option>${areas.map(a => `<option ${a === area ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}${fls.map(k => `<button data-wf="${k}" aria-pressed="${wkFl === k}">${W.FILTERS[k][0]}</button>`).join('')}</div>` : '';
-  return `<section class="wk wk2" aria-label="${esc(name)}"><div class="wk-h"><div><small>The Active Weekend</small><h3>${esc(name)}</h3></div><span>${W.span(cur.from, cur.to).replace(/([A-Z][a-z]{2})[a-z]+$/, '$1')}</span></div>${tabs}${asked}${bar}
-    ${now.length ? '' : `<p class="wk-n">${narrowed ? 'Nothing like that here.' : `Nothing listed for ${tab === 'week' ? 'this week' : 'this weekend'} yet.`}${nextUp ? ' Coming up next:' : ''}</p>`}${deck.length ? `<div class="wk-dk${deck.length === 1 ? ' one' : ''}${wkSeen ? '' : ' in'}" id="wkDk">${deck.map(poster).join('')}${tileP}</div>` : ''}${now.length > 6 ? (wkAll ? now.slice(6).map(i => row(i)).join('') : `<button class="wk-all" id="wkAll">See all ${now.length}</button>`) : ''}
-    <div class="wk-two"><button class="btn go" id="wkPick">Help me pick</button><button class="btn" id="wkShare">Send to a friend</button></div>
-    <p class="wk-f">${ck ? `Outside events last checked ${W.day(ck, { day: 'numeric', month: 'long' })}. ` : ''}Organisers can change things, so check their page before you go.</p></section>`; }
+  return `<section class="wk wk2" aria-label="${esc(name)}"><div class="wk-h"><div><h3>${esc(name)}</h3><span>${W.span(cur.from, cur.to).replace(/([A-Z][a-z]{2})[a-z]+$/, '$1')}</span></div></div>${tabs}${asked}${bar}
+    ${now.length ? '' : `<p class="wk-n">${narrowed ? 'Nothing like that here.' : `Nothing listed for ${tab === 'week' ? 'this week' : 'this weekend'} yet.`}${nextUp ? ' Coming up next:' : ''}</p>`}${deck.length ? `<div class="wk-dk${deck.length === 1 ? ' one' : ''}${wkSeen ? '' : ' in'}" id="wkDk">${deck.map(poster).join('')}</div>` : ''}${now.length > 6 ? (wkAll ? now.slice(6).map(i => row(i)).join('') : `<button class="wk-all" id="wkAll">See all ${now.length}</button>`) : ''}
+    ${spin}<p class="wk-f">${ck ? `Outside events were last checked on ${W.said(ck)}. ` : ''}Organisers can change things, so look at their page before you go.</p>${send}</section>`; }
 function wireWeekend(box) {
   box.querySelectorAll('.wk-r').forEach(b => b.onclick = () => openOn(b.dataset.wd, b.dataset.wi || null));
   if ($('wkKind')) $('wkKind').onchange = e => { ls.set('wk_kind', e.target.value); renderCal(false); };
@@ -392,32 +400,42 @@ function wireWeekend(box) {
     saves[id].went = yes; saveSnap(); const n = weeksOut(); toast(yes ? n > 1 ? `Nice. That's ${n} weekends out in a row.` : 'Nice. Glad you got out there.' : 'No stress. There\'s always another one.'); renderCal(false); });
   box.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { wkTab = b.dataset.wk; wkAll = false; wkFl = ''; if (wkTab !== 'mine') ls.set('wk_tab', wkTab); renderCal(false); });
   if ($('wkAll')) $('wkAll').onclick = () => { wkAll = true; renderCal(false); };
-  if ($('wkPick')) $('wkPick').onclick = openPick; if ($('wkPick2')) $('wkPick2').onclick = openPick;
+  if ($('wkPick')) $('wkPick').onclick = openPick;
+  /* the floating sound button steps aside while the two buttons are under it */
+  const hb = $('hSnd'), sx = document.querySelector('.spx>div'); if (openSpin.eye) openSpin.eye.disconnect(); if (hb && sx && 'IntersectionObserver' in window) { openSpin.eye = new IntersectionObserver(L => hb.classList.toggle('duck', L[L.length - 1].isIntersecting), { rootMargin: `-${Math.max(0, innerHeight - 146)}px 0px -76px 0px` }); openSpin.eye.observe(sx); } else if (hb) hb.classList.remove('duck');
+  const sp = $('wkSpin'); if (sp) { sp.onclick = () => openSpin(sp); if (!sp.querySelector('svg')) loadLib('spin.js?v=1', () => window.EscSpin).then(() => { sp.querySelector('.spn-d').innerHTML = EscSpin.art(); }, () => {}); if (!openSpin.seen && !RM && 'IntersectionObserver' in window) { const io = new IntersectionObserver(L => { if (view !== 'cal' || !L.some(x => x.isIntersecting)) return; io.disconnect(); openSpin.seen = true; setTimeout(() => sp.classList.add('hey'), 500); }, { threshold: .7 }); io.observe(sp); } }
   box.querySelectorAll('[data-ws]').forEach(b => b.onclick = async () => { const id = b.dataset.ws, on = !saves[id]; b.disabled = true; b.setAttribute('aria-pressed', on); const e = on ? await savePlan(id) : await dropPlan(id); b.disabled = false; if (e) { b.setAttribute('aria-pressed', !on); return toast(friendly(e)); } saveSnap(); toast(on ? 'Saved to your plans' : 'Off your plans'); if ($('wkDk')) wkAt = $('wkDk').scrollLeft; renderCal(false); });
   const dk = $('wkDk'); if (dk) { if (view === 'cal') wkSeen = true; if (wkAt) dk.scrollLeft = wkAt; wkAt = 0; if ('IntersectionObserver' in window) { const io = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle('ds-off', x.intersectionRatio < .2)), { threshold: [0, .2] }); dk.querySelectorAll('.wk-p').forEach(c => io.observe(c)); }
     }
-  if ($('wkShare')) $('wkShare').onclick = async () => { const W = window.EscWeekend, td = ttToday(), wk = (wkTab || ls.get('wk_tab', '')) === 'week', text = wk ? W.share(W.split(wkItems(), td, [td, W.add(td, 6)]), 'This week') : W.share(W.split(wkItems(), td));
-    try { if (navigator.share) return await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e.name === 'AbortError') return; }
-    window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }; }
-/* Help me pick (pick.js, loaded the first time it's needed) */
-async function pickLib() { await loadLib('pick.js?v=1', () => window.EscPick); if (!pickLib.up) { pickLib.up = true; EscPick.init({ W: EscWeekend, esc, toast, friendly, openFull, openOn, ls, still: RM, today: ttToday, interests: INTERESTS, icon: intIcon, profile: () => profile, items: wkItems, saved: id => !!saves[id], crew: id => crewGo[id], crewLine, cat: i => (EscCal.CATS[i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : i.cat] || EscCal.CATS.other)[0],
+  if ($('wkShare')) $('wkShare').onclick = async () => { const st = $('wkShare'); if (st.dataset.busy) return; st.dataset.busy = 1; const W = window.EscWeekend, td = ttToday(), wk = (wkTab || ls.get('wk_tab', '')) === 'week', text = wk ? W.share(W.split(wkItems(), td, [td, W.add(td, 6)]), 'This week') : W.share(W.split(wkItems(), td));
+    st.classList.remove('back'); st.classList.add('rdy'); snd('tap'); if (!RM) await new Promise(ok => setTimeout(ok, 330)); let off = false;
+    try { if (!navigator.share) throw 0; await navigator.share({ text: text + '\n' + W.url }); } catch (e) { if (e && e.name === 'AbortError') off = true; else window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + W.url), '_blank', 'noopener'); }
+    sentStub(st, off); }; }
+/* what the stub does after: the plane goes and it says so for a moment, or everything settles back because they changed their mind */
+function sentStub(st, off) { const done = () => { st.classList.remove('rdy', 'sent'); delete st.dataset.busy; }; if (off || !st.isConnected) return done(); const b = st.querySelector('.wk-sx b'), s = st.querySelector('.wk-sx small'), was = [b.textContent, s.textContent]; st.classList.add('sent'); snd('go'); b.textContent = 'On its way'; s.textContent = 'Now see who says yes';
+  setTimeout(() => { b.textContent = was[0]; s.textContent = was[1]; done(); st.classList.add('back'); setTimeout(() => st.classList.remove('back'), 800); }, 2600); }
+/* Pick by mood, day or cost (pick.js) and the compass (spin.js), loaded the first time they're needed */
+async function pickLib() { await loadLib('pick.js?v=2', () => window.EscPick); if (!pickLib.up) { pickLib.up = true; EscPick.init({ W: EscWeekend, esc, toast, friendly, openFull, openOn, ls, still: RM, today: ttToday, interests: INTERESTS, icon: intIcon, profile: () => profile, items: wkItems, saved: id => !!saves[id], crew: id => crewGo[id], crewLine, cat: i => (EscCal.CATS[i.cat === 'race' ? 'run' : i.cat === 'challenge' ? 'fitness' : i.cat] || EscCal.CATS.other)[0],
   savedBy: i => ((calCounts[i.date.slice(0, 4) + '-' + (+i.date.slice(5, 7) - 1)] || {})[i.id] || {}).interested || 0, scene: i => EscScenes.html(EscScenes.kind(i), { starts: i.starts }), save: id => savePlan(id), send: id => { const l = calList.find(x => x.id === id); if (l) sendEvent(l); }, ideas: () => ctl.t_ideas, canSend: () => !!ctl.tips, sendIn: () => sendIn() }); } return EscPick; }
 /* events saved on escapaid.app/weekend before signing in (kept on this phone): put them in their plans once, then forget them */
 async function takePicks() { const P = store.get('wk_picks'); if (!Array.isArray(P) || !P.length || !user) return; const go = P.filter(x => x && !saves[x.id] && calList.some(l => l.id === x.id && l.status === 'published' && l.date >= ttToday())); let n = 0; for (const x of go.slice(0, 20)) { const e = await savePlan(x.id); if (e) return; n++; } try { localStorage.removeItem('wk_picks'); } catch (e) {} if (n) { saveSnap(); toast(n === 1 ? 'Your pick is in your plans' : `Your ${n} picks are in your plans`); if (view === 'cal') renderCal(false); } }
+async function openSpin(from) { ls.set('spun', 1); try { const P = await pickLib(); await loadLib('spin.js?v=1', () => window.EscSpin); EscSpin.init({ ...P.x(), snd }); loadSound().catch(() => {}); EscSpin.open(from && from.id ? from : $('wkSpin')); } catch (e) { toast('No connection. Try again in a moment.'); } }
 async function openPick() { try { return (await pickLib()).open(); } catch (e) { toast('No connection. Try again in a moment.'); } }
 /* open a day's card from anywhere, on the right month */
 function openOn(day, id) { const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1; if (view !== 'cal') setView('cal'); if (calY !== y || calM !== m) { calY = y; calM = m; calFl = 'all'; renderCal(false); } openDayCard(day, null, id); }
 /* Send an event (sendin.js) and the once-a-day "opened the calendar" mark that tells us if it's worth coming back to */
-async function sendLib() { await loadLib('sendin.js?v=2', () => window.EscSendIn); if (!sendLib.up) { sendLib.up = true; EscSendIn.init({ sb, esc, toast, friendly, openFull, shrink, openOn, today: ttToday, cats: EscCal.CATS, userId: () => user.id, day: d => EscWeekend.day(d), sent: () => { ls.set('sentin', 1); if (view === 'cal') renderCal(false); } }); } return EscSendIn; }
-async function sendIn(mine) { try { (await sendLib()).form(mine); } catch (e) { toast('No connection. Try again in a moment.'); } }
+async function sendLib() { await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('sendin.js?v=4', () => window.EscSendIn); if (!sendLib.up) { sendLib.up = true; EscSendIn.init({ sb, esc, toast, friendly, openFull, shrink, openOn, today: ttToday, cats: EscCal.CATS, userId: () => user.id, day: d => EscWeekend.day(d), sent: () => { ls.set('sentin', 1); if (view === 'cal') renderCal(false); } }); } return EscSendIn; }
+/* something shared to Escapaid from another app (Android): sw.js keeps it for a moment, we pick it up once */
+async function sharedIn() { try { const c = await caches.open('escapaid-share'), t = await c.match('shared-text'), f = await c.match('shared-pic'); if (!t && !f) return null; const s = t ? await t.json() : {}; if (f) s.pic = await f.blob(); await caches.delete('escapaid-share'); return s; } catch (e) { return null; } }
+async function sendIn(mine, sh) { try { (await sendLib()).form(mine, sh); } catch (e) { toast('No connection. Try again in a moment.'); } }
 function calSeen() { if (!user || !('tips' in ctl) || ls.get('calday_' + user.id, '') === ttToday()) return; const from = ls.get('cal_from', null); sb.rpc('cal_seen', { p_from: from }).then(({ error }) => { if (!error) { ls.set('calday_' + user.id, ttToday()); ls.set('cal_from', null); } }, () => {}); }
 function renderCal(animate) {
   const box = $('v-cal'); if (!box) return;
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<button class="cal-sug cal-sugb" id="calSend"><span>Running an event, or saw a flyer? <b>Send it in, it\'s free</b></span></button><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
-  wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(); if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<section class="hst" aria-label="For hosts"><h3>Hosting something?</h3><p>Put your hike, run, ride, class or fun day on the calendar. It\'s free, and you\'ll see how many people save it.</p><div class="wk-two"><button class="btn go" id="calHost">Add my event</button><button class="btn" id="calFeat">Get featured</button></div></section><section class="hst sco" aria-label="Send in an event"><h3>Seen something we don\'t have?</h3><p>Send the link or a screenshot. We check it, add it, and tell you when it\'s live.</p><button class="btn wide" id="calSend">Send it in</button></section><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
+  wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(false); $('calHost').onclick = () => sendIn(true); $('calFeat').onclick = async () => { try { (await sendLib()).featured(); } catch (e) { toast('No connection. Try again in a moment.'); } }; if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   const yr = box.querySelector('.cal-yr'), yc = yr.querySelector('[aria-current]'); if (yc) yr.scrollLeft = yc.offsetLeft - yr.offsetLeft - (yr.clientWidth - yc.offsetWidth) / 2;
   yr.querySelectorAll('[data-ym]').forEach(b => b.onclick = () => { calFl = 'all'; calY = +b.dataset.ym.slice(0, 4); calM = +b.dataset.ym.slice(5) - 1; renderCal(true); });
@@ -785,7 +803,7 @@ async function openBooking(preEvent) {
     sb.from('event_bookings').select('event_id,status').in('status', ['submitted', 'paid', 'waitlist']),
     sb.from('redemptions').select('code,pct,event_id,status').eq('status', 'held'),
     sb.rpc('event_spots')]);
-  if (ev.error || mineB.error) { el.innerHTML = `<div class="panel"><p style="margin:0">Booking in the app switches on soon. For now, use the booking form.</p><a class="btn go" style="margin-top:12px" href="${FORMS.event.url}" target="_blank" rel="noopener">Open the booking form</a></div>`; return; }
+  if (ev.error || mineB.error) { el.innerHTML = `<div class="panel"><p style="margin:0">Bookings didn't load. Check your connection and try again. If it keeps happening, message us.</p><a class="btn go" style="margin-top:12px" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Message us on Instagram</a></div>`; return; }
   if (!bankCfg) hofCall('appConfig').then(c => { bankCfg = c; draw(); }).catch(() => {});
   const now = Date.now(), booked = new Set((mineB.data || []).map(b => b.event_id)), taken = {};
   (Array.isArray(sp.data) ? sp.data : []).forEach(x => taken[x.event_id] = x.taken);
@@ -835,7 +853,7 @@ async function openBooking(preEvent) {
     const head = `<section class="bk-sec"><h3><span>${n++}</span>Your event</h3>
       <div class="bk-evs">${all.map(x => `<button data-e="${x.id}" class="bk-ev ${S.event === x.id ? 'on' : ''} ${closed(x) ? 'shut' : ''}"><small class="bk-k">${KINDS[x.kind] || 'Event'}</small><b>${esc(evTitle(x))}</b><small>${day(x.date)}</small><small>${esc(x.starts || 'Time TBA')}</small>${booked.has(x.id) ? '<em>Booked</em>' : closed(x) ? '<em class="cl">Closed</em>' : full(x) ? `<em class="cl">${x.waitlist !== false ? 'Waitlist' : 'Full'}</em>` : `<em>${x.paid === false ? 'Free' : money(member ? (x.price_member ?? x.price_public) : x.price_public)}</em>`}${left(x) !== null && !closed(x) && !full(x) && left(x) <= 10 ? `<small class="bk-left">${left(x)} place${left(x) === 1 ? '' : 's'} left</small>` : ''}</button>`).join('')}</div>
       ${e.place || e.info ? `<p class="hint">${e.place ? '<b>' + esc(e.place) + '.</b> ' : ''}${esc(e.info || '')}</p>` : ''}
-      <p class="hint">Prefer the web form? <a href="${FORMS.event.url}" target="_blank" rel="noopener">Use it here</a>.</p>`;
+`;
     if (isClosed || isBooked) {
       el.innerHTML = head + `<div class="bk-closed"><b>${isBooked ? 'You\'re booked on this one' : 'Bookings for ' + esc(evTitle(e)) + ' have closed'}</b><p>${isBooked ? 'See it in Me → My bookings.' : esc(e.closed_note || 'Thanks for the interest. Keep an eye on the Calendar and the community chat: the next one is never far away.')}</p>${isBooked ? '<button class="btn" id="bkMine">My bookings</button>' : `<a class="btn" href="${LINKS.wa}" target="_blank" rel="noopener">Community chat</a>`}</div></section>`;
       el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { S.event = x.dataset.e; draw(); });
@@ -1059,7 +1077,7 @@ function handleGo(q) {
   if (p.get('from') === 'w') ls.set('cal_from', 'weekend');
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
-  else if (go === 'tip') { setView('cal'); setTimeout(() => ctl.tips ? sendIn(p.get('mine') === '1') : toast('This switches on soon. For now, message us on Instagram.'), 300); }
+  else if (go === 'tip') { setView('cal'); setTimeout(async () => ctl.tips ? sendIn(p.get('mine') === '1', p.get('shared') ? await sharedIn() : null) : toast('This switches on soon. For now, message us on Instagram.'), 300); }
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
   else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
@@ -1107,7 +1125,9 @@ function weeksOut() { const mon = d => { const w = (new Date(d + 'T12:00:00').ge
 async function loadListings() {
   const from = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
   const { data, error } = await sb.from('listings').select('*').gte('date', from).order('date');
-  if (!error) calList = data || [];
+  if (error) return; calList = data || []; const W = window.EscWeekend; if (!W || !W.daily) return;
+  /* what the daily check read since: sign-up closed, full or open again. What we already have goes on straight away, anything newer a moment later */
+  const k = W.kept(); if (k) W.fresh(calList, k.m); const L = calList; W.daily().then(m => { if (L === calList && W.fresh(L, m) && view === 'cal' && !document.querySelector('.dc,.full,.spn-o')) { if ($('wkDk')) wkAt = $('wkDk').scrollLeft; renderCal(false); } }).catch(() => {});
 }
 async function loadListingCounts(y, m) {
   const key = y + '-' + m; if (calCounts[key]) return calCounts[key];
@@ -1388,25 +1408,25 @@ function openDayCard(day, from, focusId) {
     const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
     return `<article class="dc-card dc-ev" data-card="${e.id}">${band(e, `<span class="dc-chip esc">${done ? 'Roamed ✓' : esc(f.tag)}</span>`, v)}
       <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3><p class="dc-place">${pin}${esc(place || 'Place TBA')}</p>
-      <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${earnLine(e, f)}</span></li></ul>
+      <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${up && !done ? `${ourPrice(e) ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg><span><small>Cost</small>${esc(ourPrice(e))}</span></li>` : ''}${ourClose(e) ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span><small>Bookings</small>${ourClose(e) < ttToday() ? 'Closed' : 'Open until ' + EscWeekend.day(ourClose(e), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ (\d)/, '\u00a0$1').replace(/(\d) /, '$1\u00a0')}</span></li>` : ''}` : ''}${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${earnLine(e, f)}</span></li></ul>
       <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? `${photo ? `<button class="btn go" data-dc="proof" data-id="${e.id}">Mission complete</button>` : ''}<p class="dc-note">You were there. It's on your Trail Card.</p>` : ''}</div>${up && !done ? flagBtn(e.id) : ''}</div></article>`; };
-  const lsCard = (l, v) => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday();
+  const lsCard = (l, v) => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday(), sg = EscWeekend.sign(l, ttToday()), gone = sg === 'full' || sg === 'closed';
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', tag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg>', note = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg>';
     const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M3 19.5a5.5 5.5 0 0 1 11 0M15 14.2a4.6 4.6 0 0 1 6 4.6"/></svg>', bellI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg>';
     const KN = EscWeekend.known, tbaT = !KN(l.starts), tbaP = !KN(l.venue), place = EscWeekend.spot({ place: l.venue, area: l.area }), tell = up && !cx && (tbaT || tbaP) && ctl.reminders === true;   // announced later: savers hear about it
     const when = [KN(l.starts) || 'TBA', l.end_date && l.end_date !== l.date ? 'until ' + new Date(l.end_date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
-    return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}">${band(l, `<span class="dc-chip">${cx ? 'Cancelled' : 'Around T&amp;T · ' + esc(lsCat(l))}</span>`, v)}
+    return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}">${band(l, `<span class="dc-chip${gone && up ? ' dc-no' : ''}">${cx ? 'Cancelled' : gone && up ? EscWeekend.SIGNS[sg] : 'Around T&amp;T · ' + esc(lsCat(l))}</span>`, v)}
       <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3><p class="dc-place">${pin}${esc(place)}</p>
-      <ul class="dc-rows"><li>${clock}<span><small>Starts</small>${esc(when)}</span></li><li>${tag}<span><small>Entry</small>${esc(KN(l.price) || (l.link ? 'TBA. Check the organiser’s page' : 'TBA'))}</span></li>${(l.tags || []).length ? `<li>${heart}<span><small>Good for</small>${esc(EscWeekend.suits(l).join(', '))}</span></li>` : ''}${l.closes_on && l.closes_on >= ttToday() ? `<li>${bellI}<span><small>Sign-up closes</small>${EscWeekend.day(l.closes_on, { weekday: 'long', day: 'numeric', month: 'long' })}</span></li>` : ''}${l.note ? `<li>${note}<span><small>Good to know</small>${esc(l.note)}</span></li>` : ''}</ul>
-      ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn go" data-dc="reg" data-id="${l.id}">Register <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<div class="dc-quick"><button data-dc="cal" data-id="${l.id}">Add to calendar</button>${!tbaP ? `<button data-dc="map" data-id="${l.id}">Directions</button>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></div><p class="dc-more">${crewGo[l.id] ? `<b>${esc(crewLine(l.id))}</b>` : c.interested > 2 ? `${c.interested} people saved this` : tell ? `Save it and we'll tell you when the ${tbaT ? tbaP ? 'time and place are' : 'time is' : 'place is'} announced.` : ''}</p>` : ''}`}
+      <ul class="dc-rows"><li>${clock}<span><small>Starts</small>${esc(when)}</span></li><li>${tag}<span><small>Cost</small>${esc(KN(l.price) || 'TBA')}</span></li>${up && !cx ? `<li class="sg-${sg || 'na'}">${bellI}<span><small>Sign-up</small>${sg === 'full' ? 'Booked out' : sg === 'closed' ? 'Closed' : sg === 'open' ? 'Open' + (l.closes_on && l.closes_on >= ttToday() ? l.closes_on === ttToday() ? ', closes today' : ' until ' + EscWeekend.day(l.closes_on, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ (\d)/, '\u00a0$1').replace(/(\d) /, '$1\u00a0') : '') : 'TBA'}</span></li>` : ''}${(l.tags || []).length ? `<li>${heart}<span><small>Good for</small>${esc(EscWeekend.suits(l).join(', '))}</span></li>` : ''}${EscWeekend.noteOf(l.note) ? `<li>${note}<span><small>Good to know</small>${esc(EscWeekend.noteOf(l.note))}</span></li>` : ''}</ul>
+      ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn ${gone ? 'dc-ghost' : 'go'}" data-dc="reg" data-id="${l.id}">${gone ? 'Organiser\'s page' : 'Register'} <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<div class="dc-quick"><button data-dc="cal" data-id="${l.id}">Add to calendar</button>${!tbaP ? `<button data-dc="map" data-id="${l.id}">Directions</button>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></div><p class="dc-more">${crewGo[l.id] ? `<b>${esc(crewLine(l.id))}</b>` : c.interested > 2 ? `${c.interested} people saved this` : tell ? `Save it and we'll tell you when the ${tbaT ? tbaP ? 'time and place are' : 'time is' : 'place is'} announced.` : ''}</p>` : ''}`}
       <p class="dc-fine">Not an Escapaid event. Details come from the organiser and can change, so check their page before you go.</p>${up && !cx ? flagBtn(l.id) : ''}</div></article>`; };
   /* a holiday with nothing else on it: what it is, how many days it joins up to, and what's on in that stretch */
   const holCard = h => { const s = EscCal.stretch(day), f = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), up = day >= ttToday(), near = s ? [...calList.filter(l => l.status !== 'cancelled'), ...calEvents].filter(l => l.date >= s.from && l.date <= s.to && l.date >= ttToday()) : [], first = near.sort((a, b) => a.date.localeCompare(b.date))[0];
     return `<article class="dc-card dc-ox dc-hol"><div class="dc-band">${EscScenes.html('beach', { light: 'gold' })}<div class="dc-top"><span class="dc-chip dc-hc">${EscCal.SUN}${h.mas ? 'Days off' : 'Holiday'}</span></div></div>
       <div class="dc-body"><small class="dc-kick">${today ? 'Today' : nice}</small><h3 class="dc-title">${esc(h.n)}</h3><p class="dc-place">${h.mas ? 'Not an official public holiday, but most places close.' : h.moon ? 'Expected date. It’s confirmed closer to the time.' : h.lieu ? 'The day off for it, since it lands on a Sunday or another holiday' : `Public holiday in ${EscCal.where()}`}</p>
       ${s && s.days > 1 ? `<div class="dc-run"><b>${s.days}</b><span>days in a row<small>${f(s.from)} to ${f(s.to)}</small></span></div>` : ''}
-      <div class="dc-act">${near.length ? `<button class="btn go" data-dc="near" data-d="${first.date}">${near.length} event${near.length > 1 ? 's' : ''} ${s.days > 1 ? 'in those days' : 'that day'}</button>` : ''}${up ? `<button class="btn ${near.length ? 'dc-ghost' : 'go'}" data-dc="pick">Help me pick something</button>` : ''}</div></div></article>`; };
+      <div class="dc-act">${near.length ? `<button class="btn go" data-dc="near" data-d="${first.date}">${near.length} event${near.length > 1 ? 's' : ''} ${s.days > 1 ? 'in those days' : 'that day'}</button>` : ''}${up ? `<button class="btn ${near.length ? 'dc-ghost' : 'go'}" data-dc="pick">Spin the compass</button>` : ''}</div></div></article>`; };
   const mine = rows.filter(r => r.is_me), others = rows.filter(r => !r.is_me);
   const at = x => EscWeekend.mins(x.starts);   // time TBA goes last
   const evts = [...evs, ...lst].sort((a, b) => at(a) - at(b)), deck = [...mine, ...others, ...evts], justHol = !deck.length; if (justHol) deck.push({ hol: hols[0] });
@@ -1438,7 +1458,7 @@ function openDayCard(day, from, focusId) {
   if (start > 0) requestAnimationFrame(() => go(start));
   if (all.length > 1 && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('ds-off', e.intersectionRatio < .15); e.target.classList.toggle('ds-no', !e.isIntersecting); }), { root: tr, threshold: [0, .15] }); all.forEach(c => io.observe(c)); }   // the art only moves on the card you can see
   if (stops.length) { let was = -1; const see = () => { const i = Math.round(tr.scrollLeft / (first.offsetWidth + 14)); if (i !== was) { was = i; mark(i); } }; tr.addEventListener('scroll', see, { passive: true }); }
-  o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { if (b.dataset.dc === 'near') { close(); return openOn(b.dataset.d); } if (b.dataset.dc === 'pick') { close(); return openPick(); } const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
+  o.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => { if (b.dataset.dc === 'near') { close(); return openOn(b.dataset.d); } if (b.dataset.dc === 'pick') { close(); return openSpin(); } const k = b.dataset.dc, r = rows.find(x => x.id === b.dataset.id);
     if (k === 'book') { close(); return openBooking(b.dataset.id); }
     if (k === 'proof') { close(); return setTimeout(() => EscRewards.send(b.dataset.id), 300); }
     if (k === 'reg') { const l = calList.find(x => x.id === b.dataset.id); if (!l || !l.link) return; sb.rpc('listing_click', { p_id: l.id }).then(() => {}, () => {}); window.open(l.link, '_blank', 'noopener'); return; }
@@ -1574,7 +1594,7 @@ const GIFT = { id: 'xmas-2026-day', wrap: '2026-12-24', from: '2026-12-25', xmas
 const giftDue = () => { const d = ttToday(); return !!profile && bdayOK() && d >= GIFT.from && d <= GIFT.to && (d > GIFT.from || ctl.diary === 'on') && !ls.get('wn_' + GIFT.id + '_' + user.id, 0); };   // everybody gets it once. On the first day it waits for the map to be switched on, so nobody opens it without it
 let gifting = false;
 async function openGift(force) { if (gifting) return; gifting = true; try { await giveGift(force); } finally { gifting = false; } }
-async function giveGift(force) { await loadLib('gift.js?v=3', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
+async function giveGift(force) { await loadLib('gift.js?v=4', () => window.EscGift); if (!window.EscRewards) await Promise.race([loadRewards().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);   // so the location card tile has its card
   const today = ttToday(), wrapped = today >= GIFT.wrap && today < GIFT.from;
   if (!wrapped && (!force || giftDue())) { ls.set('wn_' + GIFT.id + '_' + user.id, 1); ls.set('wn_' + WHATS_NEW.id + '_' + user.id, 1); }
   EscGift.init({ mute: () => !allSnd(), peek: () => ['founder', 'admin'].includes(staffRole), sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
@@ -1950,7 +1970,7 @@ async function nudgeNotif() { if (!user || !profile || !pushOK() || (isIOS && !s
   const b = document.createElement('div'); b.className = 'nudge off'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Notifications'); b.innerHTML = '<b>Want a heads-up?</b><p>We can tell you when a hike opens, a plan changes or your Crew cheers you on. You pick which ones, in Me.</p><div><button class="btn go">Turn on</button><button class="btn nu-n">Not now</button></div><button class="nu-x">Don’t ask again</button>';
   document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('off'))); const bye = () => { b.classList.add('off'); setTimeout(() => b.remove(), 420); };
   b.querySelector('.go').onclick = async e => { e.target.disabled = true; try { await enablePush(); toast('Notifications are on'); } catch (x) { toast(x.message); } bye(); }; b.querySelector('.nu-n').onclick = bye; b.querySelector('.nu-x').onclick = () => { ls.set(k, { off: 1 }); bye(); }; }
-const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=4', () => window.EscSeason).then(() => window.EscSeason);
+const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=5', () => window.EscSeason).then(() => window.EscSeason);
 if (xmasDue() && xmasOn()) setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
@@ -2323,12 +2343,15 @@ let events = [], evId = null, target = null, stream = null, raf = 0;
 let rout = null;
 async function loadRoutine() { if (!isStaff || !('routine_alerts' in ctl)) return; const { data, error } = await sb.rpc('staff_routine'); if (error || !data || !data.tasks) return; gotRoutine(data); }
 function gotRoutine(d) { rout = d; attnSet('routine', d.tasks.some(t => t.mine && ['now', 'missed'].includes(t.state))); drawRoutine(); }
-async function routineLib() { await loadLib('routine.js?v=1', () => window.EscRoutine); EscRoutine.init({ sb, esc, toast, friendly, openFull, escLoad, lead: staffRole === 'founder', got: gotRoutine, go: staffGo, enablePush, ttDay: t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' }), pushOn: async () => pushOK() && Notification.permission === 'granted' && !!(await mySub()) }); }
+async function routineLib() { await loadLib('routine.js?v=2', () => window.EscRoutine); EscRoutine.init({ sb, esc, toast, friendly, openFull, escLoad, lead: staffRole === 'founder', got: gotRoutine, go: staffGo, enablePush, ttDay: t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Port_of_Spain' }), pushOn: async () => pushOK() && Notification.permission === 'granted' && !!(await mySub()) }); }
 async function drawRoutine() { if (!$('stRoutine') || !rout) return; try { await routineLib(); } catch (e) { return; } const el = $('stRoutine'); if (!el) return; el.innerHTML = EscRoutine.button(rout); $('stRt').onclick = openRoutine; }
 async function openRoutine() { if (!('routine_alerts' in ctl)) return toast('Run file 8 in Supabase first.'); try { await routineLib(); } catch (e) { return toast('No connection. Try again in a moment.'); } EscRoutine.open(); }
 const routineTick = id => { if (isStaff && 'routine_alerts' in ctl) sb.rpc('staff_routine_tick', { p_id: id }).then(loadRoutine, () => {}); };
 function staffGo(k) { if (k === 'page') return window.open('/weekend/', '_blank', 'noopener'); reg.secs = reg.secs || {};
   if (k === 'safety') { reg.secs.people = 'safety'; staffSub = 'people'; } else { staffSub = 'events'; reg.secs.events = k === 'missions' ? 'missions' : 'calendar'; if (k === 'numbers' || k === 'calendar') window.__calTab = k === 'numbers' ? 'num' : 'on'; } setView('staff'); }
+const staffCalX = () => ({ sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, did: routineTick, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } });
+/* the calendar looks after itself when the founder or an admin opens the app: saves what the daily check read and counts what's left for a person */
+let calWait = null; async function calSelf() { if (!['founder', 'admin'].includes(staffRole)) return { n: 0 }; if (calWait && Date.now() - calWait.at < 3e5) return calWait; await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('staffcal.js?v=11', () => window.EscStaffCal); calWait = { ...await EscStaffCal(null, { ...staffCalX(), quiet: true }), at: Date.now() }; return calWait; }
 async function missionLib() { await loadLib('staffmission.js?v=1', () => window.EscStaffMission); EscStaffMission.init({ sb, esc, toast, friendly, okImg, twoTap, openFull, escLoad, cropPhoto, role: staffRole, uid: () => user.id, changed: () => checkStaffDots(), setCtl: (k, v) => { ctl[k] = v; saveSnap(); } }); }
 async function renderStaff() {
   if (!isStaff) return setView('roam');
@@ -2336,7 +2359,8 @@ async function renderStaff() {
   if (!evId) { const today = new Date().toISOString().slice(0, 10); evId = (events.find(e => e.date >= today) || events[events.length - 1] || {}).id; }
   const lead = ['founder', 'admin'].includes(staffRole);
   const tabs = [['checkin', 'Check-in'], ...(lead ? [['todo', 'To do'], ['people', 'People'], ['events', 'Events']] : [])];
-  if (!tabs.some(t => t[0] === staffSub)) staffSub = 'checkin';
+  /* opens on the work: To do for the founder and admins, the scanner on the day of an event */
+  if (!tabs.some(t => t[0] === staffSub)) staffSub = lead && !events.some(e => e.date === ttToday()) ? 'todo' : 'checkin';
   $('v-staff').innerHTML = `<h2 style="margin-bottom:2px">Staff</h2>${staffTitle ? `<p class="st-title">${esc(staffTitle)}</p>` : ''}
   <div id="stRoutine"></div><div class="subtabs" id="stSeg">${tabs.map(([k, l]) => `<button data-st="${k}" aria-selected="${k === staffSub}">${l}<i class="dot" id="stDot_${k}" hidden></i></button>`).join('')}</div>
   <div id="stBody"></div><button class="link" data-go="me">Back to Me</button>`;
@@ -2354,7 +2378,6 @@ async function renderStaff() {
 }
 /* ---------- Forms (JotForm for now; built in later) ---------- */
 const FORMS = {
-  event: { url: 'https://form.jotform.com/263167213458055', t: 'Escapaid event booking', d: 'Book a place on a hike, outing or event.' },
   member: { url: 'https://form.jotform.com/hofclubofficial/runclubmembership', t: 'HOF Run Club membership', d: 'The full membership form.' },
   dues: { url: 'https://form.jotform.com/262917889783885', t: 'HOF Run Club dues', d: 'Pay monthly or annual dues with your receipt.' },
   tops: { url: 'https://form.jotform.com/262867041644057', t: 'Staff top order', d: 'Every volunteer needs one. Order by Tue 15 Dec if you are on the team now, or within 2 months of joining. Without it your volunteer place lapses, unless the founder grants an exception.' },
@@ -2374,7 +2397,7 @@ function renderTeam(body) {
 }
 function renderStaffForms(el) {
   el.innerHTML = `<p class="muted" style="margin-top:0">Every form in one place. They open in JotForm for now and fill the Register as before.</p>
-  <div class="soc-links">${['event', 'member', 'dues', 'tops', 'volunteer', 'intake'].map(k => formBtn(k)).join('')}</div>`;
+  <div class="soc-links">${['member', 'dues', 'tops', 'volunteer', 'intake'].map(k => formBtn(k)).join('')}</div>`;
 }
 
 /* ---------- Registry (the HOF Register, run from the app) ---------- */
@@ -2410,8 +2433,8 @@ async function renderRegistry(el, keep) {
     const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
     const B = $('regBody');
     if (sec === 'events') return renderEvents(B);
-    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('staffcal.js?v=8', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
-      return EscStaffCal(B, { sb, esc, toast, friendly, twoTap, openFull, escLoad, today: ttToday, cats: EscCal.CATS, W: EscWeekend, ctl, base: CTL0, shrink, picker: pickLib, did: routineTick, changed: async () => { calCounts = {}; await Promise.all([loadListings(), loadControls()]); saveSnap(); return ctl; } }); }
+    if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('staffcal.js?v=11', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
+      calWait = null; return EscStaffCal(B, staffCalX()); }
     if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
     if (sec === 'map') { B.innerHTML = escLoad(); try { await mapLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscDiary.staff(B); }
     if (sec === 'news') return renderNews(B);
@@ -2422,27 +2445,22 @@ async function renderRegistry(el, keep) {
     B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy));
     return;
   }
+  /* One list. What the app knows shows straight away, the Register comes in under it, and it only says all clear when everything has answered */
+  el.innerHTML = `<div class="td-top"><p class="muted">Start at the top. All clear means you're finished.</p><button class="link" id="regRe">Refresh</button></div><div id="tdBk"></div><div id="tdMs"></div><div id="tdTp"></div><div id="tdReg"></div>`;
+  $('regRe').onclick = () => { calWait = null; redo(); }; let left = 0, bad = false;
+  const row = (id, n, title, where, go) => { const x = $(id); if (!x || !n) return; left += n; x.innerHTML = `<button class="panel td-bk" id="${id}Go"><span><b>${esc(title)}</b><small>${where}</small></span><i>›</i></button>`; $(id + 'Go').onclick = go; };
+  const to = sec => () => { reg.group = 'events'; reg.secs.events = sec; if (sec === 'bookings') reg.ev = ''; if (sec === 'calendar') window.__calTab = 'todo'; staffSub = 'events'; renderStaff(); };
+  const app = [sb.rpc('staff_bookings', { p_event: null }).then(({ data }) => { const n = (data || []).filter(b => b.status === 'submitted').length; row('tdBk', n, `${n} booking${n > 1 ? 's' : ''} to confirm paid`, 'Check the receipt, then tap Paid', to('bookings')); }),
+    'proofs' in ctl ? sb.rpc('staff_proofs').then(({ data }) => { const n = data && data.waiting ? data.waiting.length : 0; row('tdMs', n, `${n} mission photo${n > 1 ? 's' : ''} to check`, 'Look at each one and say yes or no', () => staffGo('missions')); }) : 0,
+    calSelf().then(w => row('tdTp', w.n, `Calendar: ${w.say || w.n + ' to do'}`, 'One card at a time', to('calendar')))].map(p => Promise.resolve(p).catch(() => { bad = true; }));
   if (reg.fresh && reg.data) { keep = true; reg.fresh = false; }
-  if (!keep || !reg.data) {
-    el.innerHTML = escLoad('Loading the Register');
-    try { reg.data = await regCall('regOverview'); }
-    catch (e) { el.innerHTML = `<div class="panel"><p style="margin:0">${/Unknown request/.test(e.message) ? 'The Registry needs the latest HOF script. Ask Njanu to deploy the new version.' : esc(e.message)}</p></div>`; return; }
-  }
-  const d = reg.data, founder = d.me.role === 'founder';
-  // One inbox: every list that is waiting on someone, stacked, each with its own action buttons
-  const parts = [['pending', 'New sign-ups', d.pending.length], ['tops', 'Staff tops to confirm', d.tops.length], ['dues', 'Dues to verify', d.dues.length], ['alerts', 'Alerts', d.alerts.length]];
-  el.innerHTML = `<div class="reg-stats"><span><b>${d.counts.active}</b>Active</span><span><b>${d.counts.pending}</b>Pending</span><span><b>${d.counts.inactive}</b>Inactive</span><button class="link" id="regRe">Refresh</button></div>
-    <div id="tdBk"></div><div id="tdMs"></div><div id="tdTp"></div>${parts.filter(x => x[2]).map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('')}
-    ${parts.some(x => x[2]) ? '' : '<div class="panel"><p class="muted" style="margin:0">All clear. Nothing is waiting on you.</p></div>'}`;
-  $('regRe').onclick = () => redo();
-  sb.rpc('staff_bookings', { p_event: null }).then(({ data }) => { const n = (data || []).filter(b => b.status === 'submitted').length, x = $('tdBk'); if (!x || !n) return;
-    x.innerHTML = `<button class="panel td-bk" id="tdBkGo"><span><b>${n} booking${n > 1 ? 's' : ''} to confirm paid</b><small>Open Events › Bookings</small></span><i>›</i></button>`;
-    $('tdBkGo').onclick = () => { reg.group = 'events'; reg.secs.events = 'bookings'; reg.ev = ''; staffSub = 'events'; renderStaff(); }; });
-  if ('proofs' in ctl) sb.rpc('staff_proofs').then(({ data }) => { const n = data && data.waiting ? data.waiting.length : 0, x = $('tdMs'); if (!x || !n) return;
-    x.innerHTML = `<button class="panel td-bk" id="tdMsGo"><span><b>${n} mission photo${n > 1 ? 's' : ''} to check</b><small>Open Events › Missions</small></span><i>›</i></button>`; $('tdMsGo').onclick = () => staffGo('missions'); }, () => {});
-  Promise.all([sb.rpc('staff_tips'), 'flags' in ctl ? sb.rpc('staff_flags') : { data: [] }]).then(([a, b]) => { const t = (a.data || []).length, f = (b.data || []).length, x = $('tdTp'), n = t + f; if (!x || !n) return;
-    x.innerHTML = `<button class="panel td-bk" id="tdTpGo"><span><b>${[f && `${f} event${f > 1 ? 's' : ''} to check`, t && `${t} sent in`].filter(Boolean).join(', ')}</b><small>Open Events › Calendar › Sent in</small></span><i>›</i></button>`; $('tdTpGo').onclick = () => { window.__calTab = 'sent'; reg.group = 'events'; reg.secs.events = 'calendar'; staffSub = 'events'; renderStaff(); }; }, () => {});
-  for (const [k, , n] of parts) if (n) { const B = $('td_' + k); await regSection(k, B, el, d, founder, redo); B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy)); }
+  if (reg.data && !reg.data.me) reg.data = null; const T = $('tdReg');
+  if (!keep || !reg.data) { T.innerHTML = escLoad('Loading the Register');
+    try { reg.data = await regCall('regOverview'); if (!reg.data || !reg.data.me) { reg.data = null; throw new Error('Try Refresh.'); } } catch (e) { if (T.isConnected) T.innerHTML = `<div class="panel"><p style="margin:0">${/Unknown request/.test(e.message) ? 'The Register needs the latest HOF script. Ask Njanu to deploy the new version.' : 'The HOF Register didn\'t load. ' + esc(e.message)}</p></div>`; return; } }
+  if (!T.isConnected) return; const d = reg.data, founder = d.me.role === 'founder', parts = [['pending', 'New sign-ups', d.pending.length], ['tops', 'Staff tops to confirm', d.tops.length], ['dues', 'Dues to verify', d.dues.length], ['alerts', 'Alerts', d.alerts.length]].filter(x => x[2]);
+  T.innerHTML = parts.map(([k, l, n]) => `<h3 class="td-h">${l}<em>${n}</em></h3><div id="td_${k}"></div>`).join('');
+  for (const [k] of parts) { const B = $('td_' + k); if (!B) return; await regSection(k, B, el, d, founder, redo); B.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyTxt(b.dataset.copy)); }
+  await Promise.all(app); if (T.isConnected && !left && !parts.length) T.innerHTML = `<div class="panel sc-ok"><h3>${bad ? 'Nothing here yet' : 'All clear'}</h3><p>${bad ? 'Some of it didn\'t load. Tap Refresh.' : 'Nothing is waiting on you. We\'ll put a dot on Staff when something is.'}</p></div>`;
 }
 async function regSection(sec, B, el, d, founder, redo) {
   const empty = t => `<div class="panel"><p class="muted" style="margin:0">${t}</p></div>`;
@@ -2544,7 +2562,7 @@ async function regSection(sec, B, el, d, founder, redo) {
 /* ---------- People: one search over the Register and app accounts, one card per person ---------- */
 async function renderPeople(B, redo) {
   const founder = staffRole === 'founder';
-  B.innerHTML = `<div class="panel"><input type="search" id="pqQ" placeholder="Name, @username, number, WhatsApp or email" value="${esc(reg.pq || '')}">
+  const ct = reg.data && reg.data.counts; B.innerHTML = `${ct ? `<div class="reg-stats"><span><b>${ct.active}</b>Active</span><span><b>${ct.pending}</b>Pending</span><span><b>${ct.inactive}</b>Inactive</span></div>` : ''}<div class="panel"><input type="search" id="pqQ" placeholder="Name, @username, number, WhatsApp or email" value="${esc(reg.pq || '')}">
     <div class="reg-types">${[['', 'Everyone'], ['team', 'Team'], ['mem', 'Members'], ['VOLUNTEER', 'Volunteers'], ['EXEC', 'Execs'], ['roam', 'Roamers']].map(([k, l]) => `<button data-pf="${k}" class="${(reg.pf || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="pqL">${escLoad('Loading people')}</div></div>`;
   let all = [];
@@ -2710,7 +2728,7 @@ function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
-async function mapLib() { await Promise.all([loadLib('map.js?v=2', () => window.EscMap), loadLib('diary.js?v=1', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=2'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=2', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=3'; l.onload = l.onerror = ok; document.head.appendChild(l); });
   EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
 async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
   try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
@@ -2984,6 +3002,7 @@ async function checkStaffDots() {
   const { data } = await sb.rpc('staff_bookings', { p_event: null }); if (Array.isArray(data)) n += data.filter(b => b.status === 'submitted').length;
   try { reg.data = await regCall('regOverview'); reg.fresh = true; n += reg.data.pending.length + reg.data.dues.length + reg.data.tops.length + reg.data.alerts.length; } catch (e) {}
   if ('proofs' in ctl) { const { data: ms } = await sb.rpc('staff_proofs'); if (ms && ms.waiting) n += ms.waiting.length; }
+  try { n += (await calSelf()).n; } catch (e) {}
   attnSet('staff', n > 0);
 }
 
@@ -3045,12 +3064,12 @@ async function renderNews(el) {
 function tourSteps() {
   const s = [
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
-    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. Your own map and diary are here too.' },
-    { v: 'cal', t: 'Calendar', d: 'What\'s on around T&T. Save the ones you like, and book Escapaid trips here.' },
+    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. Your own map is here too. Press and hold it to mark where you\'ve been.' },
+    { v: 'cal', t: 'Calendar', d: 'What\'s on around T&T, what it costs and when sign-up ends. Can\'t decide? Spin the compass. Escapaid trips are booked here too.' },
     { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
     { v: 'me', t: 'Me', d: 'Your Pass for check-in, Activity (who followed or high-fived you), your wallet, bookings and profile.' }];
-  if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Check-in, the Registry, events, News for the update strip, and the team.' : 'Check people in at events and see the team forms.' });
+  if (isStaff) s.push({ v: 'staff', t: 'Staff', d: ['founder', 'admin'].includes(staffRole) ? 'Start with To do. Everything waiting on you is there, one thing at a time.' : 'Check people in at events and see the team forms.' });
   s.push({ v: 'me', t: 'Need this again?', d: 'Open Me, then App guide, whenever you want this tour. News and deadlines show in the strip at the top.' });
   return s;
 }

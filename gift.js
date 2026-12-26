@@ -38,7 +38,7 @@ function inside() { const got = X.cards(), L = [
   X.has('activity') && { cls: 'gfv', art: fiveArt, t: 'High fives', d: 'Cheer your Crew on when they finish a hike or earn a badge. See who followed or cheered you in\u00a0Activity.' },
   { art: () => X.scene('run'), t: 'The Active Weekend', d: 'What\'s on across T&T, first thing in your Calendar. Swipe, save one, send it.' },
   { cls: 'gfv', art: holArt, t: 'Holidays, marked', d: 'Every holiday is on your Calendar now, so you can see a long weekend coming and plan for it.' },
-  { art: () => X.scene('hike'), t: 'Help me pick', d: 'Tell us what you feel like and we\'ll find you something, this weekend or any day at all.' },
+  { art: () => X.scene('hike'), t: 'Spin the compass', d: 'Can\'t decide? Give it a spin and it points you to something, this weekend or any day at all.' },
   { art: () => X.scene('beach'), t: 'Plans with your Crew', d: 'Save an event with a private note, and see who in your Crew is going.' },
   { cls: 'gst', art: () => got.length ? X.stamp(got[got.length - 1]) : X.blank(), t: 'Location cards', d: got.length ? `One for each hike you were there for. You have ${['no', 'one', 'two', 'three'][got.length] || got.length}\u00a0already.` : 'One for each hike, only for the Roamers who were there. Your first is waiting on you.' },
   { cls: 'gpk', art: () => X.pack(), t: 'All 60 Wild Cards', d: 'Every card has its picture now. Finish a hike\'s mission, send the photo, and earn an extra pack.' }]; return L.filter(x => x && (x.cls !== 'gst' || got.length || X.blank())); }

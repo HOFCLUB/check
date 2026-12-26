@@ -4,5 +4,5 @@
  await T(`loadListings().then(()=>{calEvents=${JSON.stringify(E)}; setView('cal'); loadAnn();})`); await p.waitForTimeout(1800); await H.shot('wk-'+tag);
  if(tag==='d'){ await p.click('.wk-r >> nth=0'); await p.waitForTimeout(900); await H.shot('wk-card'); await p.click('.dc-x'); await p.waitForTimeout(400); await T(`handleGo('?go=cal&on=2027-01-09')`); await p.waitForTimeout(1200); console.log('jan card', await p.evaluate(()=>document.querySelector('.dc-hd').textContent), await p.evaluate(()=>document.querySelectorAll('.dc-card').length)); await p.click('.dc-x');
   await T(`navigator.share=undefined; window.open=(u)=>{window.__u=u}`); await p.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true})}); await p.click('#wkShare'); console.log(decodeURIComponent(await p.evaluate(()=>window.__u||'')));
-  await T(`staffSub='events'; reg.secs={events:'events'}; setView('staff')`); await p.waitForTimeout(1200); await p.evaluate(()=>{const e=document.querySelector('.lx-ck'); e&&e.scrollIntoView()}); await H.shot('wk-staff'); }
+  await T(`staffSub='events'; reg.secs={events:'events'}; setView('staff')`); await p.waitForTimeout(1200); await p.evaluate(()=>{const e=document.querySelector('.sc-due'); e&&e.scrollIntoView()}); await H.shot('wk-staff'); }
  console.log(tag,H.errs); await H.b.close(); } })();
