@@ -1110,6 +1110,8 @@ function handleGo(q) {
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
   else if (go === 'roambook') { setView('roam'); openBook({ add: p.get('add') === '1' }); }
   else if (go === 'meet') bookOpen() ? meetBook(true).catch(() => toast('No connection. Try again in a moment.')) : 0;
+  else if (go === 'bday') checkBirthday(true);
+  else if (go === 'bdays') checkBdays(true);
   else if (go === 'post') { setView('social'); cardsOpen() && cardsLib().then(C => C.open(), () => {}); }
   else if (go === 'board') { setView('social'); setTimeout(openEscBoard, 120); }
   else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
@@ -1226,59 +1228,30 @@ function yearInMotion() {
   return { hikes: st.length, places: new Set(st.map(x => (x.events.name || '').split('·').pop().trim())).size,
     cards: (window.__inst || []).filter(i => (i.created_at || '') >= s).length, badges: myBadges.length };
 }
+/* the wish and the greeting card are birthday.js. Here: when they show. */
+async function bdayLib() { await loadLib('stamp.js?v=1', () => window.EscStamp); await loadLib('birthday.js?v=1', () => window.EscBday); if (bdayLib.up) return EscBday; bdayLib.up = true;
+  EscBday.init({ sb, esc, okImg, openFull, toast, friendly, snd, RM, today: ttToday, me: () => profile, scene: sceneHTML, sceneKey: bdScene, deco: bdDeco, decoKey: bdK, av: bdAv, wishes: WISHES, badge: bdaySVG, badgeKey: bdayBadge, year: yearInMotion, logo: window.TrailCard && TrailCard.path, profile: openProfile, done: () => loadBadges(), wished: () => { calBd = {}; loadCrewBdays(); },
+    tile: () => { setView('me'); meGo('bday'); }, party: () => { setView('cal'); setTimeout(openBdaySheet, 350); },
+    twins: box => loadTwins().then(t => { if (!box || !box.isConnected || !t.length) return; const rows = t.slice(0, 6).map(r => ({ ...r, bday: ttToday() })), put = () => { box.innerHTML = twinsBlock(rows, 'in-moment'); wireBdRows(box, rows, () => { $('sheet').hidden = true; put(); }); }; put(); }, () => {}) }); return EscBday; }
+/* their birthday, if it was in the last week: today's, or the one they were away for */
+const bdayLately = dob => { if (!dob) return ''; for (let g = 0; g < 7; g++) { const d = isoD(ttPlus(-g)); if (bdayIn(dob, +d.slice(0, 4)) === d) return d; } return ''; };
+const bdBusy = () => !!document.querySelector('#tour, .full, .bdg-cel, .dc, .bhi, .sheet:not([hidden])');
 async function checkBirthday(force) {
-  if (!profile || !bdayOK()) return;
-  if (!force && (profile.bday_on === false || !isBdayToday(profile.dob))) return;
-  const seen = 'bday_seen_' + user.id + '_' + ttToday();
-  if (!force && ls.get(seen, 0)) return;
-  if (!force && document.querySelector('#tour, .full, .bdg-cel')) return setTimeout(() => checkBirthday(), 4000);
-  const { data, error } = await sb.rpc('my_birthday');
-  if (error && !force) return;
-  const d = error ? { wishes: [], year: +ttToday().slice(0, 4) } : data;
-  if (!force && !d.is_today) return;
-  if (!force) ls.set(seen, 1);
-  openBirthday(d, force && !d.is_today);
+  if (!profile || !bdayOK()) return; const day = bdayLately(profile.dob), seen = 'bday_seen_' + user.id + '_' + day;
+  if (!force && (profile.bday_on === false || !day || ls.get(seen, 0))) return;
+  if (!force && bdBusy()) return setTimeout(() => checkBirthday(), 4000);
+  const [{ data, error }, B] = await Promise.all([sb.rpc('my_birthday'), bdayLib().catch(() => null)]); if (!B) return force ? toast('No connection. Try again in a moment.') : 0; if (error && !force) return;
+  const d = error ? { wishes: [], year: +ttToday().slice(0, 4) } : data, on = d.is_today || !!d.day; if (!force && !on) return;
+  if (!force && bdBusy()) return setTimeout(() => checkBirthday(), 4000);
+  if (on && force !== 'look') ls.set(seen, 1); B.open(d, { preview: force === 'look' || (!!force && !on) });
 }
-function openBirthday(d, preview) {
-  const k = bdayBadge(d.year || +ttToday().slice(0, 4)), y = yearInMotion(), w = d.wishes || [];
-  const conf = RM ? '' : Array.from({ length: 30 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.35}s;--r:${(i * 53) % 360}deg;--c:${['#FF9900', '#F4FFAE', '#7FD1C7', '#FFB547', '#FF7A59'][i % 5]}"></i>`).join('');
-  const tile = (n, l) => `<div class="bd-t"><b>${n}</b><small>${l}</small></div>`;
-  const o = openFull(`<div class="bd">${conf ? `<div class="bd-conf" aria-hidden="true">${conf}</div>` : ''}
-    <small class="bd-k">${preview ? 'Preview · ' : ''}It's your day</small>
-    <h2 class="bd-h">Happy birthday,<span>${firstName()}</span></h2>
-    <p class="bd-l">Whoever remembered today, we did. Escapaid is glad you're here. Here's to another year in motion.</p>
-    <div class="bd-bdg">${bdaySVG(k, 'big')}<small>${preview ? 'Your birthday badge lands on the day' : 'Birthday badge unlocked'}</small></div>
-    <h3 class="bd-s">Your year in motion</h3>
-    ${y.hikes ? `<div class="bd-g">${tile(y.hikes, y.hikes === 1 ? 'hike' : 'hikes')}${tile(y.places, y.places === 1 ? 'place' : 'places')}${tile(y.cards, 'Wild Cards')}${tile(y.badges, y.badges === 1 ? 'badge' : 'badges')}</div>`
-      : '<p class="bd-l">Your first move is waiting. Make this your most active year yet.</p>'}
-    <h3 class="bd-s">Birthday wishes</h3>
-    ${w.length ? `<ul class="bd-w">${w.map(x => `<li style="--bd:${bdayCol(x.style)}"><span class="lb-a bd-ring">${bdAv(x.avatar_url, x.name)}</span><span><b>${esc(x.name)}</b><small>${esc(WISHES[x.wish] || '')}</small></span></li>`).join('')}</ul>`
-      : `<p class="bd-l">${profile.bday_cal === false ? 'Your birthday is hidden from the calendar, so Roamers can\'t wish you. Turn it on in Me, under Birthday.' : 'Wishes from Roamers land here through the day.'}</p>`}
-    <div id="bdTw"></div>
-    <div class="bd-cta"><button class="btn go" id="bdShare">Share my birthday card</button><button class="btn bd-ghost" id="bdCal">Celebrate in motion</button></div></div>`, 'bday');
-  o.querySelector('#bdShare').onclick = () => shareBdayCard(y, d.year);
-  loadTwins().then(t => { const box = o.querySelector('#bdTw'); if (!box || !t.length) return; const rows = t.slice(0, 6).map(r => ({ ...r, bday: ttToday() }));
-    box.innerHTML = twinsBlock(rows, 'in-moment'); wireBdRows(box, rows, () => { $('sheet').hidden = true; box.innerHTML = twinsBlock(rows, 'in-moment'); wireBdRows(box, rows); }); });
-  o.querySelector('#bdCal').onclick = () => { o.querySelector('.full-x').click(); setView('cal'); setTimeout(() => openBdaySheet(), 350); };
-  const x = o.querySelector('.full-x'), close = x.onclick; x.onclick = () => { close(); if (!preview) loadBadges(); };
-}
-async function shareBdayCard(y, yr) {
-  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  try { await Promise.all([document.fonts.load('200px Anton'), document.fonts.load('600 40px Osw')]); } catch (e) {}
-  const bg = g.createRadialGradient(W / 2, 760, 80, W / 2, 900, 1300); bg.addColorStop(0, '#4D5A12'); bg.addColorStop(1, '#141802'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(244,255,174,.12)'; g.lineWidth = 6; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(W + 60, -60, 260 + i * 70, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(-60, H + 60, 260 + i * 70, 0, Math.PI * 2); g.stroke(); }
-  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) { g.fillStyle = ['#FF9900', '#F4FFAE', '#7FD1C7', '#FFB547', '#FF7A59'][i % 5]; g.globalAlpha = .55 + rnd() * .45; g.save(); g.translate(rnd() * W, 60 + rnd() * 560); g.rotate(rnd() * 6.3); g.fillRect(-10, -4, 20, 8); g.restore(); } g.globalAlpha = 1;
-  g.textAlign = 'center'; g.fillStyle = '#A9B27A'; g.font = '600 40px Osw, sans-serif'; g.fillText('ESCAPAID · ' + yr, W / 2, 720);
-  g.fillStyle = '#F4FFAE'; g.font = '210px Anton, Impact, sans-serif'; g.fillText('HAPPY', W / 2, 950); g.fillText('BIRTHDAY', W / 2, 1160);
-  const nm = String(profile.display_name || '').trim().split(/\s+/)[0].toUpperCase(); let fs = 150; g.font = `${fs}px Anton, Impact, sans-serif`; while (g.measureText(nm).width > W - 160 && fs > 60) g.font = `${fs -= 8}px Anton, Impact, sans-serif`;
-  g.fillStyle = bdayCol(profile.bday_style); g.fillText(nm, W / 2, 1340);
-  g.fillStyle = '#F4FFAE'; g.font = '600 46px Osw, sans-serif'; g.fillText('ANOTHER YEAR IN MOTION', W / 2, 1450);
-  if (y.hikes) { const cols = [[y.hikes, y.hikes === 1 ? 'HIKE' : 'HIKES'], [y.places, y.places === 1 ? 'PLACE' : 'PLACES'], [y.cards, 'WILD CARDS']];
-    cols.forEach(([n, l], i) => { const x = W / 2 + (i - 1) * 300; g.fillStyle = '#FF9900'; g.font = '110px Anton, Impact, sans-serif'; g.fillText(String(n), x, 1610); g.fillStyle = '#A9B27A'; g.font = '600 34px Osw, sans-serif'; g.fillText(l, x, 1660); }); }
-  g.fillStyle = '#A9B27A'; g.font = '600 38px Osw, sans-serif'; g.fillText('@' + String(profile.handle || '').toUpperCase() + ' · ESCAPAID.APP', W / 2, 1820);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([blob], 'escapaid-birthday.png', { type: 'image/png' });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: 'Another year in motion. escapaid.app' }); } catch (e) { if (e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved');
+/* somebody else's day: once a person, the first time the app is opened that day. More than five and it's only the people they follow or who follow them */
+async function checkBdays(all) {
+  if (!profile || !bdayOK() || !grown()) return; if (!all && bdBusy()) { checkBdays.n = (checkBdays.n || 0) + 1; return checkBdays.n < 40 && setTimeout(() => checkBdays(), 5000); }
+  const { data, error } = await sb.rpc('birthdays_now'); if (error) return all ? openOn(ttToday()) : 0;
+  const key = 'bday_hi_' + user.id, had = ls.get(key, {}); let rows = noBlocked(data || []); if (!all) rows = rows.filter(r => !r.wished && had[r.id] !== r.bday); if (rows.length > 5) { const near = rows.filter(r => r.following || r.follows_me); rows = near.length ? near.slice(0, 8) : all ? rows.slice(0, 8) : []; }
+  if (!rows.length) return all ? openOn(ttToday()) : 0; const B = await bdayLib().catch(() => null); if (!B || (!all && bdBusy())) return B ? setTimeout(() => checkBdays(), 5000) : 0;
+  const cut = isoD(ttPlus(-4)); ls.set(key, { ...Object.fromEntries(Object.entries(had).filter(([, d]) => d > cut)), ...Object.fromEntries(rows.map(r => [r.id, r.bday])) }); B.greet(rows);
 }
 /* Calendar: every shared birthday on the calendar. Days with several birthdays cycle through their tiles; yours glows and says You. */
 let calBd = {}, calBdTimer = null;
@@ -1374,7 +1347,7 @@ function openBdaySheet() {
     <button class="btn go" id="bdInv" style="width:100%;margin-top:12px">Invite my Crew</button>
     ${onTeam ? '<button class="btn" id="bdPv" style="width:100%;margin-top:8px">Preview my birthday moment</button>' : ''}`);
   $('sheetBody').querySelectorAll('[data-bk]').forEach(x => x.onclick = () => { $('sheet').hidden = true; openBooking(x.dataset.bk); });
-  if ($('bdPv')) $('bdPv').onclick = () => { $('sheet').hidden = true; checkBirthday(true); };
+  if ($('bdPv')) $('bdPv').onclick = () => { $('sheet').hidden = true; checkBirthday('look'); };
   $('bdInv').onclick = async () => { const e = near[0], t = e ? `My birthday's coming up. Celebrate in motion with me: ${(e.name || '').split('·').pop().trim()} on ${nice(e.date)}. Book on Escapaid.` : `My birthday's coming up. Come roam with me on Escapaid, find me as @${profile.handle}.`;
     const dd = { title: 'Escapaid', text: t, url: e ? `https://escapaid.app/?go=book&ev=${e.id}` : 'https://escapaid.app' };
     try { if (navigator.share) return await navigator.share(dd); } catch (x) { if (x.name === 'AbortError') return; } copyTxt(dd.text + ' ' + dd.url); };
@@ -1537,6 +1510,9 @@ function renderBdayPanel() {
     <div class="bd-sw" role="radiogroup" aria-label="Decoration">${Object.entries(BD_DECO).map(([k, v]) => `<button role="radio" data-bdc="${k}" aria-checked="${deco === k && !!profile.bday_deco}" aria-label="${v[0]}"><i>${d}</i><b class="bd-deco k-${k}">${v[1]}</b></button>`).join('')}</div>
     <p class="f" style="margin:18px 0 8px">Card scene</p>
     <div class="bd-sc" role="radiogroup" aria-label="Card scene">${Object.entries(BD_SCENES).map(([k, v]) => `<button role="radio" data-bsc="${k}" aria-checked="${scene === k && !!profile.bday_scene}"><span class="dc-scene sc-${k}" aria-hidden="true">${sceneHTML(k)}</span><small>${v}</small></button>`).join('')}</div>
+    ${'bday_name' in profile ? `<label class="f" for="bdNick" style="margin:18px 0 8px">What should we call you?</label>
+    <p class="hint" style="margin:-2px 0 8px">Your birthday wish speaks to you by this name. Nobody else sees it.</p>
+    <div class="bd-mi"><input type="text" id="bdNick" maxlength="20" autocomplete="nickname" placeholder="${firstName()}" value="${esc(profile.bday_name || '')}"></div><div class="err" id="bdNickE" role="alert"></div>` : ''}
     <p class="f" style="margin:18px 0 8px">Birthday mood</p>
     <p class="hint" style="margin:-2px 0 8px">Say anything for your day. Everyone who taps your birthday sees it.</p>
     <div class="bd-mi"><input type="text" id="bdMood" maxlength="60" placeholder="e.g. Out moving, somewhere new" value="${esc(profile.bday_mood || '')}"><span id="bdMoodN">${(profile.bday_mood || '').length}/60</span></div>
@@ -1556,6 +1532,7 @@ function renderBdayPanel() {
     calBd = {}; renderSetupCard(); };
   el.querySelectorAll('[data-bdc]').forEach(b => b.onclick = () => pick({ bday_deco: b.dataset.bdc }));
   el.querySelectorAll('[data-bsc]').forEach(b => b.onclick = () => pick({ bday_scene: b.dataset.bsc }));
+  if ($('bdNick')) $('bdNick').onchange = async e => { const v = e.target.value.trim().replace(/\s+/g, ' '), er = $('bdNickE'); er.textContent = ''; const { error } = await sb.from('profiles').update({ bday_name: v || null }).eq('id', user.id); if (error) return er.textContent = friendly(error); profile.bday_name = v || null; toast(v ? `Got it, ${v}` : 'We\'ll use your first name'); };
   const mi = $('bdMood'), mprev = $('bdMoodPrev'), merr = $('bdMoodErr');
   const live = () => { const v = mi.value.trim(); $('bdMoodN').textContent = mi.value.length + '/60'; mprev.hidden = !v; mprev.textContent = '“' + v + '”'; merr.textContent = v ? moodBad(v) : ''; };
   mi.oninput = live;
@@ -1565,7 +1542,7 @@ function renderBdayPanel() {
     profile.bday_mood = v || null; calBd = {}; toast(v ? 'Mood saved' : 'Mood cleared'); renderBdayPanel(); };
   $('bdMoodSave').onclick = () => saveMood(mi.value.trim().replace(/\s+/g, ' '));
   if ($('bdMoodClear')) $('bdMoodClear').onclick = () => saveMood('');
-  $('bdPrev').onclick = () => checkBirthday(true);
+  $('bdPrev').onclick = () => checkBirthday('look');
   if (profile.bday_cal !== false) loadTwins().then(t => { const box = $('meTwins'); if (!box || !t.length) return;
     const rows = t.map(r => ({ ...r, bday: bdayIn(profile.dob, +ttToday().slice(0, 4)) })); box.innerHTML = twinsBlock(rows.slice(0, 5), 'in-me'); wireBdRows(box, rows, () => renderBdayPanel()); });
 }
@@ -2996,7 +2973,7 @@ async function boot() {
   if (!fast) { show('s-main'); renderAll(); setView(view); } else if (r.changed) calmRender(); const gq = goParam(); ls.set('go_after', null); if (needsOB(p)) goLater = gq; else handleGo(gq);
   liveAt = Date.now(); loadAnn(); setTimeout(() => takePicks().catch(() => {}), 1500); checkBookingDots(); checkStaffDots(); loadRoutine(); loadBadges().then(loadRewards, loadRewards); loadSocial();
   /* pop-ups (birthday, what's new, setup, tour) wait until the welcome is finished */
-  const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(nudgeNotif, 9000); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
+  const after = () => { if (goLater) { const g = goLater; goLater = ''; setTimeout(() => handleGo(g), 600); return; } setTimeout(() => checkBirthday(), 1500); setTimeout(() => checkBdays(), 5200); setTimeout(nudgeNotif, 9000); setTimeout(() => checkWhatsNew(), 2400); setTimeout(() => checkSetup(), 3200);
     if (!ls.get('tour1_' + user.id, 0) && !(user.user_metadata || {}).tour1) setTimeout(() => { if (!document.querySelector('.full, .sheet:not([hidden]), #tour')) openTour(); }, 900); };
   const bo = ls.get('bk_open', null);
   if (bo && Date.now() - bo.t < 27e5 && !obFrame) { ls.set('bk_open', null); setTimeout(() => openBooking(bo.event), 300); }
