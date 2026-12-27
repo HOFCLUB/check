@@ -1,6 +1,6 @@
 // Escapaid app service worker. Pages: network first, but a slow network gets the saved copy after 2.5 seconds. App files (app.js?v=…): saved copy at once,
 // checked in the background. Artwork, fonts and libraries: saved once and kept between releases (change KEEP's number if an icon, font or map file is ever replaced under the same name). Supabase and other sites are never touched.
-const C = 'escapaid-app-v46', KEEP = 'escapaid-keep-1', WAIT = 2500;
+const C = 'escapaid-app-v47', KEEP = 'escapaid-keep-1', WAIT = 2500;
 const OTHER = /^\/(card|join|pin|confirm|team|print|check|assets|roam-demo|weekend|privacy|rules|support|delete-account|tools|tests)\//;  // HOF pages, public pages and old links: left to the network
 const CORE = ['welcome.html', 'ob/tcF.webp', 'ob/tcB.webp', 'ob/tcS.webp', 'ob/stamp.webp', 'fonts/anton-latin-400-normal.woff2', 'fonts/oswald-latin-500-normal.woff2', 'fonts/oswald-latin-600-normal.woff2', 'fonts/inter-latin-wght-normal.woff2', 'fonts/big-shoulders-display-latin-700-normal.woff2', 'fonts/big-shoulders-display-latin-900-normal.woff2', 'fonts/montserrat-latin-wght-normal.woff2', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/qrcode.js', 'icons/icon-192.png', 'icons/icon-180.png', 'live.js?v=1'];
 const HEAVY = /^\/(map\/|roambook\/(img|snd|fonts)\/|snd\/|xmas\/|world\.json|tt\.json|vendor\/|icons\/|fonts\/|art\/(?!art\.js)|ob\/.*\.(webp|png|jpg)$)/;
@@ -14,7 +14,7 @@ self.addEventListener('install', e => { e.waitUntil((async () => {
   await Promise.all([...html.matchAll(/(?:src|href)="([^":]+\?v=\d+)"/g)].map(m => save(m[1])));   // the exact app files this page asks for
   await Promise.allSettled(CORE.map(save));
   self.skipWaiting(); })()); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== KEEP && k !== 'escapaid-board-1').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== KEEP && k !== 'escapaid-board-1' && k !== 'escapaid-post-1').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 /* Android: "Share" in Instagram or a photo gallery, then Escapaid. We keep what was shared for the app to pick up (sharedIn in app.js), and open the Send an event form with it filled in. Nothing is sent until the member taps Send. */
 async function takeShare(q) { try { const f = await q.formData(), c = await caches.open('escapaid-share'), p = f.getAll('pic').find(x => x && x.size && /^image\//.test(x.type)), s = k => String(f.get(k) || '').slice(0, 600);
   await c.put('shared-text', new Response(JSON.stringify({ title: s('title'), text: s('text'), url: s('url') }))); if (p) await c.put('shared-pic', new Response(p, { headers: { 'Content-Type': p.type } })); else await c.delete('shared-pic'); } catch (x) {}

@@ -6,7 +6,7 @@ const SB_KEY = 'sb_publishable_EZ9Un3vQoNVhr2uV896bjw_k3ER6NgI'; // publishable 
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 /* Where this copy is running: the website ('web'), or a store app ('android', 'ios'). Get featured stays off inside an iPhone app: Apple counts it as something sold in the app, so it's sold on escapaid.app. A store app runs from an address of its own, so any link or email we send out has to use HOME(), never the address bar.
    BUILD goes up with every update. When the database has moved on too far for an old copy, app_controls.min_build tells that copy to update (newer(), below). */
-const BUILD = 46, SHELL = (() => { try { return window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() || 'web'; } catch (e) { return 'web'; } })();
+const BUILD = 47, SHELL = (() => { try { return window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() || 'web'; } catch (e) { return 'web'; } })();
 const HOME = () => SHELL === 'web' ? location.origin + location.pathname : 'https://escapaid.app/';
 
 const $ = id => document.getElementById(id);
@@ -1110,6 +1110,7 @@ function handleGo(q) {
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
   else if (go === 'roambook') { setView('roam'); openBook({ add: p.get('add') === '1' }); }
   else if (go === 'meet') bookOpen() ? meetBook(true).catch(() => toast('No connection. Try again in a moment.')) : 0;
+  else if (go === 'post') { setView('social'); cardsOpen() && cardsLib().then(C => C.open(), () => {}); }
   else if (go === 'board') { setView('social'); setTimeout(openEscBoard, 120); }
   else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
@@ -1767,11 +1768,11 @@ async function openProfile(handle, onChange) {
       ${p.instagram || p.tiktok ? `<div class="rp-so">${p.instagram ? `<a class="btn sm" href="${soUrl(soHandle(p.instagram, 'ig'), 'ig')}" target="_blank" rel="noopener">Instagram · @${esc(p.instagram)}</a>` : ''}${p.tiktok ? `<a class="btn sm" href="${soUrl(soHandle(p.tiktok, 'tt'), 'tt')}" target="_blank" rel="noopener">TikTok · @${esc(p.tiktok)}</a>` : ''}</div>` : ''}
       ${(p.badges || []).filter(k => BADGES[k]).length ? `<div class="rp-bdg"><b>Badges</b><div>${p.badges.filter(k => BADGES[k]).map(k => `<span title="${esc(BADGES[k].name)}">${badgeSVG(k)}</span>`).join('')}</div></div>` : ''}
       ${p.me ? unlockTrack(p.hikes || 0) : ''}
-      <div id="rpLately"></div><div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
+      <div id="rpLately"></div>${cardsOpen() ? '<div id="rpCards" class="rp-posts"></div>' : `<div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`}`
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
     <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p>${p.me ? '' : '<button class="link rp-more" id="rpMore">Report or block</button>'}</div>`;
     if ($('rbMe')) bookLib().then(() => { const e = $('rbMe'); if (e && EscRoambook.on()) EscRoambook.small(e, 80, 'me'); }, () => {});
-    if (window.EscSocial && p.following && !p.me) EscSocial.lately(o.querySelector('#rpLately'), p.handle); const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
+    if (cardsOpen() && $('rpCards')) cardsLib().then(C => C.profile(o.querySelector('#rpCards'), p.handle), () => {}); if (window.EscSocial && p.following && !p.me) EscSocial.lately(o.querySelector('#rpLately'), p.handle); const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
       const r2 = await sb.rpc('roamer_profile', { p_handle: p.handle }); if (r2.data) Object.assign(p, r2.data); draw(); onChange && onChange(); }));
@@ -1817,7 +1818,7 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
   const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined), fl = await sb.rpc('my_flags').then(r => r.data || undefined, () => undefined);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}), ...(await sb.rpc('my_diary').then(r => ({ diary: (r.data || {}).rows, roambook_covers: ((r.data || {}).book || {}).covers }), () => ({}))) }); btn.disabled = false; toast('Your data file is ready'); }
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}), ...(window.EscCards ? EscCards.mine() : {}), ...(await sb.rpc('my_diary').then(r => ({ diary: (r.data || {}).rows, roambook_covers: ((r.data || {}).book || {}).covers }), () => ({}))) }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1825,12 +1826,12 @@ function deleteSheet() {
     <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
   $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
   $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
-    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } if ('diary' in ctl) { for (let i = 0; i < 20; i++) { const dp = await sb.storage.from('diary').list(user.id, { limit: 500 }); if (!dp.data || !dp.data.length) break; const rm = await sb.storage.from('diary').remove(dp.data.map(f => user.id + '/' + f.name)); if (rm.error) break; } } } catch (e) {}
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } if ('postcards' in ctl) for (let i = 0; i < 10; i++) { const pc = await sb.storage.from('postcards').list(user.id, { limit: 500 }); if (!pc.data || !pc.data.length) break; const rm = await sb.storage.from('postcards').remove(pc.data.map(f => user.id + '/' + f.name)); if (rm.error) break; } if ('diary' in ctl) { for (let i = 0; i < 20; i++) { const dp = await sb.storage.from('diary').list(user.id, { limit: 500 }); if (!dp.data || !dp.data.length) break; const rm = await sb.storage.from('diary').remove(dp.data.map(f => user.id + '/' + f.name)); if (rm.error) break; } } } catch (e) {}
     const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
     if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
     toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
 }
-const LOGWORDS = { staff_insert: 'Added to staff', staff_update: 'Staff role changed', staff_delete: 'Removed from staff', events_changed: 'Event price or places changed', app_settings_changed: 'Reward rules changed', hof_card_linked: 'HOF card linked', hof_card_on_two_accounts: 'One HOF card on two accounts', backup_downloaded: 'Backup downloaded', account_deleted: 'Account deleted', moderated: 'Report handled', place_card: 'Location card changed', mission_photo: 'Mission photo checked', event_reward: 'Mission reward changed', routine_changed: 'Routine changed', control_changed: 'Setting changed', patch31_run: 'Security update installed' };
+const LOGWORDS = { staff_insert: 'Added to staff', staff_update: 'Staff role changed', staff_delete: 'Removed from staff', events_changed: 'Event price or places changed', app_settings_changed: 'Reward rules changed', hof_card_linked: 'HOF card linked', hof_card_on_two_accounts: 'One HOF card on two accounts', backup_downloaded: 'Backup downloaded', account_deleted: 'Account deleted', moderated: 'Report handled', postcard_fine: 'Postcard put back', postcard_hide: 'Postcard kept down', postcard_bin: 'Postcard deleted', postcards_switched: 'Postcards switched', place_card: 'Location card changed', mission_photo: 'Mission photo checked', event_reward: 'Mission reward changed', routine_changed: 'Routine changed', control_changed: 'Setting changed', patch31_run: 'Security update installed' };
 async function renderSafety(el) {
   el.innerHTML = escLoad(); const { data: d, error } = await sb.rpc('staff_safety');
   if (error) { el.innerHTML = `<div class="panel"><p style="margin:0">${esc(soon(error, 'staff_safety', 'Run patch-31-security.sql in Supabase to turn this on.'))}</p></div>`; return; }
@@ -1846,6 +1847,7 @@ async function renderSafety(el) {
       <h3 class="td-h">Security log</h3><div class="panel">${d.log.length ? `<ul class="sf-log">${d.log.map(l => `<li><b>${esc(LOGWORDS[l.what] || String(l.what).replace(/_/g, ' '))}${l.detail && l.detail.handle ? ' · @' + esc(l.detail.handle) + (l.detail.to ? ' to ' + esc(l.detail.to) : '') : l.detail && l.detail.name ? ' · ' + esc(l.detail.name) : ''}</b><small>${l.handle ? '@' + esc(l.handle) + ' · ' : ''}${when(l.at)}</small></li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Nothing yet. Staff changes, price changes and backups show here.</p>'}</div>` : ''}`;
   if ('activity' in ctl) { const w = ctl.activity === 'on', x = document.createElement('div'); x.innerHTML = `<h3 class="td-h">Activity and high fives</h3><div class="panel"><p class="muted" style="margin:0 0 10px">${w ? 'On for members 18 and over. Switching it off hides Activity and high fives and stops their notifications. Follows and wishes carry on.' : 'Off. Nobody sees Activity or high fives, and none of their notifications go out.'}</p><button class="btn${w ? '' : ' go'}" id="acSw">${w ? 'Switch it off' : 'Switch it on'}</button></div>`; el.appendChild(x);
     twoTap($('acSw'), 'Tap again to confirm', async () => { const { error: e2 } = await sb.rpc('staff_activity_set', { p_on: !w }); if (e2) return toast(friendly(e2)); ctl.activity = w ? 'off' : 'on'; toast(w ? 'Switched off' : 'Switched on'); renderSafety(el); }); }
+  if ('postcards' in ctl) { const w = document.createElement('div'); el.querySelector('.td-h').before(w); cardsLib().then(C => C.staff(w, staffRole === 'founder'), () => {}); }
   el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => openProfile(b.dataset.h));
   el.querySelectorAll('[data-md]').forEach(b => twoTap(b, 'Tap again', async () => { const { error: e2 } = await sb.rpc('staff_moderate', { p_report: +b.dataset.md, p_action: b.dataset.ac }); if (e2) throw e2; toast('Done'); renderSafety(el); }));
   if ($('bkGo')) $('bkGo').onclick = async () => { const b = $('bkGo'), e = $('bkErr'); e.textContent = ''; if (!$('bkPw').value) return e.textContent = 'Type your password first.'; b.disabled = true; b.textContent = 'Preparing…';
@@ -1967,8 +1969,9 @@ function renderSocial() {
   socStale = false;
   $('v-social').innerHTML = `
   <div id="socBd"></div>
+  <div data-sxbar style="margin-top:16px"></div><div id="socPc"></div>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
-  <div data-sxbar></div><div id="crewLately"></div>
+  <div id="crewLately"></div>
   <section class="crew" id="crew"></section>
   <p class="soc-phil"><span>Recreation, fitness and exploring. <b>The Escapaid way of life.</b></span></p>
   <h3 class="soc-h">Find us out there</h3>
@@ -1977,8 +1980,16 @@ function renderSocial() {
     <a class="soc-l" href="${LINKS.escIg}" target="_blank" rel="noopener"><span><small>Instagram</small><b>@official.escapaid</b></span><i>›</i></a>
     ${LINKS.escTt ? `<a class="soc-l" href="${LINKS.escTt}" target="_blank" rel="noopener"><span><small>TikTok</small><b>@official.escapaid</b></span><i>›</i></a>` : ''}
   </div>`;
-  $('socLb').onclick = openEscBoard; renderCrew(); if (window.EscSocial) { EscSocial.draws(); EscSocial.feed($('crewLately')); } playSocAd();
+  $('socLb').onclick = openEscBoard; renderCrew(); if (window.EscSocial) { EscSocial.draws(); EscSocial.feed($('crewLately')); } playSocAd(); drawCards();
 }
+/* postcards (postcards.js, and stamp.js for the stamps): loaded when Socials or a profile is opened, once the database has them */
+const cardsOpen = () => ctl.postcards === 'on' || (ctl.postcards === 'team' && (onTeam || isStaff));
+async function cardsLib() { await loadLib('stamp.js?v=1', () => window.EscStamp); await loadLib('postcards.js?v=1', () => window.EscCards); if (cardsLib.up) return EscCards; cardsLib.up = true;
+  EscCards.init({ sb, esc, okImg, toast, friendly, openFull, twoTap, ls, wait: escLoad, today: ttToday, maybe: cardsOpen, uid: () => user.id, me: () => ({ id: user.id, name: profile.display_name, handle: profile.handle, photo: profile.avatar_url }), blocked: id => blockedIds.has(id), profile: openProfile, lead: () => ['founder', 'admin'].includes(staffRole), set: v => { ctl.postcards = v; saveSnap(); socStale = true; },
+    snd: k => snd(k), scene: (k, seed) => EscScenes.html(k === 'other' || k === 'sport' ? 'explore' : k, { v: String(seed || '').length }), hikes: () => stamps.slice().sort((x, y) => String(y.events.date).localeCompare(String(x.events.date))).map(s => ({ id: s.event_id, seq: s.events.seq, date: s.events.date, name: String(s.events.name || '').split('·').pop().trim() })),
+    logo: () => TrailCard.logo('pcd-lg'), logoSvg: c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2020 1170" width="404" height="234" fill="${c}"><path fill-rule="evenodd" d="${TrailCard.path}"/></svg>`,
+    send: async f => { try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } const u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('Saved to your phone'); } }); return EscCards; }
+const drawCards = () => { const el = $('socPc'); if (!el || !cardsOpen()) return; cardsLib().then(C => { if (el.isConnected) C.mount(el); }, () => {}); };
 const ICO_FIVE = '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>';
 const adIn = el => { try { SocAd.mount(el, { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); } return { restart: () => window.SocAd && SocAd.seek(0) }; };
 /* the billboard (billboard.js): what staff put up on Socials, with the ad as one of them. Nothing up but the ad, or no database file yet: the ad, exactly as it always was. The last list is kept on the phone, so it's there at once */
@@ -2035,9 +2046,9 @@ const reqFollow = async (id, was) => { const { error } = was ? await sb.from('fo
   const { data: f } = await sb.from('follows').select('accepted').eq('follower', user.id).eq('followee', id).maybeSingle(); if (f && f.accepted === false) { toast('Request sent'); return 'requested'; } return 'following'; };
 async function loadSocial() {
   if (ctl.activity !== 'on' || !user || !profile) return;
-  try { if (!window.EscSocial) { await loadLib('social.js?v=2', () => window.EscSocial);
+  try { if (!window.EscSocial) { await loadLib('social.js?v=3', () => window.EscSocial);
       EscSocial.init({ sb, esc, okImg, openFull, toast, friendly, wait: escLoad, uid: () => user.id, today: ttToday, shift: (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return isoD(x); }, blocked: id => blockedIds.has(id), badge: k => (BADGES[k] || { name: 'new' }).name, wish: k => WISHES[k] || '',
-        dot: on => attnSet('social', on), follow: reqFollow, profile: openProfile, album: () => setView('album'), day: (d, id) => openOn(d, id), crew: () => { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }, 250); }, bdays: crewToday }); }
+        dot: on => attnSet('social', on), follow: reqFollow, profile: openProfile, album: () => setView('album'), card: id => cardsLib().then(C => C.one(id), () => toast('No connection. Try again in a moment.')), day: (d, id) => openOn(d, id), crew: () => { setView('social'); setTimeout(() => { const q = $('crewQ'); if (q) q.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); }, 250); }, bdays: crewToday }); }
     await EscSocial.load(); if ($('crewLately')) EscSocial.feed($('crewLately')); } catch (e) {}
 }
 /* today's birthdays in your Crew, with the wish button */
@@ -2994,7 +3005,7 @@ async function boot() {
 let leaving = false;   /* set when the person taps Sign out */
 /* Sign out for sure: end the session on the server if we can, but always clear it on this device, then open a clean address.
    Before, if the server call failed (a blocked or dropped request, as seen on Firefox), the saved session stayed and the reload signed them straight back in. */
-async function signOutNow() { if (leaving) return; leaving = true; clearSnaps(); if (user) try { localStorage.removeItem('home_' + user.id); } catch (e) {}
+async function signOutNow() { if (leaving) return; leaving = true; clearSnaps(); if (window.caches) caches.delete('escapaid-post-1').catch(() => {}); if (user) try { localStorage.removeItem('home_' + user.id); } catch (e) {}
   document.querySelectorAll('#signOut,#obOut').forEach(b => { b.disabled = true; b.textContent = 'Signing out…'; });
   try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}   // a stuck server call can hold the lock: don't wait forever, the lines below clear it anyway

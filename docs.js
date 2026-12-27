@@ -15,7 +15,8 @@ window.ESC_DOCS = (() => {
 <tr><td>Mission photos</td><td>So the Escapaid team can check a mission you say you finished. Only you and the team can open them. We delete each one once it's checked, unless you ticked that Escapaid can share it (18 and over)</td></tr>
 <tr><td>Days you open the calendar</td><td>To count how many people use it and come back. We store the day, not what you looked at. The open weekend page only keeps totals and stores nothing about visitors</td></tr>
 <tr><td>Featured events, and the Get featured page</td><td>To tell hosts how many people saw their event, and to see how many hosts are interested. Totals only, never who. If you ask us to tell you when Featured opens, we keep that until you take it back or delete your account</td></tr>
-<tr><td>Posts, photos, High Fives, follows, and when you last opened Activity</td><td>To run the community features you use, and to show you who followed, high-fived or wished you</td></tr>
+<tr><td>Postcards: your photos, your line, the place, the day and what you did</td><td>To show them to the people you picked: your followers, or everybody 18 and over on Escapaid if your profile is public. We take out where and when a photo was taken before it leaves your phone. Take one down and its photos, high fives and answers go too</td></tr>
+<tr><td>High Fives, ready-made answers, follows, and when you last opened Activity</td><td>To run the community features you use, and to show you who followed, high-fived or wished you</td></tr>
 <tr><td>Event bookings, check-ins, stamps, Wild Cards, trades, credits</td><td>To run your Trail Card, collection and rewards, and to stop fraud</td></tr>
 <tr><td>Booking details: WhatsApp, emergency contact, swimming ability, food allergies, health notes, payment receipt</td><td>To keep you safe on the day, make your trail box and confirm your payment. Only the Escapaid team running the event can see them</td></tr>
 <tr><td>Events you save, your note on them, whether you went, and whether your Crew can see you're going</td><td>To keep your plans and remind you. Your note isn't shown to anyone in the app. Going is private unless you turn it on for that event, and then only people you follow who follow you back can see it (18 and over)</td></tr>
@@ -35,7 +36,7 @@ window.ESC_DOCS = (() => {
 <li>Our app is hosted with a cloud provider (Supabase) that stores the data for us under contract.</li></ul>
 <h3>Photos and posts</h3>
 <ul><li>Only post photos you have the right to share.</li><li>Ask before posting photos of other people, and never post photos of children who aren't yours.</li>
-<li>We may remove content that breaks our community rules.</li><li>You can report or block any Roamer from the bottom of their profile. Reports go to the Escapaid team, and we don't say who sent them.</li></ul>
+<li>We may remove content that breaks our community rules.</li><li>You can report a postcard from the three dots on it. If two people report one, or one report is about a child, it comes down until our team has looked.</li><li>You can report or block any Roamer from the bottom of their profile. Reports go to the Escapaid team, and we don't say who sent them.</li></ul>
 <h3>Your choices</h3>
 <ul><li>You can edit your profile, download your data and delete your account in the app: Me, then Account. If you can't get in, contact us and we'll do it for you.</li>
 <li>Deleting your account removes your profile, posts, photos, map, diary and Roambook, and closes your login. We keep a minimal record of payments, check-ins and credit transactions for up to 2 years for audit and fraud prevention, without your contact or health details, then delete it.</li></ul>

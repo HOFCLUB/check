@@ -60,5 +60,5 @@ function mount(el) {
   const flip = () => c.classList.toggle('flipped');
   c.onclick = flip; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
 }
-return { html, mount, finaleOpen, logo, icon: n => ICONS[n - 1] || ICONS[0] };
+return { html, mount, finaleOpen, logo, path: LOGO, icon: n => ICONS[n - 1] || ICONS[0] };
 })();
