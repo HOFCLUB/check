@@ -363,7 +363,8 @@
    "venue": "Queen's Hall",
    "link": "https://qhtix.com/event/qh-together-stride-for-a-cause-5k/",
    "ask": "Queen's Hall's own ticket page (qhtix.com) now says 'not found' and the race isn't in their events list (25 Dec). Trinbago Events still lists it for Sun 24 Jan, 6 AM, Queen's Hall Front Car Park. Call Queen's Hall: is it still on, and which day?",
-   "price": "TT$175"
+   "price": "TT$175",
+   "dead": "https://qhtix.com/event/qh-together-stride-for-a-cause-5k/"
   },
   {
    "title": "Royal Run 5K Run/Walk",
