@@ -4,6 +4,10 @@
 const SB_URL = 'https://spzynrujiehnarhvolzf.supabase.co';
 const SB_KEY = 'sb_publishable_EZ9Un3vQoNVhr2uV896bjw_k3ER6NgI'; // publishable key: safe in the browser, row level security protects the data
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+/* Where this copy is running: the website ('web'), or a store app ('android', 'ios'). Get featured stays off inside an iPhone app: Apple counts it as something sold in the app, so it's sold on escapaid.app. A store app runs from an address of its own, so any link or email we send out has to use HOME(), never the address bar.
+   BUILD goes up with every update. When the database has moved on too far for an old copy, app_controls.min_build tells that copy to update (newer(), below). */
+const BUILD = 44, SHELL = (() => { try { return window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() || 'web'; } catch (e) { return 'web'; } })();
+const HOME = () => SHELL === 'web' ? location.origin + location.pathname : 'https://escapaid.app/';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,7 +58,7 @@ function confirmScreen(email) {
   openSheet(`<div class="bk-done" style="padding:10px 0"><div class="bk-tick">✉</div><h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm your account, then come back and sign in.</p>
     <p class="hint" style="margin-bottom:22px">Can't find it? <b style="color:var(--mango)">Check your spam or promotions folder.</b><br>The link comes from Escapaid.</p><button class="btn" id="cfRe" style="width:100%">Send the link again</button><div class="err" id="cfErr"></div></div>`);
   setMode('in'); if ($('aEmail')) $('aEmail').value = email;
-  $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+  $('cfRe').onclick = async () => { $('cfRe').disabled = true; const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: HOME() } });
     $('cfErr').textContent = error ? friendly(error) : 'Sent. Give it a minute.'; setTimeout(() => { if ($('cfRe')) $('cfRe').disabled = false; }, 60000); };
 }
 function friendly(e) {
@@ -220,7 +224,7 @@ $('authForm').addEventListener('submit', async e => {
   if (password.length < 8) return $('authErr').textContent = 'Use at least 8 characters for your password.';
   $('authGo').disabled = true; $('authErr').textContent = '';
   try {
-    const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password });
+    const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: HOME() } }) : await sb.auth.signInWithPassword({ email, password });
     if (r.error) { if (/not confirmed/i.test(r.error.message)) return confirmScreen(email); throw r.error; }
     if (!r.data.session) return confirmScreen(email);
     await boot();
@@ -345,10 +349,11 @@ function renderPass(uniq) {
 }
 
 function renderRoamHd(uniq) {
-  $('roamHd').innerHTML = installBanner() + `<div class="roamhd"><div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
+  const bk = bookOpen(); $('roamHd').innerHTML = installBanner() + `<div class="roamhd${bk ? ' rb' : ''}">${bk ? '<div class="rb-at" id="rbRoam"></div>' : ''}<div><span class="kick">Escapaid presents</span><h2>Born to <em>Roam</em></h2><span class="muted">Season 1 · Trails, people, places</span></div>
     <div class="roamstats"><span><b>${stamps.length}</b>/6 stamps</span><span><b>${uniq}</b>/30 Wild Cards</span></div></div>
     <button class="me-lb bk-cta" id="roamBook"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><span><b>Book a hike</b><em><span class="nb">Pick a hike, see your price,</span> <span class="nb">pay and you're in</span></em></span><i>›</i></button>`;
   $('roamBook').onclick = () => openBooking();
+  if (bk) bookLib().then(() => { const e = $('rbRoam'); if (e && EscRoambook.on()) EscRoambook.small(e, 86, 'roam'); }, () => {});
 }
 /* The Active Weekend: the first thing on the Calendar. What's on this weekend, yours first, ready to send to a friend. */
 /* our own hikes: the lowest price anybody pays, since members pay less than everyone else */
@@ -419,12 +424,25 @@ async function pickLib() { await loadLib('pick.js?v=2', () => window.EscPick); i
   savedBy: i => ((calCounts[i.date.slice(0, 4) + '-' + (+i.date.slice(5, 7) - 1)] || {})[i.id] || {}).interested || 0, scene: i => EscScenes.html(EscScenes.kind(i), { starts: i.starts }), save: id => savePlan(id), send: id => { const l = calList.find(x => x.id === id); if (l) sendEvent(l); }, ideas: () => ctl.t_ideas, canSend: () => !!ctl.tips, sendIn: () => sendIn() }); } return EscPick; }
 /* events saved on escapaid.app/weekend before signing in (kept on this phone): put them in their plans once, then forget them */
 async function takePicks() { const P = store.get('wk_picks'); if (!Array.isArray(P) || !P.length || !user) return; const go = P.filter(x => x && !saves[x.id] && calList.some(l => l.id === x.id && l.status === 'published' && l.date >= ttToday())); let n = 0; for (const x of go.slice(0, 20)) { const e = await savePlan(x.id); if (e) return; n++; } try { localStorage.removeItem('wk_picks'); } catch (e) {} if (n) { saveSnap(); toast(n === 1 ? 'Your pick is in your plans' : `Your ${n} picks are in your plans`); if (view === 'cal') renderCal(false); } }
+/* ---------- Featured: the place at the top of the calendar (featured.js), only while the founder's switch is on ---------- */
+let feat = { at: 0, items: [], el: null, sig: '' };
+const featOf = id => ctl.featured === true && window.EscFeatured ? feat.items.find(f => f.id === id) : null, featPic = f => `${SB_URL}/storage/v1/object/public/featured/${f.photo.p}`;
+async function loadFeatured() { if (ctl.featured !== true || !user || Date.now() - feat.at < 3e5) return; feat.at = Date.now(); if (!feat.sig) { const h = ls.get('feat', null); if (h && h.length) { feat.items = h; feat.sig = JSON.stringify(h); featUp(); } }
+  const { data, error } = await sb.rpc('featured_now'); if (error || !data) return; const L = (data.on && data.items) || [], sig = JSON.stringify(L); if (sig === feat.sig) return; feat.items = L; feat.sig = sig; feat.el = null; ls.set('feat', L); featUp(); }
+async function featUp() { if (!feat.items.length) { if (view === 'cal' && document.querySelector('#v-cal .ft-box')) renderCal(false); return; } try { if (!$('ftCss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'ftCss'; l.rel = 'stylesheet'; l.href = 'featured.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); }); await loadLib('featured.js?v=1', () => window.EscFeatured); } catch (e) { return; } if (view === 'cal' && !document.querySelector('.dc,.full,.spn-o')) { if ($('wkDk')) wkAt = $('wkDk').scrollLeft; renderCal(false); } }
+/* made once and kept, so it doesn't start again every time the calendar is redrawn */
+function putFeatured(box) { loadFeatured().catch(() => {}); if (ctl.featured !== true || !window.EscFeatured) return; const td = ttToday(), L = feat.items.filter(f => (f.end || f.date) >= td); if (!L.length) return; const F = EscFeatured;
+  if (!feat.el) { const d = document.createElement('div'), T = F.turn(L), S = window.EscScenes; d.innerHTML = F.strip(T, { photo: featPic, scene: x => S ? S.html(S.kind({ category: x.cat, title: x.title }), { starts: x.starts }) : '', saved: saves, place: x => EscWeekend.spot({ place: x.place, area: x.area }) }); feat.el = d.firstElementChild; const hit = (x, w) => sb.rpc('featured_hit', { p_id: x.fid, p_what: w }).then(() => {}, () => {});
+    F.run(feat.el, T, { seen: x => { const k = 'ftd_' + x.fid; if (ls.get(k, '') === ttToday()) return; ls.set(k, ttToday()); hit(x, 'seen'); }, open: x => { hit(x, 'open'); openOn(x.date, x.id); }, register: x => { if (x.k === 'esc') return openBooking(x.id); sb.rpc('listing_click', { p_id: x.id }).then(() => {}, () => {}); window.open(x.link, '_blank', 'noopener'); },
+      save: async (x, b) => { const on = !saves[x.id]; b.disabled = true; const e = on ? await savePlan(x.id) : await dropPlan(x.id); b.disabled = false; if (e) return toast(friendly(e)); saveSnap(); toast(on ? 'Saved to your plans' : 'Off your plans'); } }); }
+  F.saved(feat.el, saves); box.prepend(feat.el); if (feat.el._at) feat.el.querySelector('.ft-t').scrollLeft = feat.el._at; F.mark(box, L.filter(x => x.k === 'out')); }
 async function openSpin(from) { ls.set('spun', 1); try { const P = await pickLib(); await loadLib('spin.js?v=1', () => window.EscSpin); EscSpin.init({ ...P.x(), snd }); loadSound().catch(() => {}); EscSpin.open(from && from.id ? from : $('wkSpin')); } catch (e) { toast('No connection. Try again in a moment.'); } }
 async function openPick() { try { return (await pickLib()).open(); } catch (e) { toast('No connection. Try again in a moment.'); } }
 /* open a day's card from anywhere, on the right month */
 function openOn(day, id) { const y = +day.slice(0, 4), m = +day.slice(5, 7) - 1; if (view !== 'cal') setView('cal'); if (calY !== y || calM !== m) { calY = y; calM = m; calFl = 'all'; renderCal(false); } openDayCard(day, null, id); }
 /* Send an event (sendin.js) and the once-a-day "opened the calendar" mark that tells us if it's worth coming back to */
-async function sendLib() { await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('sendin.js?v=4', () => window.EscSendIn); if (!sendLib.up) { sendLib.up = true; EscSendIn.init({ sb, esc, toast, friendly, openFull, shrink, openOn, today: ttToday, cats: EscCal.CATS, userId: () => user.id, day: d => EscWeekend.day(d), sent: () => { ls.set('sentin', 1); if (view === 'cal') renderCal(false); } }); } return EscSendIn; }
+const hostWait = async on => { const { data, error } = await sb.rpc('host_wait_me', on === undefined ? {} : { p_on: on }); if (error) throw error; return data; };
+async function sendLib() { await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('getfeatured.js?v=2', () => window.EscFeat); await loadLib('sendin.js?v=6', () => window.EscSendIn); if (!sendLib.up) { sendLib.up = true; EscSendIn.init({ sb, esc, toast, friendly, openFull, shrink, openOn, today: ttToday, cats: EscCal.CATS, userId: () => user.id, day: d => EscWeekend.day(d), featOn: () => ctl.featured === true, wait: () => 'featured' in ctl ? hostWait : null, step: w => 'featured' in ctl && sb.rpc('host_step', { p_what: w, p_from: 'app' }).then(() => {}, () => {}), sent: () => { ls.set('sentin', 1); if (view === 'cal') renderCal(false); } }); } return EscSendIn; }
 /* something shared to Escapaid from another app (Android): sw.js keeps it for a moment, we pick it up once */
 async function sharedIn() { try { const c = await caches.open('escapaid-share'), t = await c.match('shared-text'), f = await c.match('shared-pic'); if (!t && !f) return null; const s = t ? await t.json() : {}; if (f) s.pic = await f.blob(); await caches.delete('escapaid-share'); return s; } catch (e) { return null; } }
 async function sendIn(mine, sh) { try { (await sendLib()).form(mine, sh); } catch (e) { toast('No connection. Try again in a moment.'); } }
@@ -434,8 +452,8 @@ function renderCal(animate) {
   const info = e => { const p = PLACES.find(x => x.seq && e.name && e.name.includes(x.name)), parts = (e.name || '').split('·');
     return { title: (parts[1] || parts[0]).trim(), tag: /born to roam/i.test(e.name) ? 'Born to Roam' : 'Escapaid', detail: [parts.length > 1 ? parts[0].trim() : '', p ? p.area : ''].filter(Boolean).join(' · '), place: p }; };
   const cnt = calCounts[calY + '-' + calM] || {};
-  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<section class="hst" aria-label="For hosts"><h3>Hosting something?</h3><p>Put your hike, run, ride, class or fun day on the calendar. It\'s free, and you\'ll see how many people save it.</p><div class="wk-two"><button class="btn go" id="calHost">Add my event</button><button class="btn" id="calFeat">Get featured</button></div></section><section class="hst sco" aria-label="Send in an event"><h3>Seen something we don\'t have?</h3><p>Send the link or a screenshot. We check it, add it, and tell you when it\'s live.</p><button class="btn wide" id="calSend">Send it in</button></section><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
-  wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(false); $('calHost').onclick = () => sendIn(true); $('calFeat').onclick = async () => { try { (await sendLib()).featured(); } catch (e) { toast('No connection. Try again in a moment.'); } }; if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
+  box.innerHTML = weekendHTML() + EscCal.html(calY, calM, calEvents, info, { list: calList, counts: cnt, filter: calFl, months: ctl.t_months, watch: ctl.t_watch, days: ctl.t_days }) + (ctl.tips ? '<section class="hst" aria-label="For hosts"><h3>Hosting something?</h3><p>' + (SHELL === 'ios' ? 'Listing it is free. We check it, add it, and tell you when it\'s live.' : ctl.featured === true ? 'Put it where people look first. Featured keeps it at the top all week.' : 'Put it where people look first. Featured is coming soon.') + '</p>' + (SHELL === 'ios' ? '' : '<button class="btn go wide fe-b" id="calFeat"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.500l2.500 5.300 5.800.800-4.200 4 1 5.800L12 16.600l-5.100 2.800 1-5.800-4.200-4 5.800-.800z"/></svg>Get featured</button>') + '<button class="btn wide" id="calHost">Add my event, free</button></section><section class="hst sco" aria-label="Send in an event"><h3>Seen something we don\'t have?</h3><p>Send the link or a screenshot. We check it, add it, and tell you when it\'s live.</p><button class="btn wide" id="calSend">Send it in</button></section><div class="panel" id="calSent" hidden></div>' : calList.length ? `<a class="cal-sug" href="https://ig.me/m/official.escapaid" target="_blank" rel="noopener">Know an event we should add? <b>Message us</b></a>` : '');
+  putFeatured(box); wireWeekend(box); if ($('calSend')) { $('calSend').onclick = () => sendIn(false); $('calHost').onclick = () => sendIn(true); if ($('calFeat')) $('calFeat').onclick = async () => { try { (await sendLib()).featured(); } catch (e) { toast('No connection. Try again in a moment.'); } }; if (ls.get('sentin', 0)) sendLib().then(E => E.list($('calSent'))).catch(() => {}); }
   if (!animate || RM) box.querySelector('.calp').classList.add('still');
   const yr = box.querySelector('.cal-yr'), yc = yr.querySelector('[aria-current]'); if (yc) yr.scrollLeft = yc.offsetLeft - yr.offsetLeft - (yr.clientWidth - yc.offsetWidth) / 2;
   yr.querySelectorAll('[data-ym]').forEach(b => b.onclick = () => { calFl = 'all'; calY = +b.dataset.ym.slice(0, 4); calM = +b.dataset.ym.slice(5) - 1; renderCal(true); });
@@ -1079,6 +1097,9 @@ function handleGo(q) {
   if (go === 'registry' && isStaff) { const sc = p.get('sec'); reg.secs = reg.secs || {}; if (sc === 'bookings' || sc === 'credits') { staffSub = sc === 'bookings' ? 'events' : 'people'; reg.secs[staffSub] = sc; } else if (sc === 'members' || sc === 'accounts') { staffSub = 'people'; reg.secs.people = 'everyone'; } else staffSub = 'todo'; setView('staff'); }
   else if (go === 'tip') { setView('cal'); setTimeout(async () => ctl.tips ? sendIn(p.get('mine') === '1', p.get('shared') ? await sharedIn() : null) : toast('This switches on soon. For now, message us on Instagram.'), 300); }
   else if (go === 'sentin' && ['founder', 'admin'].includes(staffRole)) { window.__calTab = 'sent'; reg.secs = reg.secs || {}; reg.secs.events = 'calendar'; staffSub = 'events'; setView('staff'); }
+  else if (go === 'roambook') { setView('roam'); openBook({ add: p.get('add') === '1' }); }
+  else if (go === 'meet') bookOpen() ? meetBook(true).catch(() => toast('No connection. Try again in a moment.')) : 0;
+  else if (go === 'board') { setView('social'); setTimeout(openEscBoard, 120); }
   else if (go === 'gift') openGift(true).catch(() => toast('No connection. Try again in a moment.'));
   else if (go === 'missions' && ['founder', 'admin'].includes(staffRole)) staffGo('missions');
   else if (go === 'routine' && isStaff) { setView('staff'); setTimeout(openRoutine, 80); }
@@ -1106,7 +1127,15 @@ let calList = [], calCounts = {}, calFl = 'all';
 /* Switches and wording the founder and admins change in Staff, Events, Calendar, Controls (patch 32). These are the values until that loads. */
 const CTL0 = { weekend_panel: true, public_page: true, public_next: 3, crew_going: true, did_you_go: true, rides: false, reminders: false, reminder_day: 4, reminder_hour: 18, feed_no: '', t_months: '', t_watch: '', t_panel: '', t_headline: '', t_intro: '', t_push_title: '', t_push_end: '' };
 let ctl = { ...CTL0, crew_going: false, did_you_go: false };
-async function loadControls() { const { data, error } = await sb.from('app_controls').select('k,v'); if (!error && data && data.length) ctl = { ...CTL0, ...Object.fromEntries(data.map(r => [r.k, r.v])) }; }
+async function loadControls() { const { data, error } = await sb.from('app_controls').select('k,v'); if (!error && data && data.length) ctl = { ...CTL0, ...Object.fromEntries(data.map(r => [r.k, r.v])) }; if (+ctl.min_build > BUILD) newer(); }
+/* This copy is older than the database can work with. On the website: fetch the new one and open it, once by itself, then by a tap. In a store app: send them to their store. */
+async function newer() {
+  if ($('newer')) return; const web = SHELL === 'web', go = async () => { try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) {} setTimeout(() => location.reload(), 900); };
+  if (web && navigator.onLine !== false && ls.get('newer_for', 0) !== +ctl.min_build) { ls.set('newer_for', +ctl.min_build); return go(); }
+  const d = document.createElement('div'); d.id = 'newer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Update Escapaid');
+  d.innerHTML = `<div><svg viewBox="23 17 1957 707" width="132" aria-hidden="true"><use href="#escMark"/></svg><h2>There's a newer Escapaid</h2><p>Update to carry on. Your plans, cards and bookings are all safe.</p>${web ? '<button class="btn go" type="button">Update now</button>' : `<p class="muted">Open ${SHELL === 'ios' ? 'the App Store' : 'the Play Store'} and tap Update.</p>`}</div>`;
+  document.body.appendChild(d); const b = d.querySelector('button'); if (b) { b.onclick = () => { b.disabled = true; b.textContent = 'Updating…'; go(); }; b.focus(); }
+}
 /* Saved plans: outside events a member saved, with a private note, and whether their Crew can see they're going */
 let saves = {}, crewGo = {};
 const grown = () => !(profile.dob && age(profile.dob) < 18);
@@ -1353,7 +1382,9 @@ function sceneHTML(k) {
   return '<i class="sc-rays"></i><i class="sc-orb"></i>';
 }
 /* the banner on an event card: a picture of the thing you'd be doing, under a sky that matches the start time (films.js) */
-const band = (x, chip, v) => `<div class="dc-band">${EscScenes.html(EscScenes.kind(x), { starts: x.starts, flip: v % 2 === 1, v })}<div class="dc-top">${chip}</div></div>`;
+const band = (x, chip, v) => { const f = featOf(x.id); return `<div class="dc-band">${f && f.photo ? `<img class="ft-dp" src="${featPic(f)}" alt="" decoding="async" style="object-position:${+f.photo.x || 50}% ${+f.photo.y || 40}%">` : EscScenes.html(EscScenes.kind(x), { starts: x.starts, flip: v % 2 === 1, v })}<div class="dc-top">${f && x.date >= ttToday() ? `<span class="dc-chip">${f.kind === 'pick' ? 'Our pick' : 'Featured · ' + EscFeatured.LABEL[f.kind]}</span>` : chip}</div></div>`; };
+/* the three reasons a host gave, on their event's card */
+const featWhy = id => { const f = featOf(id); return f && (f.why || []).length ? `<ul class="ft-w">${f.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''; };
 let dcOpen = null;
 /* under a saved event: a private note, and whether their Crew can see they're going */
 function drawPlan(el, id) { if (!el) return; const p = saves[id]; if (!p) { el.innerHTML = ''; return; }
@@ -1407,7 +1438,7 @@ function openDayCard(day, from, focusId) {
     const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
     const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>', gift = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3.5-5-3.5-5-1.2 0 1.4 2.8 1.2 5 1.2zm0 0c1.5-3.5 5-3.5 5-1.2 0 1.4-2.8 1.2-5 1.2z"/></svg>';
     return `<article class="dc-card dc-ev" data-card="${e.id}">${band(e, `<span class="dc-chip esc">${done ? 'Roamed ✓' : esc(f.tag)}</span>`, v)}
-      <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3><p class="dc-place">${pin}${esc(place || 'Place TBA')}</p>
+      <div class="dc-body"><small class="dc-kick">${esc(kick)}</small><h3 class="dc-title">${esc(f.title)}</h3><p class="dc-place">${pin}${esc(place || 'Place TBA')}</p>${featWhy(e.id)}
       <ul class="dc-rows"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>Starts</small>${esc(EscWeekend.known(e.starts) || 'TBA')}</span></li>${up && !done ? `${ourPrice(e) ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg><span><small>Cost</small>${esc(ourPrice(e))}</span></li>` : ''}${ourClose(e) ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span><small>Bookings</small>${ourClose(e) < ttToday() ? 'Closed' : 'Open until ' + EscWeekend.day(ourClose(e), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ (\d)/, '\u00a0$1').replace(/(\d) /, '$1\u00a0')}</span></li>` : ''}` : ''}${mission ? `<li>${flag}<span><small>Mission</small>${esc(mission)}</span></li>` : ''}<li>${gift}<span><small>Earn</small>${earnLine(e, f)}</span></li></ul>
       <div class="dc-act">${!done && up ? `<button class="btn go" data-dc="book" data-id="${e.id}">Book</button>` : done ? `${photo ? `<button class="btn go" data-dc="proof" data-id="${e.id}">Mission complete</button>` : ''}<p class="dc-note">You were there. It's on your Trail Card.</p>` : ''}</div>${up && !done ? flagBtn(e.id) : ''}</div></article>`; };
   const lsCard = (l, v) => { const c = cnt[l.id] || {}, cx = l.status === 'cancelled', up = day >= ttToday(), sg = EscWeekend.sign(l, ttToday()), gone = sg === 'full' || sg === 'closed';
@@ -1417,7 +1448,7 @@ function openDayCard(day, from, focusId) {
     const KN = EscWeekend.known, tbaT = !KN(l.starts), tbaP = !KN(l.venue), place = EscWeekend.spot({ place: l.venue, area: l.area }), tell = up && !cx && (tbaT || tbaP) && ctl.reminders === true;   // announced later: savers hear about it
     const when = [KN(l.starts) || 'TBA', l.end_date && l.end_date !== l.date ? 'until ' + new Date(l.end_date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
     return `<article class="dc-card dc-ox${cx ? ' cx' : ''}" data-card="${l.id}">${band(l, `<span class="dc-chip${gone && up ? ' dc-no' : ''}">${cx ? 'Cancelled' : gone && up ? EscWeekend.SIGNS[sg] : 'Around T&amp;T · ' + esc(lsCat(l))}</span>`, v)}
-      <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3><p class="dc-place">${pin}${esc(place)}</p>
+      <div class="dc-body"><small class="dc-kick">${l.organiser ? 'Hosted by ' + esc(l.organiser) : 'Outside event'}</small><h3 class="dc-title">${esc(l.title)}</h3><p class="dc-place">${pin}${esc(place)}</p>${featWhy(l.id)}
       <ul class="dc-rows"><li>${clock}<span><small>Starts</small>${esc(when)}</span></li><li>${tag}<span><small>Cost</small>${esc(KN(l.price) || 'TBA')}</span></li>${up && !cx ? `<li class="sg-${sg || 'na'}">${bellI}<span><small>Sign-up</small>${sg === 'full' ? 'Booked out' : sg === 'closed' ? 'Closed' : sg === 'open' ? 'Open' + (l.closes_on && l.closes_on >= ttToday() ? l.closes_on === ttToday() ? ', closes today' : ' until ' + EscWeekend.day(l.closes_on, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ (\d)/, '\u00a0$1').replace(/(\d) /, '$1\u00a0') : '') : 'TBA'}</span></li>` : ''}${(l.tags || []).length ? `<li>${heart}<span><small>Good for</small>${esc(EscWeekend.suits(l).join(', '))}</span></li>` : ''}${EscWeekend.noteOf(l.note) ? `<li>${note}<span><small>Good to know</small>${esc(EscWeekend.noteOf(l.note))}</span></li>` : ''}</ul>
       ${cx ? '<p class="dc-note">The organiser has cancelled this one.</p>' : `<div class="dc-act">${l.link && up ? `<button class="btn ${gone ? 'dc-ghost' : 'go'}" data-dc="reg" data-id="${l.id}">${gone ? 'Organiser\'s page' : 'Register'} <span aria-hidden="true">↗</span></button>` : ''}${up ? `<button class="btn ${l.link ? 'dc-ghost' : 'go'} dc-int" data-dc="int" data-id="${l.id}" aria-pressed="${!!saves[l.id]}">${saves[l.id] ? 'Saved ✓' : 'Save it'}</button>` : ''}</div><div class="dc-plan" data-plan="${l.id}"></div>${up ? `<div class="dc-quick"><button data-dc="cal" data-id="${l.id}">Add to calendar</button>${!tbaP ? `<button data-dc="map" data-id="${l.id}">Directions</button>` : ''}<button data-dc="send" data-id="${l.id}">Send to a friend</button></div><p class="dc-more">${crewGo[l.id] ? `<b>${esc(crewLine(l.id))}</b>` : c.interested > 2 ? `${c.interested} people saved this` : tell ? `Save it and we'll tell you when the ${tbaT ? tbaP ? 'time and place are' : 'time is' : 'place is'} announced.` : ''}</p>` : ''}`}
       <p class="dc-fine">Not an Escapaid event. Details come from the organiser and can change, so check their page before you go.</p>${up && !cx ? flagBtn(l.id) : ''}</div></article>`; };
@@ -1466,7 +1497,7 @@ function openDayCard(day, from, focusId) {
       b.setAttribute('aria-pressed', !was); b.textContent = was ? 'Save it' : 'Saved ✓'; drawPlan(o.querySelector(`[data-plan="${id}"]`), id); if (!was) toast('Saved to your plans'); return; }
     if (k === 'flag') { const l = calList.find(x => x.id === b.dataset.id), e = l ? null : calEvents.find(x => x.id === b.dataset.id); return (l || e) && flagSheet(b.dataset.id, l ? l.title : calInfo ? calInfo(e).title : e.name); }
     if (k === 'cal') { const l = calList.find(x => x.id === b.dataset.id); return l && calendarSheet(l); }
-    if (k === 'map') { const l = calList.find(x => x.id === b.dataset.id); return l && window.open(EscWeekend.maps({ place: l.venue, area: l.area }), '_blank', 'noopener'); }
+    if (k === 'map') { const l = calList.find(x => x.id === b.dataset.id); const u = l && EscWeekend.maps({ place: l.venue, area: l.area }); return u && (wayTo(u) || window.open(u, '_blank', 'noopener')); }
     if (k === 'send') { const l = calList.find(x => x.id === b.dataset.id); return l && sendEvent(l); }
     if (k === 'celebrate') { close(); return openBdaySheet(); }
     if (k === 'tile') { close(); setView('me'); return meGo('bday'); }
@@ -1600,12 +1631,16 @@ async function giveGift(force) { await loadLib('gift.js?v=4', () => window.EscGi
   EscGift.init({ mute: () => !allSnd(), peek: () => ['founder', 'admin'].includes(staffRole), sound: loadSound, esc, openFull, still: RM, name: () => String(profile.display_name || 'you').trim().split(/\s+/)[0], scene: k => EscScenes.html(k, { light: 'gold' }), pack: () => packHTML('mission', 3), logo: c => `<svg class="${c}" viewBox="23 17 1957 707" aria-hidden="true"><use href="#escMark"/></svg>`,
     cards: () => window.EscRewards && EscRewards.got ? EscRewards.got() : [], stamp: c => EscRewards.card(c), blank: () => window.EscRewards ? EscRewards.card() : '', has: k => k === 'map' ? mapOpen() : ctl.activity === 'on' && grown(), done: go => { if (go) setView(go === 'map' ? 'map' : 'cal'); setTimeout(() => celebrateBadges(), 700); } });
   EscGift.open(today <= GIFT.xmas ? 'xmas' : 'holiday', wrapped ? Date.parse(GIFT.from + 'T00:00:00-04:00') : 0); }
+/* the Roambook, for whoever was already here when it opened to them (roambook/meet.js). Once, on any of their phones. Not for people who met it in the sign-up, or who've already made theirs */
+const meetSeen = () => !!(ls.get('wn_rbk_' + user.id, 0) || (user.user_metadata || {}).ob_rb);
+async function meetBook(force) { await bookLib(); const S = EscDiary.core.state(), G = Object.values(S.covers || {}); if (!EscRoambook.on()) return false; if (!force && ((S.seen || []).includes('meet') || G.length)) { ls.set('wn_rbk_' + user.id, 1); return false; } await loadLib('roambook/meet.js?v=1', () => window.EscMeet); const P = EscRoambook.all().sort((a, b) => b.date.localeCompare(a.date)), top = P.find(p => (p.photos || []).length), photo = top ? await EscDiary.core.photo(top.photos[0]).catch(() => null) : null;
+  if (!force && document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return false; ls.set('wn_rbk_' + user.id, 1); EscDiary.core.saw('meet'); EscRoambook.hand('EscMark'); EscMeet.open({ esc, openFull, name: String(profile.display_name || '').trim().split(/\s+/)[0].slice(0, 14), count: P.length, photo, title: top && top.title, cover: G[G.length - 1], still: RM, buzz, go: () => { setView('roam'); setTimeout(() => openBook({}), 80); } }); return true; }
 async function checkWhatsNew(n = 0) {
   if (!profile || !bdayOK()) return; { const d = ttToday(); if (d >= GIFT.wrap && d < GIFT.from) return; }   // the day before, nothing gives it away
-  const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0) && !giftDue()) return;
+  const key = 'wn_' + WHATS_NEW.id + '_' + user.id; if (ls.get(key, 0) && !giftDue() && (!bookOpen() || meetSeen())) return;
   if (document.querySelector('#tour, .full, .bdg-cel, .dc, .sheet:not([hidden])')) return n < 10 && setTimeout(() => checkWhatsNew(n + 1), 4000);
   if (giftDue()) try { return await openGift(); } catch (e) {}   // no signal: the plain list instead
-  if (ls.get(key, 0)) return;
+  if (ls.get(key, 0)) return void await meetBook().catch(() => {});   // one thing each time they open the app
   ls.set(key, 1);
   const o = openFull(`<div class="wn"><small class="bd-k">New in Escapaid</small><h2 class="wn-h">${WHATS_NEW.title}</h2>
     <p class="bd-l">${WHATS_NEW.lead}</p>
@@ -1707,7 +1742,7 @@ async function openProfile(handle, onChange) {
   if (error) { B.innerHTML = `<div class="panel"><p style="margin:0">${/roamer_profile/.test(error.message) ? 'Profiles open soon.' : esc(error.message.replace(/^.*?:\s/, ''))}</p></div>`; return; }
   const ini = t => esc(String(t || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const draw = () => { const ac = p.can_see && p.accent && ACCENTS[p.accent];
-    const btn = p.me ? '<span class="chip">You</span>' : `<button class="btn ${p.following || p.requested ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.requested ? 'Requested' : p.follows_me ? 'Follow back' : 'Follow'}</button>`;
+    const btn = p.me ? bookOpen() ? '<div class="rb-at" id="rbMe"></div>' : '<span class="chip">You</span>' : `<button class="btn ${p.following || p.requested ? '' : 'go'}" id="rpF">${p.following ? 'Following' : p.requested ? 'Requested' : p.follows_me ? 'Follow back' : 'Follow'}</button>`;
     B.innerHTML = `<div class="rp"${ac ? ` style="--ac:${ac[0]};--ac2:${ac[1]}"` : ''}>
     ${p.can_see ? bannerHTML(p) : `<div class="rp-ban">${BASE_BANNER}</div>`}
     <div class="rp-hd">${rpAvatar(p, ini)}${btn}</div>
@@ -1722,6 +1757,7 @@ async function openProfile(handle, onChange) {
       <div id="rpLately"></div><div class="rp-posts"><div class="rp-ph"><b>Posts</b><span class="soc-soon">Coming soon</span></div><div class="rp-grid">${'<i></i>'.repeat(6)}</div><p class="muted">Trail photos, trips and the places they find will show here.</p></div>`
     : `<div class="rp-lock"><b>🔒 Private profile</b><p>${p.requested ? 'Request sent. You\'ll see their profile once they approve it.' : 'Only followers they approve can see it. Tap Follow to ask.'}</p></div>`}
     <p class="rp-vis">${p.me ? (p.visibility === 'private' ? 'Private: only followers you approve see your profile.' : 'Public: anyone on Escapaid can see your profile.') + ' Change it in Me.' : ''}</p>${p.me ? '' : '<button class="link rp-more" id="rpMore">Report or block</button>'}</div>`;
+    if ($('rbMe')) bookLib().then(() => { const e = $('rbMe'); if (e && EscRoambook.on()) EscRoambook.small(e, 80, 'me'); }, () => {});
     if (window.EscSocial && p.following && !p.me) EscSocial.lately(o.querySelector('#rpLately'), p.handle); const mo = o.querySelector('#rpMore'); if (mo) mo.onclick = () => safetyMenu(p, () => { o.querySelector('.full-x').click(); onChange && onChange(); });
     const r = o.querySelector('#rpReq'); if (r) r.onclick = () => { o.querySelector('.full-x').click(); followRequests(); };
     o.querySelectorAll('.rp-cn[data-fl]').forEach(b => b.onclick = () => openFollowList(p.handle, b.dataset.fl, p.display_name, async () => {
@@ -1768,7 +1804,7 @@ const saveFile = async (name, obj, type = 'application/json') => { const blob = 
 async function downloadMine(btn) { btn.disabled = true;
   const own = (t, c, k) => sb.from(t).select(c || '*').eq(k || 'user_id', user.id).then(r => r.data || [], () => []);
   const [bk, ck, cr, pk, cd, fo, fr] = await Promise.all([own('event_bookings'), own('checkins'), own('credit_ledger'), own('packs'), own('sticker_instances', '*', 'owner_id'), own('follows', '*', 'follower'), own('follows', '*', 'followee')]), sv = await own('listing_saves'), ti = await sb.rpc('my_tips').then(r => (r.data || {}).sent, () => undefined), fl = await sb.rpc('my_flags').then(r => r.data || undefined, () => undefined);
-  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}), diary: await sb.rpc('my_diary').then(r => (r.data || {}).rows, () => undefined) }); btn.disabled = false; toast('Your data file is ready'); }
+  saveFile('escapaid-my-data-' + ttToday() + '.json', { made: new Date().toISOString(), email: user.email, profile, bookings: bk, check_ins: ck, credits: cr, packs: pk, wild_cards: cd, following: fo, followers: fr, saved_plans: sv, events_sent: ti, mistakes_reported: fl, ...('proofs' in ctl && window.EscRewards ? EscRewards.mine() : {}), ...(window.EscSocial ? EscSocial.mine() : {}), ...(await sb.rpc('my_diary').then(r => ({ diary: (r.data || {}).rows, roambook_covers: ((r.data || {}).book || {}).covers }), () => ({}))) }); btn.disabled = false; toast('Your data file is ready'); }
 function deleteSheet() {
   openSheet(`<h2>Delete my account</h2><p class="muted">This can't be undone. Your profile, photo, crew, badges and Wild Cards go, and you won't be able to sign in again. We keep past payments and check-ins without your contact or health details, because the accounts have to add up.</p>
     <p class="muted">Your HOF membership is separate. To end that, message HOF.</p>
@@ -1776,7 +1812,7 @@ function deleteSheet() {
     <div class="err" id="delErr" role="alert"></div><button class="btn wide danger" id="delGo" disabled>Delete my account</button><button class="link" id="delNo">Keep my account</button>`);
   $('delH').oninput = () => { $('delGo').disabled = $('delH').value.trim().replace(/^@/, '').toLowerCase() !== profile.handle; }; $('delNo').onclick = closeSheet;
   $('delGo').onclick = async () => { const b = $('delGo'); b.disabled = true; b.textContent = 'Deleting…';
-    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } if ('diary' in ctl) { const dp = await sb.storage.from('diary').list(user.id, { limit: 1000 }); if (dp.data && dp.data.length) await sb.storage.from('diary').remove(dp.data.map(f => user.id + '/' + f.name)); } } catch (e) {}
+    try { const { data } = await sb.storage.from('avatars').list(user.id); if (data && data.length) await sb.storage.from('avatars').remove(data.map(f => user.id + '/' + f.name)); const fl = await sb.storage.from('flyers').list(user.id); if (fl.data && fl.data.length) await sb.storage.from('flyers').remove(fl.data.map(f => user.id + '/' + f.name)); if ('proofs' in ctl) { const pf = await sb.storage.from('proofs').list(user.id); if (pf.data && pf.data.length) await sb.storage.from('proofs').remove(pf.data.map(f => user.id + '/' + f.name)); } if ('diary' in ctl) { for (let i = 0; i < 20; i++) { const dp = await sb.storage.from('diary').list(user.id, { limit: 500 }); if (!dp.data || !dp.data.length) break; const rm = await sb.storage.from('diary').remove(dp.data.map(f => user.id + '/' + f.name)); if (rm.error) break; } } } catch (e) {}
     const { error } = await sb.rpc('delete_my_account', { p_confirm: profile.handle });
     if (error) { $('delErr').textContent = soon(error, 'delete_my_account', 'Message us at escapaid.tt@gmail.com and we\'ll delete it for you.'); b.disabled = false; b.textContent = 'Delete my account'; return; }
     toast('Your account is deleted. Walk good.'); setTimeout(signOutNow, 1200); };
@@ -1917,7 +1953,7 @@ async function renderCrew() {
 function renderSocial() {
   socStale = false;
   $('v-social').innerHTML = `
-  <section id="socAd" class="ad6"></section>
+  <div id="socBd"></div>
   <button class="me-lb" id="socLb" style="margin-top:16px"><span class="me-lb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6v8M1 21h22"/><path d="m12 3 1.2 2.5 2.7.3-2 1.8.6 2.6L12 8.9l-2.5 1.3.6-2.6-2-1.8 2.7-.3z"/></svg></span><span><small>Escapaid</small><b>Leaderboard</b><em>See where you rank on Wild Cards and hikes</em></span><i>›</i></button>
   <div data-sxbar></div><div id="crewLately"></div>
   <section class="crew" id="crew"></section>
@@ -1931,9 +1967,18 @@ function renderSocial() {
   $('socLb').onclick = openEscBoard; renderCrew(); if (window.EscSocial) { EscSocial.draws(); EscSocial.feed($('crewLately')); } playSocAd();
 }
 const ICO_FIVE = '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 14a1.6 1.6 0 0 1 2.5-2l.9 1"/>';
-function playSocAd() {
-  if (!window.SocAd) return;
-  try { SocAd.mount($('socAd'), { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); }
+const adIn = el => { try { SocAd.mount(el, { five: ICO_FIVE, tile: d => tileHTML(d, { reveal: true }), design: id => designs.find(x => x.id === id), trail: (n, st, f, a) => TrailCard.html(n, st, f, a), logo: TrailCard.logo }); } catch (e) { console.error('Socials ad', e); } return { restart: () => window.SocAd && SocAd.seek(0) }; };
+/* the billboard (billboard.js): what staff put up on Socials, with the ad as one of them. Nothing up but the ad, or no database file yet: the ad, exactly as it always was. The last list is kept on the phone, so it's there at once */
+const boardLib = async () => { if (!document.getElementById('blbCss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'blbCss'; l.rel = 'stylesheet'; l.href = 'billboard.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); }); return loadLib('billboard.js?v=1', () => window.EscBoard); };
+const boardPics = new Map(); async function boardPhoto(p) { if (boardPics.has(p)) return boardPics.get(p); const c = window.caches ? await caches.open('escapaid-board-1').catch(() => null) : null, k = location.origin + '/__board/' + p; let r = c ? await c.match(k).catch(() => null) : null, b = r ? await r.blob() : null; if (!b) { const { data, error } = await sb.storage.from('billboard').download(p); if (error || !data) return null; b = data; if (c) c.put(k, new Response(b)).catch(() => {}); } const u = URL.createObjectURL(b); boardPics.set(p, u); return u; }
+/* photos of things that have come down are cleared off the phone too */
+const boardTidy = L => { if (!window.caches) return; const on = new Set(L.flatMap(i => (i.photos || []).map(p => location.origin + '/__board/' + p.p))); caches.open('escapaid-board-1').then(async c => { for (const q of await c.keys()) if (!on.has(q.url)) c.delete(q); }).catch(() => {}); };
+let boardAt = 0, boardSig = '';
+async function drawBoard(L) { const el = $('socBd'); if (!el) return; const alone = !L || (L.length === 1 && L[0].k === 'ad'); if (alone) { if (el.querySelector('#socAd')) return; if (el._blb) { el._blb.off(); el._blb = null; } el.className = ''; el.innerHTML = '<section id="socAd" class="ad6"></section>'; return adIn($('socAd')); } if (!L.length) { if (el._blb) { el._blb.off(); el._blb = null; } el.className = ''; el.innerHTML = ''; return; } try { await boardLib(); } catch (e) { return drawBoard(null); } if ($('socBd') === el) EscBoard.mount(el, { items: JSON.parse(JSON.stringify(L)), ad: b => { b.className = 'ad6'; return adIn(b); }, photo: boardPhoto, go: boardGo, today: ttToday() }); }
+const boardGo = l => /^\?go=/.test(l) ? handleGo(l) : /^https:\/\//i.test(l) && window.open(l, '_blank', 'noopener');
+async function playSocAd() {
+  if (!window.SocAd) return; if (!user || !('billboard' in ctl)) return drawBoard(null); const key = 'board_' + user.id, had = ls.get(key, null); boardSig = JSON.stringify(had); drawBoard(had);
+  if (had && Date.now() - boardAt < 3e5) return; const { data, error } = await sb.rpc('billboard_now'); if (error || !Array.isArray(data)) return; boardAt = Date.now(); const s = JSON.stringify(data); if (s === boardSig) return; ls.set(key, data); boardSig = s; boardTidy(data); if (view === 'social') drawBoard(data); else socStale = true;
 }
 /* Location cards and mission photos (rewards.js): loads after sign-in, once the database has them */
 const reward = k => window.EscRewards && 'proofs' in ctl ? EscRewards[k]() : '';
@@ -1970,7 +2015,7 @@ async function nudgeNotif() { if (!user || !profile || !pushOK() || (isIOS && !s
   const b = document.createElement('div'); b.className = 'nudge off'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Notifications'); b.innerHTML = '<b>Want a heads-up?</b><p>We can tell you when a hike opens, a plan changes or your Crew cheers you on. You pick which ones, in Me.</p><div><button class="btn go">Turn on</button><button class="btn nu-n">Not now</button></div><button class="nu-x">Don’t ask again</button>';
   document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('off'))); const bye = () => { b.classList.add('off'); setTimeout(() => b.remove(), 420); };
   b.querySelector('.go').onclick = async e => { e.target.disabled = true; try { await enablePush(); toast('Notifications are on'); } catch (x) { toast(x.message); } bye(); }; b.querySelector('.nu-n').onclick = bye; b.querySelector('.nu-x').onclick = () => { ls.set(k, { off: 1 }); bye(); }; }
-const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=5', () => window.EscSeason).then(() => window.EscSeason);
+const xmasDue = () => { const d = ttToday().slice(5); return d >= '12-01' || d <= '01-06'; }, xmasOn = () => { try { return localStorage.getItem('esc_xmas') !== '0'; } catch (e) { return true; } }, loadXmas = () => loadLib('season.js?v=6', () => window.EscSeason).then(() => window.EscSeason);
 if (xmasDue() && xmasOn()) setTimeout(() => loadXmas().then(S => S.start()).catch(() => {}), 900);
 /* Activity in Me, high fives and Your Crew lately in Socials (social.js), once the database has them (file 10) */
 const reqFollow = async (id, was) => { const { error } = was ? await sb.from('follows').delete().eq('follower', user.id).eq('followee', id) : await sb.from('follows').insert({ follower: user.id, followee: id }); if (error) { toast(friendly(error)); return null; } if (was) return '';
@@ -2288,14 +2333,14 @@ function emailSheet() {
   $('emGo').onclick = async () => {
     const v = $('emNew').value.trim(), e = $('emErr'); e.textContent = '';
     if (!/^\S+@\S+\.\S+$/.test(v)) return e.textContent = 'Enter a valid email.';
-    $('emGo').disabled = true; const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: location.origin + location.pathname });
+    $('emGo').disabled = true; const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: HOME() });
     if (error) { e.textContent = friendly(error); $('emGo').disabled = false; return; }
     e.className = 'res ok'; e.textContent = 'Check your inbox (and your old one) to confirm the change.';
   };
 }
 async function sendReset(email, out) {
   if (!/^\S+@\S+\.\S+$/.test(email || '')) { out.textContent = 'Enter your email above first.'; return; }
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: HOME() });
   out.className = error ? 'err' : 'res ok';
   out.textContent = error ? friendly(error) : 'If that email has an account, a reset link is on its way. Open it on this device.';
 }
@@ -2408,6 +2453,10 @@ async function regCall(action, data) {
 }
 /* Two-tap confirm: first tap arms (and disarms itself after a few seconds), second tap runs. While it runs the button says so,
    and if it fails the reason shows right under the button as well as in a toast, so nothing ever fails silently. */
+/* directions, anywhere in the app: Google Maps starts from where the phone is. If they've saved a home (the map keeps it, on this phone only), they choose first */
+const homeAt = () => user ? ls.get('home_' + user.id, null) : null;
+function wayTo(url) { const h = homeAt(), to = decodeURIComponent((/destination=([^&]*)/.exec(url) || [])[1] || ''); if (!h || !h.at || to === h.at[1] + ',' + h.at[0]) return false; const o = document.createElement('div'), sv = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; o.className = 'wy'; o.innerHTML = `<div class="wy-in" role="dialog" aria-modal="true" aria-label="Directions"><h3>Where are you starting?</h3><a class="btn go" data-w href="${esc(url)}" target="_blank" rel="noopener">${sv('M12 3v3M12 18v3M3 12h3M18 12h3M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z')}From where I am</a><a class="btn" data-w href="${esc(url)}&amp;origin=${h.at[1]},${h.at[0]}" target="_blank" rel="noopener">${sv('M4 11.500L12 5l8 6.500M6.500 10v9h11v-9M10 19v-5h4v5')}From home</a><button class="wy-x">Not now</button><p>Opens Google Maps</p></div>`; const shut = () => { removeEventListener('keydown', key); o.remove(); }, key = e => e.key === 'Escape' && shut(); addEventListener('keydown', key); o.onclick = e => { if (e.target === o || e.target.closest('.wy-x')) shut(); else if (e.target.closest('a')) setTimeout(shut, 60); }; document.body.append(o); o.querySelector('a').focus({ preventScroll: true }); return true; }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="https://www.google.com/maps/dir/"]'); if (a && !('w' in a.dataset) && wayTo(a.href)) { e.preventDefault(); e.stopPropagation(); } }, true);
 const twoTap = (b, label, fn) => { let armed = false, t = null; const orig = b.textContent;
   const reset = () => { armed = false; b.textContent = orig; b.classList.remove('arm'); };
   b.onclick = async e => { e.preventDefault(); e.stopPropagation(); if (b.disabled) return;
@@ -2421,13 +2470,13 @@ const copyTxt = t => { try { navigator.clipboard.writeText(t); toast('Copied'); 
 const REG_GROUPS = {
   todo: [],
   people: [['everyone', 'Everyone'], ['team', 'Team list'], ['credits', 'Credits'], ['safety', 'Safety']],
-  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['map', 'Map'], ['news', 'News']]
+  events: [['events', 'Events'], ['bookings', 'Bookings'], ['calendar', 'Calendar'], ['missions', 'Missions'], ['map', 'Map'], ['book', 'Roambook'], ['featured', 'Featured'], ['news', 'News'], ['billboard', 'Billboard']]
 };
 async function renderRegistry(el, keep) {
   const g = reg.group || 'todo'; reg.secs = reg.secs || {};
   const redo = k => renderRegistry(el, k);
   if (g !== 'todo') {   // People and Events don't need the whole Register loaded
-    const secs = REG_GROUPS[g].filter(x => x[0] === 'missions' ? 'proofs' in ctl : x[0] === 'map' ? 'diary' in ctl && ['founder', 'admin'].includes(staffRole) : true), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
+    const secs = REG_GROUPS[g].filter(x => x[0] === 'missions' ? 'proofs' in ctl : x[0] === 'map' ? 'diary' in ctl && ['founder', 'admin'].includes(staffRole) : x[0] === 'book' ? 'book' in ctl && ['founder', 'admin'].includes(staffRole) : x[0] === 'billboard' ? 'billboard' in ctl && ['founder', 'admin'].includes(staffRole) : x[0] === 'featured' ? 'featured' in ctl && ['founder', 'admin'].includes(staffRole) : true), sec = secs.some(x => x[0] === reg.secs[g]) ? reg.secs[g] : secs[0][0];
     el.innerHTML = `<div class="reg-seg">${secs.map(([k, l]) => `<button data-s="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="regBody"></div>`;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { reg.secs[g] = b.dataset.s; redo(true); });
     const onB = el.querySelector('.reg-seg .on'); if (onB) onB.parentElement.scrollLeft = onB.offsetLeft - (onB.parentElement.clientWidth - onB.offsetWidth) / 2;
@@ -2436,8 +2485,13 @@ async function renderRegistry(el, keep) {
     if (sec === 'calendar') { B.innerHTML = escLoad(); try { await loadLib('links.js?v=1', () => window.EscLinks); await loadLib('staffcal.js?v=11', () => window.EscStaffCal); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }   // everything staff can change on the calendar: staffcal.js
       calWait = null; return EscStaffCal(B, staffCalX()); }
     if (sec === 'missions') { B.innerHTML = escLoad(); try { await missionLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscStaffMission.draw(B); }
+    if (sec === 'book') { B.innerHTML = escLoad(); try { await mapLib(); await loadLib('roambook/host.js?v=1', () => window.EscRoambook); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscRoambook.staff(B, { sb, esc, toast, friendly, founder: staffRole === 'founder', reload: loadControls }); }
     if (sec === 'map') { B.innerHTML = escLoad(); try { await mapLib(); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; } return EscDiary.staff(B); }
+    if (sec === 'featured') { B.innerHTML = escLoad(); try { if (!$('ftCss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'ftCss'; l.rel = 'stylesheet'; l.href = 'featured.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); }); await loadLib('featured.js?v=1', () => window.EscFeatured); await loadLib('staffeat.js?v=1', () => window.EscFeatStaff); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }
+      return EscFeatStaff.draw(B, { sb, esc, toast, friendly, shrink, twoTap, openFull, load: escLoad, uid: () => user.id, today: ttToday, title: evTitle, events: () => calEvents || [], scene: x => window.EscScenes ? EscScenes.html(EscScenes.kind({ category: x.cat, title: x.title }), { starts: x.starts }) : '', spot: x => EscWeekend.spot({ place: x.place, area: x.area }), pic: featPic, changed: async () => { feat = { at: 0, items: [], el: null, sig: '' }; ls.set('feat', null); await loadControls(); saveSnap(); } }); }
     if (sec === 'news') return renderNews(B);
+    if (sec === 'billboard') { B.innerHTML = escLoad(); try { await boardLib(); await loadLib('boardstaff.js?v=1', () => window.EscBoardStaff); } catch (e) { B.innerHTML = '<div class="panel"><p style="margin:0">No connection. Try again in a moment.</p></div>'; return; }
+      return EscBoardStaff.draw(B, { sb, esc, toast, friendly, shrink, twoTap, openFull, load: escLoad, uid: () => user.id, today: ttToday, title: evTitle, events: () => calEvents || [], ad: b => { b.className = 'ad6'; return adIn(b); }, photo: boardPhoto, book: () => ctl.book === 'on', changed: () => { boardAt = 0; socStale = true; } }); }
     if (sec === 'team') return renderTeam(B);
     if (sec === 'safety') return renderSafety(B);
     if (sec === 'everyone') return renderPeople(B, redo);
@@ -2728,8 +2782,15 @@ function fitTo(f, pad, dur) { const box = $('map'), W = box.clientWidth, H = box
 function placeCard() { const p = PLACES[sel], st = pst(p); $('placeCard').innerHTML = `<span class="pill ${st === 'done' ? 'done' : ''}">${{ done: 'Roamed ✓', next: 'Your next hike', lock: p.seq ? 'Season 1' : 'Coming later' }[st]}</span><h2 style="margin-top:10px">${esc(p.name)}</h2><div class="muted">${p.date ? p.date + ' · ' : ''}${esc(p.area)}</div><p>${esc(placeMission(p))}</p>`; }
 /* My map and my diary (map.js draws it, diary.js is what people use). Shows once the database has it (file 9) and the founder opens it. Until then, the small map below. */
 const mapOpen = () => ctl.diary === 'on' || (ctl.diary === 'team' && (onTeam || isStaff));
-async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=2', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=3'; l.onload = l.onerror = ok; document.head.appendChild(l); });
-  EscDiary.init({ sb, esc, toast, friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
+async function mapLib() { await Promise.all([loadLib('map.js?v=3', () => window.EscMap), loadLib('pin.js?v=1', () => window.EscPin), loadLib('diary.js?v=4', () => window.EscDiary)]); if (!document.getElementById('dcss')) await new Promise(ok => { const l = document.createElement('link'); l.id = 'dcss'; l.rel = 'stylesheet'; l.href = 'diary.css?v=4'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+  EscDiary.init({ sb, esc, toast: (...m) => window.EscRoambook && EscRoambook.shown && EscRoambook.api ? EscRoambook.api.say(m[0]) : toast(...m), friendly, shrink, openFull, escLoad, twoTap, openOn, store, ls, still: RM, uid: () => user.id, today: ttToday, add: EscWeekend.add, stamps: () => stamps, saves: () => saves, events: () => calEvents || [], list: () => calList.map(l => l.status === 'cancelled' ? { ...l, cancelled: true } : l), listing: id => calList.find(l => l.id === id), fixed: n => PLACES.find(p => p.name === n), book: o => bookOpen() && window.EscDiary.core.on() && (openBook(o), true), hikeCard: n => window.EscRewards && EscRewards.cardOf ? EscRewards.cardOf(n) : '', lead: ['founder', 'admin'].includes(staffRole), founder: staffRole === 'founder', reload: loadControls, sound: loadSound, snd }); }
+/* the Roambook (roambook/host.js): the same memories as the map, as a book. Switched on for a person by the database; ctl only says whether to look */
+const bookOpen = () => mapOpen() && (ctl.book === 'on' || (ctl.book === 'team' && (onTeam || isStaff)));
+let bookUp = null; const bookLib = () => bookUp ||= (async () => { await mapLib(); await loadLib('roambook/host.js?v=1', () => window.EscRoambook); await EscMap.data().catch(() => {}); if (!EscDiary.core.up()) await EscDiary.core.load();
+  EscRoambook.init({ diary: EscDiary.core, map: () => EscMap, toast, store, ls, uid: () => user.id, today: ttToday, name: () => String(profile.display_name || '').trim().split(/\s+/)[0].slice(0, 22), sound: () => !window.EscSound || EscSound.on('fx'), closed: () => EscDiary.refresh(), toMap: bookToMap }); })().catch(e => { bookUp = null; throw e; });
+const openBook = o => bookLib().then(() => EscRoambook.on() ? EscRoambook.open(o) : toast('Your Roambook isn\'t open yet.'), () => toast('Your Roambook needs a connection the first time.'));
+/* from a page to the real map, and back to the same page */
+function bookToMap(r, back) { setView('map'); setTimeout(async () => { try { await openMyMap(); EscDiary.show(r); } catch (e) {} }, 60); let b = $('rbBack'); if (b) b.remove(); b = document.createElement('button'); b.id = 'rbBack'; b.className = 'rb-back'; b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to my Roambook'; b.onclick = () => { b.remove(); EscDiary.live(false); back(); }; document.body.append(b); }
 async function openMyMap() { const el = $('myMap'); $('oldMap').hidden = true; el.hidden = false; if (!el.firstChild) el.innerHTML = escLoad('Opening your map');
   try { await mapLib(); await EscDiary.mount(el); } catch (e) { console.warn(e); el.innerHTML = '<div class="panel"><p style="margin:0 0 12px">The map needs a connection the first time.</p><button class="btn" id="mmAgain">Try again</button></div>'; $('mmAgain').onclick = () => { el.innerHTML = ''; openMyMap(); }; } }
 async function initMap() {
@@ -2767,7 +2828,7 @@ function safeInsets() { const d = document.createElement('div'); d.style.cssText
 function openOB(member) {
   if (obFrame) return; obMember = !!member;
   const f = document.createElement('iframe'); f.className = 'obframe'; f.title = 'Welcome to Escapaid';
-  f.src = 'welcome.html?v=5' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
+  f.src = 'welcome.html?v=6' + (member ? '&member=1' : ''); obFrame = f; document.body.appendChild(f);
   if (!obStageEl) { obStageEl = document.createElement('div'); obStageEl.className = 'obstage'; obStageEl.setAttribute('aria-hidden', 'true'); obStageEl.innerHTML = OB_STAGE; obRot = document.createElement('div'); obRot.className = 'obrot'; obRot.innerHTML = OB_ROT; }
   document.body.append(obStageEl, obRot); obFit(); addEventListener('resize', obFit); try { screen.orientation.addEventListener('change', obFit); } catch (e) {}
   bootHold = true; clearTimeout(obTimer);
@@ -2799,6 +2860,8 @@ function obInsets() { try { const [t, r, b2, l] = obStaged ? ['0px', '0px', '0px
 const obWin = () => obFrame && obFrame.contentWindow;
 window.escOB = {
   member: () => obMember,
+  /* is the Roambook open to everybody? A yes or no, for people with no account yet (book_open in the Roambook's database file) */
+  book: async () => { try { const { data } = await sb.rpc('book_open'); return data === true; } catch (e) { return false; } },
   ready() { if (!obFrame) return; obFrame.dataset.ready = 1; clearTimeout(obTimer);
     obInsets();
     document.body.classList.add('ob-on'); onBootOut = () => { try { obWin().obStart(); } catch (e) {} };
@@ -2806,7 +2869,7 @@ window.escOB = {
     if ($('boot').hidden) { const f = onBootOut; onBootOut = null; f && f(); } },
   async create(email, password, picks) {
     ls.set('ob_picks', picks);
-    try { const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { ob_interests: picks.interests, ob_pace: picks.pace } } });
+    try { const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: HOME(), data: { ob_interests: picks.interests, ob_pace: picks.pace, ...(picks.rb ? { ob_rb: 1 } : {}) } } });
       if (r.error) return { error: friendly(r.error) };
       return { state: r.data.session ? 'in' : 'confirm' };
     } catch (e) { return { error: friendly(e) }; } },
@@ -2815,11 +2878,11 @@ window.escOB = {
       if (r.error) { if (/not confirmed/i.test(r.error.message)) return { state: 'confirm' }; return { error: friendly(r.error) }; }
       return { state: 'in' };
     } catch (e) { return { error: friendly(e) }; } },
-  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } }); return error ? { error: friendly(error) } : { ok: 1 }; },
+  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: HOME() } }); return error ? { error: friendly(error) } : { ok: 1 }; },
   async forgot(email) { if (!/^\S+@\S+\.\S+$/.test(email || '')) return { error: 'Type your email above first.' };
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: HOME() });
     return error ? { error: friendly(error) } : { msg: 'If that email has an account, a reset link is on its way.' }; },
-  async enter(picks) { ls.set('ob_picks', picks); if (user) { ls.set('ob_done_' + user.id, 1); await saveProfileExtras({ interests: picks.interests, pace: picks.pace, onboarded_at: new Date().toISOString() }); } },
+  async enter(picks) { ls.set('ob_picks', picks); if (user) { if (picks.rb && !(user.user_metadata || {}).ob_rb) { ls.set('wn_rbk_' + user.id, 1); sb.auth.updateUser({ data: { ob_rb: 1 } }).catch(() => {}); } ls.set('ob_done_' + user.id, 1); await saveProfileExtras({ interests: picks.interests, pace: picks.pace, onboarded_at: new Date().toISOString() }); } },
   land() {   /* the welcome has folded away: load screen, then into the app */
     bootAgain(obMember ? 700 : 1100);
     setTimeout(async () => { closeOB();
@@ -2906,7 +2969,7 @@ async function boot() {
 let leaving = false;   /* set when the person taps Sign out */
 /* Sign out for sure: end the session on the server if we can, but always clear it on this device, then open a clean address.
    Before, if the server call failed (a blocked or dropped request, as seen on Firefox), the saved session stayed and the reload signed them straight back in. */
-async function signOutNow() { if (leaving) return; leaving = true; clearSnaps();
+async function signOutNow() { if (leaving) return; leaving = true; clearSnaps(); if (user) try { localStorage.removeItem('home_' + user.id); } catch (e) {}
   document.querySelectorAll('#signOut,#obOut').forEach(b => { b.disabled = true; b.textContent = 'Signing out…'; });
   try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}   // a stuck server call can hold the lock: don't wait forever, the lines below clear it anyway
@@ -3064,7 +3127,7 @@ async function renderNews(el) {
 function tourSteps() {
   const s = [
     { t: 'Welcome to Escapaid', d: 'A quick look at where everything lives. It takes under a minute.' },
-    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. Your own map is here too. Press and hold it to mark where you\'ve been.' },
+    { v: 'roam', t: 'Roam', d: 'Book a hike, fill your Trail Card, open packs and collect Wild Cards. ' + (bookOpen() ? 'Your map and your Roambook are here too. Press and hold the map to mark where you\'ve been, then give it a page.' : 'Your own map is here too. Press and hold it to mark where you\'ve been.') },
     { v: 'cal', t: 'Calendar', d: 'What\'s on around T&T, what it costs and when sign-up ends. Can\'t decide? Spin the compass. Escapaid trips are booked here too.' },
     { v: 'social', t: 'Socials', d: 'Find Roamers, see what your Crew has been up to and high-five them. The leaderboard and the community chat are here too.' },
     { v: 'hof', t: 'HOF', d: 'Heart of Fire is the performance and training side of Escapaid: one club, with clubs inside it. HOF Run Club is first, with cycling, aquatics and more coming soon. Join here, or link your card if you\'re already in.' },
