@@ -1,0 +1,775 @@
+{
+ "made": "2026-12-27",
+ "about": "Questions and facts for Escapaid. Every one read on its source page before it went in.",
+ "facts": [
+  {
+   "id": "f01",
+   "level": 0,
+   "topic": "Moving",
+   "question": "You have to break a sweat for exercise to count.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "If you can talk but not sing, it already counts.",
+   "note": "Exercise counts as soon as you can talk but not sing.",
+   "source": "NHS",
+   "url": "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f02",
+   "level": 0,
+   "topic": "Moving",
+   "question": "How much moderate movement does an adult need in a week?",
+   "type": "choice",
+   "right": "At least 150 minutes",
+   "wrong": [
+    "At least 30 minutes",
+    "At least 600 minutes"
+   ],
+   "learn": "At least 150 minutes a week. That's about 21 a day.",
+   "note": "Adults need at least 150 minutes of moderate movement a week. That's about 21 a day.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f03",
+   "level": 1,
+   "topic": "Moving",
+   "question": "How often should you train your strength?",
+   "type": "choice",
+   "right": "At least 2 days a week",
+   "wrong": [
+    "Once a month",
+    "Every single day"
+   ],
+   "learn": "At least 2 days a week, working legs, hips, back, stomach, chest, shoulders and arms.",
+   "note": "Train your strength at least 2 days a week: legs, hips, back, stomach, chest, shoulders and arms.",
+   "source": "NHS",
+   "url": "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f04",
+   "level": 1,
+   "topic": "Moving",
+   "question": "How many adults in the world don't move enough?",
+   "type": "choice",
+   "right": "About 1 in 3",
+   "wrong": [
+    "About 1 in 20",
+    "About 1 in 50"
+   ],
+   "learn": "It's 31%, about 1.8 billion people.",
+   "note": "31% of the world's adults don't move enough. That's about 1.8 billion people.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f05",
+   "level": 2,
+   "topic": "Moving",
+   "question": "11 minutes of brisk walking a day goes with how much lower a risk of dying early?",
+   "type": "choice",
+   "right": "23% lower",
+   "wrong": [
+    "3% lower",
+    "70% lower"
+   ],
+   "learn": "23% lower, and that's only half of what's recommended.",
+   "note": "11 minutes of brisk walking a day goes with a 23% lower risk of dying early.",
+   "source": "University of Cambridge",
+   "url": "https://www.cam.ac.uk/research/news/daily-11-minute-brisk-walk-enough-to-reduce-risk-of-early-death",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f06",
+   "level": 0,
+   "topic": "Moving",
+   "question": "Under 10,000 steps a day isn't worth it.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "7,000 a day goes with a 47% lower risk of early death than 2,000.",
+   "note": "7,000 steps a day goes with a 47% lower risk of early death than 2,000.",
+   "source": "University of Sydney",
+   "url": "https://www.eurekalert.org/news-releases/1092159",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f07",
+   "level": 1,
+   "topic": "Moving",
+   "question": "One workout can leave you less anxious the same day.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Adults feel less anxious right after a single session.",
+   "note": "One workout can leave you less anxious right after.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/physical-activity-basics/benefits/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f08",
+   "level": 1,
+   "topic": "Moving",
+   "question": "Digging in the garden counts as strength work.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Heavy gardening counts, and so does carrying heavy shopping bags.",
+   "note": "Heavy gardening and carrying heavy shopping bags both count as strength work.",
+   "source": "NHS",
+   "url": "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f09",
+   "level": 2,
+   "topic": "Moving",
+   "question": "You can only get a few words out before you need a breath. That's called...",
+   "type": "choice",
+   "right": "Vigorous effort",
+   "wrong": [
+    "Moderate effort",
+    "Light effort"
+   ],
+   "learn": "Vigorous. 75 minutes of it a week does the job of 150 moderate ones.",
+   "note": "If you can only get a few words out, that's vigorous. 75 minutes of it a week does the job of 150 moderate ones.",
+   "source": "NHS",
+   "url": "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f10",
+   "level": 2,
+   "topic": "Moving",
+   "question": "You train hard on Monday. When do sore muscles usually start?",
+   "type": "choice",
+   "right": "One to three days later",
+   "wrong": [
+    "During the workout",
+    "About a week later"
+   ],
+   "learn": "One to three days later. It's your muscles repairing, and it rarely lasts past five.",
+   "note": "Sore muscles start one to three days after a hard workout, and rarely last past five.",
+   "source": "Cleveland Clinic",
+   "url": "https://my.clevelandclinic.org/health/symptoms/delayed-onset-muscle-soreness",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f11",
+   "level": 2,
+   "topic": "Moving",
+   "question": "Walking downhill can make your legs sorer than walking up.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Your muscles work while they stretch on the way down, and that's what leaves them sore.",
+   "note": "Walking downhill can leave you sorer than walking up, because your muscles work while they stretch.",
+   "source": "Cleveland Clinic",
+   "url": "https://my.clevelandclinic.org/health/symptoms/delayed-onset-muscle-soreness",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f12",
+   "level": 1,
+   "topic": "Heart",
+   "question": "About how many times does your heart beat in a day?",
+   "type": "choice",
+   "right": "100,000",
+   "wrong": [
+    "10,000",
+    "1,000,000"
+   ],
+   "learn": "About 100,000 times, without you asking.",
+   "note": "Your heart beats about 100,000 times a day.",
+   "source": "Cleveland Clinic",
+   "url": "https://health.clevelandclinic.org/facts-about-the-heart",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f13",
+   "level": 2,
+   "topic": "Heart",
+   "question": "What's the rough guide to your highest heart rate?",
+   "type": "choice",
+   "right": "220 minus your age",
+   "wrong": [
+    "150 plus your age",
+    "180 for everybody"
+   ],
+   "learn": "220 minus your age. A moderate effort is 50 to 70% of that.",
+   "note": "Your highest heart rate is roughly 220 minus your age. Moderate effort is 50 to 70% of that.",
+   "source": "American Heart Association",
+   "url": "https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f14",
+   "level": 2,
+   "topic": "Heart",
+   "question": "What's a normal resting heart rate for most adults?",
+   "type": "choice",
+   "right": "60 to 100 a minute",
+   "wrong": [
+    "20 to 40 a minute",
+    "120 to 150 a minute"
+   ],
+   "learn": "60 to 100. Very fit people can sit near 40.",
+   "note": "A normal resting heart rate is 60 to 100 a minute. Very fit people can sit near 40.",
+   "source": "American Heart Association",
+   "url": "https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f15",
+   "level": 0,
+   "topic": "Sleep",
+   "question": "How much sleep does an adult need a night?",
+   "type": "choice",
+   "right": "7 hours or more",
+   "wrong": [
+    "5 hours or more",
+    "4 hours or more"
+   ],
+   "learn": "7 or more. It helps your mood, your heart and your memory.",
+   "note": "Adults need 7 hours of sleep or more. It helps your mood, your heart and your memory.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f16",
+   "level": 0,
+   "topic": "Sleep",
+   "question": "How much sleep does a teenager need?",
+   "type": "choice",
+   "right": "8 to 10 hours",
+   "wrong": [
+    "5 to 6 hours",
+    "12 to 14 hours"
+   ],
+   "learn": "8 to 10 hours, more than adults.",
+   "note": "Teenagers need 8 to 10 hours of sleep, more than adults.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f17",
+   "level": 1,
+   "topic": "Sleep",
+   "question": "How long before bed should screens go off?",
+   "type": "choice",
+   "right": "At least 30 minutes",
+   "wrong": [
+    "At least 5 minutes",
+    "It makes no difference"
+   ],
+   "learn": "At least 30 minutes before.",
+   "note": "Turn screens off at least 30 minutes before bed.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f18",
+   "level": 1,
+   "topic": "Sleep",
+   "question": "Getting up at the same time every day helps you sleep better.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Same bedtime, same wake-up, every day.",
+   "note": "Getting up at the same time every day helps you sleep better.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/sleep/about/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f19",
+   "level": 0,
+   "topic": "Sun and heat",
+   "question": "You can't get burnt on a cloudy day.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "UV gets through clouds, and it bounces off water and sand too.",
+   "note": "You can burn on a cloudy day. UV gets through clouds and bounces off water and sand.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/skin-cancer/sun-safety/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f20",
+   "level": 1,
+   "topic": "Sun and heat",
+   "question": "What SPF should your sunscreen be, at the least?",
+   "type": "choice",
+   "right": "15",
+   "wrong": [
+    "2",
+    "100"
+   ],
+   "learn": "15 or higher, and \"broad spectrum\" on the label.",
+   "note": "Sunscreen should be SPF 15 or higher, with \"broad spectrum\" on the label.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/skin-cancer/sun-safety/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f21",
+   "level": 1,
+   "topic": "Sun and heat",
+   "question": "From what UV index should you protect your skin?",
+   "type": "choice",
+   "right": "3",
+   "wrong": [
+    "8",
+    "11"
+   ],
+   "learn": "From 3 up.",
+   "note": "Protect your skin whenever the UV index is 3 or more.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/skin-cancer/sun-safety/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f22",
+   "level": 2,
+   "topic": "Sun and heat",
+   "question": "A wet T-shirt protects you from the sun better than a dry one.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "A wet one protects you less.",
+   "note": "A wet T-shirt protects you from the sun less than a dry one.",
+   "source": "CDC",
+   "url": "https://www.cdc.gov/skin-cancer/sun-safety/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f23",
+   "level": 1,
+   "topic": "Sun and heat",
+   "question": "You're active in the heat for an hour. How should you drink?",
+   "type": "choice",
+   "right": "A cup every 15 to 20 minutes",
+   "wrong": [
+    "A litre when you finish",
+    "Nothing until you're dizzy"
+   ],
+   "learn": "Small and often: a cup every 15 to 20 minutes.",
+   "note": "Active in the heat? Drink a cup of water every 15 to 20 minutes.",
+   "source": "NIOSH, CDC",
+   "url": "https://www.cdc.gov/niosh/heat-stress/recommendations/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f24",
+   "level": 2,
+   "topic": "Sun and heat",
+   "question": "You can't drink too much water in an hour.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "You can. Keep it under about 6 cups an hour.",
+   "note": "You can drink too much water. Keep it under about 6 cups an hour.",
+   "source": "NIOSH, CDC",
+   "url": "https://www.cdc.gov/niosh/heat-stress/recommendations/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f25",
+   "level": 2,
+   "topic": "Sun and heat",
+   "question": "How long does a body take to get used to working in heat?",
+   "type": "choice",
+   "right": "One to two weeks",
+   "wrong": [
+    "One day",
+    "Three months"
+   ],
+   "learn": "7 to 14 days, building up a little each day.",
+   "note": "A body takes 7 to 14 days to get used to working in heat.",
+   "source": "NIOSH, CDC",
+   "url": "https://www.cdc.gov/niosh/heat-stress/recommendations/index.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f26",
+   "level": 0,
+   "topic": "Staying safe",
+   "question": "A rip current has you. What do you do?",
+   "type": "choice",
+   "right": "Swim along the shore, then in",
+   "wrong": [
+    "Swim straight back in",
+    "Fight it as hard as you can"
+   ],
+   "learn": "Swim along the shore until you're out of it, then in at an angle.",
+   "note": "Caught in a rip current? Swim along the shore until you're out of it, then in at an angle.",
+   "source": "NOAA",
+   "url": "https://oceanservice.noaa.gov/facts/ripcurrent.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f27",
+   "level": 1,
+   "topic": "Staying safe",
+   "question": "A rip current can move faster than an Olympic swimmer.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Up to 8 feet a second. That's why nobody should swim against one.",
+   "note": "A rip current can move at 8 feet a second, faster than an Olympic swimmer.",
+   "source": "NOAA",
+   "url": "https://oceanservice.noaa.gov/facts/ripcurrent.html",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f28",
+   "level": 0,
+   "topic": "Staying safe",
+   "question": "You hear thunder on a hike. Can lightning already reach you?",
+   "type": "choice",
+   "right": "Yes, already",
+   "wrong": [
+    "Only once it rains",
+    "Only when it's right overhead"
+   ],
+   "learn": "If you can hear it, it can reach you. Get to shelter.",
+   "note": "If you can hear thunder, lightning can already reach you.",
+   "source": "National Weather Service",
+   "url": "https://www.weather.gov/safety/lightning-tips",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f29",
+   "level": 1,
+   "topic": "Staying safe",
+   "question": "How long should you wait after the last thunder?",
+   "type": "choice",
+   "right": "30 minutes",
+   "wrong": [
+    "5 minutes",
+    "Until the rain stops"
+   ],
+   "learn": "At least 30 minutes.",
+   "note": "Wait at least 30 minutes after the last thunder before you go back out.",
+   "source": "National Weather Service",
+   "url": "https://www.weather.gov/safety/lightning-tips",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f30",
+   "level": 2,
+   "topic": "Staying safe",
+   "question": "There's lightning and no building near. What's safest?",
+   "type": "choice",
+   "right": "A car with the windows up",
+   "wrong": [
+    "Under a lone tree",
+    "Lying flat on the ground"
+   ],
+   "learn": "A closed car with a metal roof. Never a lone tree, and never flat on the ground.",
+   "note": "In lightning, a closed car with a metal roof is safe. A lone tree isn't, and neither is lying flat.",
+   "source": "National Weather Service",
+   "url": "https://www.weather.gov/safety/lightning-tips",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f31",
+   "level": 1,
+   "topic": "On the trail",
+   "question": "The trail is muddy. Where do you walk?",
+   "type": "choice",
+   "right": "Straight down the middle",
+   "wrong": [
+    "Round the edges",
+    "Through the bush beside it"
+   ],
+   "learn": "Down the middle. Going round makes the trail wider and kills what grows there.",
+   "note": "Muddy trail? Walk down the middle. Going round makes it wider and kills what grows there.",
+   "source": "National Park Service",
+   "url": "https://www.nps.gov/articles/leave-no-trace-seven-principles.htm",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f32",
+   "level": 0,
+   "topic": "On the trail",
+   "question": "It's fine to leave leftover food on the trail.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "Everything you bring goes back out with you, leftover food too.",
+   "note": "Everything you bring on a trail goes back out with you, leftover food too.",
+   "source": "National Park Service",
+   "url": "https://www.nps.gov/articles/leave-no-trace-seven-principles.htm",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f33",
+   "level": 2,
+   "topic": "On the trail",
+   "question": "How far from a river should you camp?",
+   "type": "choice",
+   "right": "About 60 metres",
+   "wrong": [
+    "About 5 metres",
+    "About 1 kilometre"
+   ],
+   "learn": "200 feet, about 60 metres, to protect the river bank.",
+   "note": "Camp about 60 metres from any river or lake, to protect the bank.",
+   "source": "National Park Service",
+   "url": "https://www.nps.gov/articles/leave-no-trace-seven-principles.htm",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f34",
+   "level": 1,
+   "topic": "On the trail",
+   "question": "Feeding a wild animal does it a favour.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "Never feed them. Watch from a distance and keep your food closed up.",
+   "note": "Never feed wild animals. Watch from a distance and keep your food closed up.",
+   "source": "National Park Service",
+   "url": "https://www.nps.gov/articles/leave-no-trace-seven-principles.htm",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f35",
+   "level": 0,
+   "topic": "Food",
+   "question": "How much fruit and veg a day should you aim for?",
+   "type": "choice",
+   "right": "At least 400 grams",
+   "wrong": [
+    "At least 40 grams",
+    "At least 4 kilos"
+   ],
+   "learn": "At least 400 grams a day.",
+   "note": "Aim for at least 400 grams of fruit and veg a day.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f36",
+   "level": 1,
+   "topic": "Food",
+   "question": "The sugar in 100% fruit juice is one to limit.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Juice counts as free sugar, even with nothing added. Eat the fruit instead.",
+   "note": "Fruit juice counts as free sugar, even with nothing added. Eat the fruit instead.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f37",
+   "level": 1,
+   "topic": "Food",
+   "question": "What's the most salt an adult should have in a day?",
+   "type": "choice",
+   "right": "Under 5 grams",
+   "wrong": [
+    "Under 25 grams",
+    "Under 50 grams"
+   ],
+   "learn": "Under 5 grams, with everything counted.",
+   "note": "Adults should stay under 5 grams of salt a day, with everything counted.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f38",
+   "level": 1,
+   "topic": "Food",
+   "question": "Frozen vegetables still count towards your day.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "They count, as long as there's no added sugar or lots of salt.",
+   "note": "Frozen vegetables count, as long as there's no added sugar or lots of salt.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f39",
+   "level": 2,
+   "topic": "Food",
+   "question": "Which one has the most potassium?",
+   "type": "choice",
+   "right": "A cup of cooked lentils",
+   "wrong": [
+    "A baked potato",
+    "A banana"
+   ],
+   "learn": "Lentils: 731 mg. The potato has 610, and the banana has 422.",
+   "note": "A cup of cooked lentils has 731 mg of potassium. A banana has 422.",
+   "source": "National Institutes of Health",
+   "url": "https://ods.od.nih.gov/factsheets/Potassium-HealthProfessional/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f40",
+   "level": 2,
+   "topic": "Food",
+   "question": "Which one has the most vitamin C?",
+   "type": "choice",
+   "right": "Half a cup of raw red sweet pepper",
+   "wrong": [
+    "A medium orange",
+    "A kiwi"
+   ],
+   "learn": "Red sweet pepper: 95 mg. The orange has 70, and the kiwi has 64.",
+   "note": "Half a cup of raw red sweet pepper has 95 mg of vitamin C. An orange has 70.",
+   "source": "National Institutes of Health",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminC-HealthProfessional/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f41",
+   "level": 2,
+   "topic": "Food",
+   "question": "How do you keep more vitamin C in your vegetables?",
+   "type": "choice",
+   "right": "Steam them",
+   "wrong": [
+    "Cook them for longer",
+    "Store them for weeks"
+   ],
+   "learn": "Heat breaks it down and it washes out in water, so steaming loses less.",
+   "note": "Steam your vegetables to keep more vitamin C. Heat and water both take it out.",
+   "source": "National Institutes of Health",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminC-HealthProfessional/",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f42",
+   "level": 1,
+   "topic": "People",
+   "question": "About how many people in the world feel lonely?",
+   "type": "choice",
+   "right": "1 in 6",
+   "wrong": [
+    "1 in 60",
+    "1 in 600"
+   ],
+   "learn": "1 in 6. Good company is good for your health, and that's official.",
+   "note": "About 1 in 6 people in the world feel lonely. Good company is good for your health.",
+   "source": "World Health Organization",
+   "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f43",
+   "level": 2,
+   "topic": "Outdoors",
+   "question": "How much time in nature a week goes with feeling better?",
+   "type": "choice",
+   "right": "About 2 hours",
+   "wrong": [
+    "About 5 minutes",
+    "About 20 hours"
+   ],
+   "learn": "2 hours a week. Almost 20,000 people were asked.",
+   "note": "2 hours in nature a week goes with better health and feeling better.",
+   "source": "University of Exeter",
+   "url": "https://www.eurekalert.org/news-releases/565027",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f44",
+   "level": 1,
+   "topic": "Outdoors",
+   "question": "Your 2 hours in nature have to be all in one go.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "A few short visits work just as well as one long one.",
+   "note": "Your 2 hours in nature can be a few short visits. They work just as well.",
+   "source": "University of Exeter",
+   "url": "https://www.eurekalert.org/news-releases/565027",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f45",
+   "level": 1,
+   "topic": "Habits",
+   "question": "On average, how long did it take people to build a new habit?",
+   "type": "choice",
+   "right": "66 days",
+   "wrong": [
+    "7 days",
+    "365 days"
+   ],
+   "learn": "66 days on average.",
+   "note": "A new habit took people 66 days on average.",
+   "source": "University College London",
+   "url": "https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f46",
+   "level": 0,
+   "topic": "Habits",
+   "question": "Miss one day and your new habit is ruined.",
+   "type": "true_false",
+   "answer": false,
+   "learn": "One missed day made no real difference. Carry on tomorrow.",
+   "note": "Missing one day doesn't ruin a new habit. Carry on tomorrow.",
+   "source": "University College London",
+   "url": "https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f47",
+   "level": 0,
+   "topic": "Nature",
+   "question": "What is coral?",
+   "type": "choice",
+   "right": "An animal",
+   "wrong": [
+    "A plant",
+    "A kind of rock"
+   ],
+   "learn": "An animal, related to jellyfish.",
+   "note": "Coral is an animal, related to jellyfish.",
+   "source": "NOAA",
+   "url": "https://www.fisheries.noaa.gov/corals",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f48",
+   "level": 1,
+   "topic": "Nature",
+   "question": "Coral reefs cover under 1% of the sea floor. How much sea life do they support?",
+   "type": "choice",
+   "right": "About 25%",
+   "wrong": [
+    "About 1%",
+    "About 5%"
+   ],
+   "learn": "About a quarter of it.",
+   "note": "Coral reefs cover under 1% of the sea floor and support about 25% of sea life.",
+   "source": "NOAA",
+   "url": "https://www.fisheries.noaa.gov/corals",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f49",
+   "level": 2,
+   "topic": "Nature",
+   "question": "About how much of the oxygen made on Earth comes from the sea?",
+   "type": "choice",
+   "right": "Half",
+   "wrong": [
+    "A tenth",
+    "Almost none"
+   ],
+   "learn": "About half, and most of it is made by tiny plankton.",
+   "note": "About half the oxygen made on Earth comes from the sea, most of it from tiny plankton.",
+   "source": "NOAA",
+   "url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html",
+   "checked": "2026-12-27"
+  }
+ ]
+}
