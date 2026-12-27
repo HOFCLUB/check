@@ -31,7 +31,7 @@ async function send() { if (busy || !S.q.length || !up) return; busy = true;
   try { while (S.q.length) { const j = S.q[0], r = S.rows.find(x => x.id === j.id); let bad = null;
       if (j.op === 'drop') ({ error: bad } = await X.sb.rpc('diary_drop', { p_id: j.id }));
       else if (j.op === 'cover') { const c = (S.covers || {})[j.id]; if (c && !(bad = await upl(files({ items: c.stk })))) ({ error: bad } = await X.sb.rpc('book_save', { p: { ...c, yr: +j.id } })); }
-      else if (j.op === 'set') { const c = (S.sets || []).find(x => x.id === j.id); if (c) ({ error: bad } = await X.sb.rpc('book_set_save', { p: c })); }
+      else if (j.op === 'set') { const c = (S.sets || []).find(x => x.id === j.id); /* its own photos go up first, the same as a page's */ if (c && !(bad = await upl((c.pics || []).map(q => q.u)))) { if (S.gone && S.gone.length && c.pics) c.pics = c.pics.filter(q => !S.gone.includes(q.u)); ({ error: bad } = await X.sb.rpc('book_set_save', { p: c })); } }
       else if (j.op === 'unset') ({ error: bad } = await X.sb.rpc('book_set_drop', { p_id: j.id }));
       else if (j.op === 'tray') { if (!(bad = await upl(files({ items: S.tray })))) ({ error: bad } = await X.sb.rpc('book_tray', { p: { mine: S.tray || [], seen: S.seen || [] } })); }
       else if (r) { bad = await upl(files(r)); if (S.gone && S.gone.length) unlink(r); if (!bad) ({ error: bad } = await X.sb.rpc('diary_save', { p: { ...r, link: r.link || '', on_date: r.on_date || '', ...(bookOn() ? { bk: 1 } : {}) } })); }
@@ -90,12 +90,11 @@ function score() { const P = EscMap.places || []; if (!P.length) return ''; cons
 function draw() { if (!root || !root.isConnected) return; const { h, H } = wall(), B = been(), G = groups(B), td = X.today(), done = B.some(r => r.on_date === td);
   $q('.xs', root).innerHTML = score(); if (group && !G.some(([k]) => k === group)) group = '';
   /* with a Roambook the memories live there, so there's nothing long to scroll under the map: only what's ahead, and one way in */
-  const kept1 = $q('.shp', root); if (bookOn() && X.book) $q('.dw', root).innerHTML = `<p class="dw-sync" hidden></p>${H.length ? `<h3>Ahead <small>${H.length}</small></h3><div class="dw-a">${H.map(wish).join('')}</div>` : ''}<div class="shp"></div>`;
+  if (bookOn() && X.book) $q('.dw', root).innerHTML = `<p class="dw-sync" hidden></p>${H.length ? `<h3>Ahead <small>${H.length}</small></h3><div class="dw-a">${H.map(wish).join('')}</div>` : ''}<button class="rb-row" data-book><span><b>${B.length ? `${B.length} ${B.length === 1 ? 'page' : 'pages'} in your Roambook` : 'Your Roambook is waiting'}</b><small>${B.length ? 'Open it where you left off' : 'Start with one place you\'ve been'}</small></span>${svg('M9 5l7 7-7 7', 22, 2.400)}</button>`;
   else $q('.dw', root).innerHTML = `<div class="dw-hd"><h2>My diary</h2><span>${svg(I.lock, 14, 2.200)}Only you see this</span></div><p class="dw-sync" hidden></p>
     <div class="dw-t"><b>${done ? 'Anything else today?' : 'What did you get up to today?'}</b><div><label class="btn go">${svg(I.cam, 19)}<span>Add a photo</span><input type="file" accept="image/*" data-pic></label><button class="btn" data-new>${svg(I.pen, 18)}<span>Write it down</span></button></div></div>
     ${H.length ? `<h3>Ahead <small>${H.length}</small></h3><div class="dw-a">${H.map(wish).join('')}</div>` : ''}
     <h3>Behind me <small>${B.length}</small></h3>${G.length ? `<div class="dw-ch" role="group" aria-label="Sort my diary"><button aria-pressed="${!group}" data-gr="">Everything</button>${G.map(([k, [l, n]]) => `<button aria-pressed="${group === k}" data-gr="${e(k)}">${e(l)} ${n}</button>`).join('')}</div>` : ''}${h}`;
-  /* the shelf stays as it is when the rest is drawn again, so it never blinks */ const p1 = $q('.shp', root); if (p1) { if (kept1) p1.replaceWith(kept1); X.shelfAt(kept1 || p1); }
   const c = $q('.xm-sum', root); if (c) { const n = new Set(B.filter(r => r.lat != null).map(r => r.place || r.id)).size; c.innerHTML = n ? `<b>${n}</b> ${n === 1 ? 'place' : 'places'} so far` : 'Where have you been?'; }
   lazy(root); status(); pins(); }
 
