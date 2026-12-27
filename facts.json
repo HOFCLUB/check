@@ -770,6 +770,49 @@
    "source": "NOAA",
    "url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html",
    "checked": "2026-12-27"
+  },
+  {
+   "id": "f50",
+   "level": 1,
+   "topic": "People",
+   "question": "Teenagers say they feel lonely more often than older people do.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "About 1 in 5 young people say they're lonely, the most of any age. It gets less as people get older.",
+   "note": "Young people, teenagers most of all, say they feel lonely more than any other age group: about 1 in 5.",
+   "source": "WHO",
+   "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f51",
+   "level": 0,
+   "topic": "People",
+   "question": "Men and women feel lonely about as often as each other.",
+   "type": "true_false",
+   "answer": true,
+   "learn": "Loneliness touches men and women about the same. Checking in on a friend helps either way.",
+   "note": "Men and women report feeling lonely at about the same rate.",
+   "source": "WHO",
+   "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection",
+   "checked": "2026-12-27"
+  },
+  {
+   "id": "f52",
+   "level": 0,
+   "topic": "Heart",
+   "question": "Which one can do your health about as much good as running?",
+   "type": "choice",
+   "right": "Brisk walking",
+   "wrong": [
+    "Sitting still",
+    "Lying down"
+   ],
+   "learn": "A brisk walk helps your health about as much as a run. Short walks add up over the week.",
+   "note": "Brisk walking does your health about as much good as running, and short walks add up.",
+   "source": "American Heart Association",
+   "url": "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/walking/why-is-walking-the-most-popular-form-of-exercise",
+   "checked": "2026-12-27"
   }
  ]
 }
