@@ -12,6 +12,9 @@ const title = i => i.k === 'esc' ? String(i.title || '').split('·').pop().trim(
 const place = i => [i.place, i.area && !String(i.place || '').includes(i.area) ? i.area : ''].filter(Boolean).join(', ');
 /* What isn't announced shows as TBA everywhere. The database keeps it blank, so nothing has to be cleaned up when the real detail comes out, and TBA times go last in the day. */
 const known = v => { const s = String(v || '').trim(); return /^(tb[acd]|unknown|unsure|n\/?a|none|not (yet )?(sure|known|announced|confirmed)( yet)?|to be (announced|confirmed)|[?.\s-]*)$/i.test(s) ? '' : s; };
+/* A cost we couldn't find isn't the same as one that hasn't been set. TBA only when the organiser says TBA. Otherwise it says where to look. [on a card with a Cost label, on its own] */
+const tba = v => /^\s*(tb[acd]|to be (announced|confirmed))\s*$/i.test(v || '');
+const cost = (i, own) => known(i.price) || (tba(i.price) ? own ? 'Cost TBA' : 'TBA' : i.link && !i.dead ? own ? 'Cost on their page' : 'On the organiser\'s page' : own ? 'Ask about the cost' : 'Ask the organiser'), told = x => !/^(Cost TBA|Cost on their page|Ask about the cost)$/.test(x);
 const time = i => known(i.starts) || 'Time TBA', spot = i => known(i.place) ? place(i) : known(i.area) ? i.area + ', place TBA' : 'Place TBA';
 const line = i => !known(i.starts) && !known(i.place) && !known(i.area) ? 'Time and place TBA' : time(i) + '\u00a0· ' + spot(i);
 const free = i => /\bfree\b/i.test(i.price || '') && !/\$\s*[1-9]/.test(i.price);   // "TT$100, free under 12" isn't free
@@ -22,7 +25,7 @@ const day = (s, o) => noon(s).toLocaleDateString('en-GB', o || { weekday: 'short
 const span = (a, b) => a === b ? day(a) : noon(a).getMonth() === noon(b).getMonth() ? `${noon(a).getDate()} to ${day(b, { day: 'numeric', month: 'long' })}` : `${day(a, { day: 'numeric', month: 'short' })} to ${day(b, { day: 'numeric', month: 'short' })}`;
 /* the message people send to a friend or a group */
 function share(s, name) { const L = (s.now.length ? s.now : s.next.slice(0, 5)).filter(i => !i.off).slice(0, 8);
-  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}, ${time(i)}\n${title(i)}, ${spot(i)}${[...facts(i, ttDay()).filter(x => x !== 'Cost TBA'), { full: 'Booked out', closed: 'Sign-up closed' }[sign(i, ttDay())]].filter(Boolean).map((x, n) => (n ? ', ' : '\n') + x).join('')}`).join('\n\n')}\n\nWhich one are we doing?`; }
+  return `${s.now.length ? (name || 'This weekend') + ' in T&T' : 'Coming up in T&T'}\n\n${L.map(i => `${day(i.date)}, ${time(i)}\n${title(i)}, ${spot(i)}${[...facts(i, ttDay()).filter(told), { full: 'Booked out', closed: 'Sign-up closed' }[sign(i, ttDay())]].filter(Boolean).map((x, n) => (n ? ', ' : '\n') + x).join('')}`).join('\n\n')}\n\nWhich one are we doing?`; }
 /* who it suits: the labels staff tick, and the short words on the filter buttons */
 const TAGS = { first: ['First-timers welcome', 'First-timers'], walk: ['Walkers welcome', 'Walkers'], kids: ['Kids welcome', 'Kids'], dogs: ['Dogs welcome', 'Dogs'], wheels: ['Wheelchair friendly', 'Wheelchair friendly'] };
 const AREAS = ['Port of Spain and west', 'East-West Corridor', 'East', 'Central', 'South', 'Tobago'];
@@ -48,7 +51,7 @@ const url = 'https://escapaid.app/weekend/';
 const SIGNS = { open: 'Sign-up open', closed: 'Sign-up closed', full: 'Booked out' }, SIGNRE = /^\s*(booked out|sold out|sign-?up (?:is )?closed|sign-?up (?:is )?open)\s*(?:[.!]\s*|$)/i;
 const sign = (i, today) => { if (i.auto) return i.auto; const m = SIGNRE.exec(i.note || ''), w = m ? m[1].toLowerCase() : '', c = i.closes || i.closes_on || ''; return /out$/.test(w) ? 'full' : /closed$/.test(w) || i.shut || (c && c < today) ? 'closed' : /open$/.test(w) || c ? 'open' : ''; };
 /* what somebody decides on, after what, when and where: what it costs, and how long they have to sign up. Closed and booked out are said by the label instead */
-const facts = (i, today) => { const c = i.closes || i.closes_on || '', s = sign(i, today); return [known(i.price) || (i.k === 'esc' ? '' : 'Cost TBA'), s !== 'open' ? '' : c >= today ? (c === today ? 'Sign up today' : 'Sign up by\u00a0' + day(c).replace(/ /g, '\u00a0')) : 'Sign-up open'].filter(Boolean); };
+const facts = (i, today) => { const c = i.closes || i.closes_on || '', s = sign(i, today); return [i.k === 'esc' ? known(i.price) : cost(i, 1), s !== 'open' ? '' : c >= today ? (c === today ? 'Sign up today' : 'Sign up by\u00a0' + day(c).replace(/ /g, '\u00a0')) : 'Sign-up open'].filter(Boolean); };
 const noteOf = n => String(n || '').replace(SIGNRE, '').trim(), signed = (n, k) => [SIGNS[k] && SIGNS[k] + '.', noteOf(n)].filter(Boolean).join(' ').slice(0, 280);
 /* ---- the daily check, by itself ----
    Once a day (not Saturdays) every organiser's page due a look is read, and what it said goes in one file. The app reads that file, so sign-up closing, filling up or opening again, a new closing day and the "last checked" date all change here without anybody pressing anything.
@@ -68,5 +71,5 @@ function fresh(list, m) { let n = 0; (list || []).forEach(l => { const e = m && 
 /* a date inside a sentence, the way people say it: the 5th of December */
 const said = s => { const n = +String(s).slice(8), e = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return `the\u00a0${n}${e}\u00a0of\u00a0${day(s, { month: 'long' })}`; };
 const lastChecked = items => items.map(i => i.checked).filter(Boolean).sort()[0] || null;   // the oldest date on the list, so it never sounds fresher than it is
-return { moved, esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, daily, fresh, kept, readDaily, sign, facts, SIGNS, noteOf, signed, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
+return { moved, cost, tba, esc, range, split, share, title, place, known, time, spot, line, free, day, span, add, ttDay, said, daily, fresh, kept, readDaily, sign, facts, SIGNS, noteOf, signed, lastChecked, mins, url, TAGS, AREAS, FILTERS, ints, suits, closes, gcal, ics, maps };
 })();
