@@ -49,7 +49,8 @@ function soHandle(v, k) {
   if (m) v = m[1]; return v.replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').toLowerCase().slice(0, 30);
 }
 const soUrl = (h, k) => k === 'ig' ? `https://www.instagram.com/${encodeURIComponent(h)}/` : `https://www.tiktok.com/@${encodeURIComponent(h)}`;
-let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+/* act: one thing they can do about it, like ['Undo', fn]. It stays a little longer, so there's time to reach it */
+let tt; function toast(msg, act) { const t = $('toast'); t.textContent = msg; if (Array.isArray(act)) { const b = document.createElement('button'); b.textContent = act[0]; b.onclick = () => { t.hidden = true; act[1](); }; t.append(b); } t.classList.toggle('do', Array.isArray(act)); t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, Array.isArray(act) ? 7000 : 3200); }
 /* ---------- Loaders: the Escapaid logo for Escapaid screens, the HOF flame for HOF screens ---------- */
 let LOGO_SVG = '';
 function escLoad(t) { if (!LOGO_SVG) { const g = document.querySelector('#boot .blogo'); LOGO_SVG = g ? g.outerHTML : ''; } return `<div class="ld"><div class="ld-logo">${LOGO_SVG}</div>${t ? `<small>${t}</small>` : ''}</div>`; }
