@@ -1344,9 +1344,11 @@ function openDaySheet(day) {
   wireBdRows($('sheetBody'), rows, () => openDaySheet(day));
   $('sheetBody').querySelectorAll('[data-evo]').forEach(b => b.onclick = () => { const r = document.querySelector(`#v-cal .cal-row[data-ev="${b.dataset.evo}"]`); if (r) r.click(); });
 }
+// today first, then the next ones coming up, then the ones that just passed, latest first
+const bdOrder = (days, now) => { const d = [...days].sort(); return [...d.filter(x => x >= now), ...d.filter(x => x < now).reverse()]; };
 function openMonthBdays() {
-  const rows = (calBd[calY + '-' + calM] || []).filter(r => !r.is_me), days = [...new Set(rows.map(r => r.bday))];
-  openSheet(`${bdHead(esc(EscCal.MONTHS[calM]) + ' · ' + rows.length + ' birthday' + (rows.length > 1 ? 's' : ''), 'Roamer birthdays')}<p class="muted" style="margin:0 0 6px">Follow someone new, and on the day, send a wish.</p>
+  const rows = (calBd[calY + '-' + calM] || []).filter(r => !r.is_me), days = bdOrder([...new Set(rows.map(r => r.bday))], ttToday());
+  openSheet(`${bdHead(esc(EscCal.MONTHS[calM]) + ' · ' + rows.length + ' birthday' + (rows.length > 1 ? 's' : ''), 'Roamer birthdays')}<p class="muted" style="margin:0 0 6px">On the day, you can send them a wish.</p>
     ${days.map(d => `<h3 class="bd-tw-h">${new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${d === ttToday() ? ' · Today' : ''}</h3><ul class="bd-day">${rows.filter(r => r.bday === d).map(bdRow).join('')}</ul>`).join('')}`);
   wireBdRows($('sheetBody'), rows, openMonthBdays);
 }
