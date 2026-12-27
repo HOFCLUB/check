@@ -1,5 +1,5 @@
 {
- "made": "2026-12-25",
+ "made": "2026-12-26",
  "events": [
   {
    "title": "Sleigh Your PJ's 5K and Toy Drive",
@@ -10,7 +10,7 @@
    "area": "Port of Spain",
    "venue": "Jackson Square",
    "link": "https://raceroster.com/events/2026/141569/sleigh-your-pjs-5k-and-toy-drive",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "price": "TT$150",
    "closes_on": "2026-12-24",
    "note": "Online registration closed on 24 December. Run or walk in your holiday PJs, and bring a new toy for the children's homes.",
@@ -28,7 +28,7 @@
    "venue": "Tortuga Recreation Ground",
    "link": "https://docs.google.com/forms/d/e/1FAIpQLSfnYOVeRJCJ_tBLvoHlYdx-3E828Fdu4iOH4C_k4CPjggqxTw/viewform",
    "price": "TT$150",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "note": "Run or leisure walk. Register and pay on the day from 3:30 PM. A fun walk with dinner and no medal is TT$120.",
    "tags": [
     "walk"
@@ -62,7 +62,7 @@
    "area": "Chaguanas",
    "venue": "Chaguanas Fire Station",
    "link": "https://raceroster.com/166565",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "price": "TT$150",
    "tags": [
     "walk"
@@ -78,7 +78,7 @@
    "area": "Chaguanas",
    "venue": "Hope City TT, 50 Mulchan Seuchan Road",
    "link": "https://raceroster.com/events/2027/167238/hope-city-5k-2027",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "price": "US$25",
    "closes_on": "2026-12-31",
    "note": "Under 16s pay US$20. No package collection on race day.",
@@ -111,7 +111,7 @@
    "area": "Point Fortin",
    "venue": "Point Fortin",
    "link": "https://raceroster.com/events/2027/166249/ham-and-hops-breakfast-run-2027",
-   "checked": "2026-12-23",
+   "checked": "2026-12-26",
    "signup": "full"
   },
   {
@@ -127,7 +127,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Wete Fete K",
@@ -138,7 +138,7 @@
    "area": "Port of Spain",
    "venue": "Nelson Mandela Park",
    "link": "https://raceroster.com/events/2027/166287/wete-fete-k",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "price": "TT$200"
   },
   {
@@ -149,8 +149,19 @@
    "area": "Bethel, Tobago",
    "venue": "Montgomery Recreation Ground",
    "link": "https://docs.google.com/forms/d/e/1FAIpQLSc6d2OJjyCIjulXR-sQiRfDfRo9YsSnJjNR1vo2ZhY2sLGwyw/viewform",
-   "checked": "2026-12-25",
-   "ask": "The Google Form's first page gives no date, time or place. Only Extra Mile's calendar says Sat 9 Jan, 5:30 AM, Bethel. Ask the organiser to confirm."
+   "checked": "2026-12-26",
+   "organiser": "Knickers Netball Academy",
+   "price": "TT$150",
+   "note": "Raises funds for the academy's trip to Florida. Children 10 and under TT$75, groups of 5 or more TT$130 each. Breakfast from 7 AM, TT$50.",
+   "tags": [
+    "walk",
+    "kids"
+   ],
+   "was": {
+    "price": "",
+    "organiser": ""
+   },
+   "why": "Their flyer confirms the day, time, place and price."
   },
   {
    "title": "Vision Board and Brunch",
@@ -161,7 +172,7 @@
    "area": "St Augustine",
    "link": "https://islandetickets.com/event/Vision-Board-Brunch",
    "note": "Brunch, planning your year, and a swim to finish. Until 3 PM.",
-   "checked": "2026-12-24"
+   "checked": "2026-12-26"
   },
   {
    "title": "Believe and Rise 5K Run/Walk",
@@ -172,7 +183,7 @@
    "area": "Port of Spain",
    "venue": "Hasely Crawford Stadium Training Field",
    "link": "https://raceroster.com/events/2027/166156/believe-and-rise-5k-run-walk",
-   "checked": "2026-12-21",
+   "checked": "2026-12-26",
    "price": "TT$170"
   },
   {
@@ -184,7 +195,7 @@
    "area": "Port of Spain",
    "venue": "Queen's Royal College",
    "link": "https://raceroster.com/166138",
-   "checked": "2026-12-20",
+   "checked": "2026-12-26",
    "price": "TT$170",
    "note": "Adult race-only entry is sold out. Check their page for what's left."
   },
@@ -202,7 +213,7 @@
    "tags": [
     "first"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Gatorade 7K: All In '27",
@@ -213,7 +224,7 @@
    "area": "Port of Spain",
    "venue": "Port of Spain",
    "link": "https://raceroster.com/events/2027/167255/gatorade-7k-all-in-27",
-   "checked": "2026-12-23",
+   "checked": "2026-12-26",
    "price": "TT$180"
   },
   {
@@ -224,7 +235,7 @@
    "area": "San Fernando",
    "venue": "Brian Lara Cricket Academy",
    "link": "https://raceroster.com/events/2027/167105/jlove-5k-love-in-motion",
-   "checked": "2026-12-23",
+   "checked": "2026-12-26",
    "price": "TT$175"
   },
   {
@@ -241,7 +252,7 @@
    "tags": [
     "first"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Masjidul Quddus 5K Run/Walk",
@@ -251,7 +262,7 @@
    "area": "San Fernando",
    "venue": "San Fernando Central Secondary",
    "link": "https://raceroster.com/events/2027/165691/masjidul-quddus-5k-runwalk",
-   "checked": "2026-12-23",
+   "checked": "2026-12-26",
    "price": "TT$150"
   },
   {
@@ -268,7 +279,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Race to the Bar 2027",
@@ -279,7 +290,7 @@
    "area": "St Augustine",
    "venue": "Hugh Wooding Law School",
    "link": "https://raceroster.com/events/2027/167303/race-to-the-bar-hwls-2027",
-   "checked": "2026-12-21",
+   "checked": "2026-12-26",
    "price": "TT$195",
    "closes_on": "2027-01-16"
   },
@@ -291,7 +302,7 @@
    "area": "Rio Claro",
    "venue": "Rio Claro West Secondary School",
    "link": "https://raceroster.com/events/2027/167073/rio-claro-western-wolves-5k",
-   "checked": "2026-12-21",
+   "checked": "2026-12-26",
    "price": "TT$160"
   },
   {
@@ -308,7 +319,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Naparima Girls' High School 115th Anniversary 5K",
@@ -325,7 +336,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "title": "Paramin Paradise Tour",
@@ -341,7 +352,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "QH Together 5K",
@@ -368,7 +379,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "title": "SAGHS 5K",
@@ -378,7 +389,7 @@
    "area": "St Augustine",
    "venue": "St. Augustine Girls' High School",
    "link": "https://raceroster.com/events/2027/167013/st-augustine-girls-high-school-saghs-5k",
-   "checked": "2026-12-21",
+   "checked": "2026-12-26",
    "price": "TT$175"
   },
   {
@@ -395,7 +406,22 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-24"
+   "checked": "2026-12-26"
+  },
+  {
+   "title": "Trinidad and Tobago Carnival 5K 2027",
+   "date": "2027-01-23",
+   "starts": "4:00 PM",
+   "organiser": "Bafasports",
+   "category": "run",
+   "price": "From US$23.58",
+   "link": "https://bafasports.com/events/trinidad-and-tobago-carnival-5k-2027/",
+   "note": "Run, jog or walk. Finisher medal.",
+   "tags": [
+    "walk"
+   ],
+   "checked": "2026-12-26",
+   "ask": "New event. Their page says San Fernando in one place and Queen's Park Savannah in another. Ask BAFA where it starts. It goes on once we know."
   },
   {
    "title": "Fete Fit 5K",
@@ -427,16 +453,31 @@
    "category": "run",
    "venue": "Pinehaven SDA Primary School",
    "link": "https://trinbagoevents.com/event/pinehaven-sda-5k/",
-   "checked": "2026-12-23",
+   "checked": "2026-12-26",
    "price": "TT$150"
   },
   {
    "title": "T&T Cadet Force 116th Anniversary 5K",
    "date": "2027-01-24",
-   "starts": "6:00 AM",
+   "starts": "6:30 AM",
    "category": "run",
-   "price": "TT$160",
-   "link": "https://bafasports.com/event/tt-cadet-force-116th-anniversary-5k-2027/"
+   "price": "From US$22.10",
+   "link": "https://bafasports.com/events/tt-cadet-force-116th-anniversary-5k/",
+   "organiser": "Bafasports",
+   "area": "Port of Spain",
+   "note": "Run or walk. Finisher medal, with music and hydration along the way.",
+   "tags": [
+    "walk"
+   ],
+   "checked": "2026-12-26",
+   "was": {
+    "link": "https://bafasports.com/event/tt-cadet-force-116th-anniversary-5k-2027/",
+    "starts": "6:00 AM",
+    "price": "TT$160",
+    "organiser": "",
+    "area": ""
+   },
+   "why": "BAFA moved the page, so our old link opened \"Page not found\". Their page says 6:30 AM."
   },
   {
    "title": "Carnival Souvenir Art Party",
@@ -453,7 +494,7 @@
     "kids",
     "wheels"
    ],
-   "checked": "2026-12-24"
+   "checked": "2026-12-26"
   },
   {
    "title": "Run de Road 5K 2027",
@@ -483,7 +524,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "title": "ASJA Boys' College San Fernando 5K",
@@ -495,7 +536,7 @@
    "venue": "ASJA Girls' College, Park Street",
    "price": "TT$150",
    "link": "https://raceroster.com/events/2027/166050/asja-boys-college-san-fernando-5k-fun-runwalk",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Beach Hopping Down D Islands",
@@ -525,7 +566,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Gasparee Caves and Monos Island Tour",
@@ -554,7 +595,7 @@
    "price": "TT$175",
    "link": "https://raceroster.com/events/2027/166095/cupid-run-5k",
    "closes_on": "2027-02-13",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Kia Open Water Classic",
@@ -577,7 +618,7 @@
    "price": "TT$180",
    "link": "https://raceroster.com/events/2027/167306/solemates-5k",
    "closes_on": "2027-02-14",
-   "checked": "2026-12-20"
+   "checked": "2026-12-26"
   },
   {
    "title": "Chinese New Year Temple Fair",
@@ -594,7 +635,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "L'eau Michel Mud Volcano and Beach Hike",
@@ -611,7 +652,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Cowen Hamilton 6K Walk/Run",
@@ -626,7 +667,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Fit For Fete 5K",
@@ -637,7 +678,7 @@
    "area": "Port of Spain",
    "venue": "Queen's Park Savannah",
    "link": "https://raceroster.com/events/2027/141000/fit-for-fete-5k",
-   "checked": "2026-12-22",
+   "checked": "2026-12-26",
    "price": "TT$165",
    "was": {
     "date": "2027-01-09"
@@ -654,7 +695,7 @@
    "venue": "Doorly Auditorium, St. Paul's, Harris Promenade",
    "link": "https://islandetickets.com/event/Paint-And-Chill-Feb-2027",
    "note": "Painting and winding down, no exercise. Painting starts at 1 PM.",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "A Taste of Manzanilla and Mayaro Tour",
@@ -670,7 +711,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "T&T Midnight 10K Ariapita 2027",
@@ -683,7 +724,7 @@
    "price": "From US$32",
    "link": "https://bafasports.com/events/trinidad-tobago-midnight-10k-2027/",
    "note": "Starts one minute after midnight, so check in is Saturday night at 11:30 PM.",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Pace for Progress: SITT Women's Day 5K",
@@ -695,7 +736,7 @@
    "venue": "Skinner Park",
    "price": "TT$175",
    "link": "https://raceroster.com/events/2027/168076/pace-for-progress-sitt-iwd-5k",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "De Road Man 5K",
@@ -708,7 +749,7 @@
    "price": "TT$175",
    "link": "https://raceroster.com/166274",
    "note": "TT$160 if you sign up by 31 December.",
-   "checked": "2026-12-20"
+   "checked": "2026-12-26"
   },
   {
    "title": "International Women's Day 5K 2027",
@@ -719,7 +760,7 @@
    "venue": "San Fernando Central Secondary",
    "price": "TT$160",
    "link": "https://raceroster.com/events/2027/166698/international-womens-day-5k-2027",
-   "checked": "2026-12-20"
+   "checked": "2026-12-26"
   },
   {
    "title": "River Raid 20",
@@ -737,7 +778,7 @@
     "kids",
     "dogs"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Women Police Bureau Women's Day 5K",
@@ -751,7 +792,7 @@
    "tags": [
     "walk"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "D'Village Run 5K",
@@ -762,7 +803,7 @@
    "venue": "South West Regional Indoor Sporting Arena",
    "price": "TT$150",
    "link": "https://raceroster.com/events/2027/167240/dvillage-run-5k",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "St. Patrick's Newtown Girls' 5K and 1K",
@@ -778,7 +819,7 @@
     "walk",
     "kids"
    ],
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Her Next Chapter",
@@ -790,7 +831,7 @@
    "venue": "The Host",
    "link": "https://islandetickets.com/event/Hernextchapter",
    "note": "A gathering for women to pause and reflect, until 6 PM.",
-   "checked": "2026-12-24"
+   "checked": "2026-12-26"
   },
   {
    "title": "Upper Level 5K",
@@ -804,7 +845,7 @@
    "link": "https://raceroster.com/events/2027/167014/upper-level-5k",
    "closes_on": "2027-03-13",
    "note": "TT$160 if you sign up by 31 December.",
-   "checked": "2026-12-21"
+   "checked": "2026-12-26"
   },
   {
    "title": "Play For A Purpose 5K",
@@ -818,7 +859,7 @@
    "tags": [
     "kids"
    ],
-   "checked": "2026-12-20"
+   "checked": "2026-12-26"
   },
   {
    "title": "FireFit 5K",
@@ -830,7 +871,7 @@
    "venue": "Mt. Pleasant Grounds",
    "price": "TT$175",
    "link": "https://trinbagoevents.com/event/firefit-5k/",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "May MTB Madness 2027",
@@ -855,7 +896,7 @@
    "price": "TT$185",
    "link": "https://raceroster.com/events/2027/166918/colour-me-pink-5k",
    "closes_on": "2027-05-02",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "FireFit 2027 firefighter challenge",
@@ -868,7 +909,7 @@
    "price": "TT$200 a team member",
    "link": "https://trinbagoevents.com/event/firefit-2027/",
    "note": "A mixed team challenge for civilians. TT$1,000 for a full team, TT$50 to watch.",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Nurses' Fraternity 5K",
@@ -880,7 +921,7 @@
    "venue": "Sangre Grande Hospital",
    "price": "TT$150",
    "link": "https://trinbagoevents.com/event/nurses-fraternity-5k/",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Subway Maracas Open Water Classic",
@@ -913,7 +954,7 @@
    "price": "From TT$250",
    "link": "https://islandetickets.com/event/POTW3GodValley",
    "note": "An outdoor treasure hunt, until 6 PM.",
-   "checked": "2026-12-23"
+   "checked": "2026-12-26"
   },
   {
    "title": "Maracas to Damian and Tyrico swim",
