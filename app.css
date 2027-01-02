@@ -1206,8 +1206,9 @@ body.hofmode .tour-bar{background:#26272b}body.hofmode .tour-bar i{background:#E
 .bd-mi{position:relative}.bd-mi input{padding-right:58px}
 .bd-mi span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 12px Inter;color:var(--mute)}
 .bd-md{margin-top:10px}.bd-md button{font-size:13px;padding:7px 11px}
-.st-mood{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 12px;font-size:14px;color:var(--mute)}
-.st-mood .link{flex:none;background:none;border:0;color:var(--err);font:600 13px Inter;text-decoration:underline;cursor:pointer}
+.st-mood{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 4px 8px;line-height:1.4;font-size:14px;color:var(--mute)}
+.st-mood span{min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.st-mood .link{flex:none;display:block;width:auto;margin:0;padding:12px 0;background:none;border:0;color:var(--err);font:600 13px Inter;text-decoration:underline;cursor:pointer}
 /* Me: hub + sub-pages (16 Dec) */
 .me-qk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
 .me-q{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 12px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
